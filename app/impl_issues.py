@@ -90,6 +90,11 @@ def get_issue(issue_id: int) -> ResponseType:
         # Add prev and next to return value
         retval['prev'] = prev_issue.id if prev_issue else None
         retval['next'] = next_issue.id if next_issue else None
+        # Named previous / next on the new issue page.
+        retval['prev_cover_number'] = \
+            prev_issue.cover_number if prev_issue else None
+        retval['next_cover_number'] = \
+            next_issue.cover_number if next_issue else None
 
     except SQLAlchemyError as exp:
         app.logger.error('get_issue navigation query error: ' + str(exp))

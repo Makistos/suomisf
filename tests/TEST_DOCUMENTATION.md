@@ -68,7 +68,7 @@ what they test, their parameter values, and expected behaviors.
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 21 |
 | test_works_extra.py | Work endpoints (omnibus, tags, types, incomplete) | 27 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
-| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors) | 42 |
+| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 45 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 43 |
 | test_users.py | User endpoints (list, get, stats/genres) | 13 |
 | test_edition_contributors.py | EditionContributor CRUD, migration integrity | 10 |
@@ -1586,6 +1586,8 @@ tags, contributors, covers, and sizes.
 |------|-------------|
 | `test_magazine_get_returns_200` | GET /api/magazines/{id} returns 200 |
 | `test_magazine_get_has_fields` | Magazine has required fields |
+| `test_current_editor_is_the_latest_issues_editor` | Tähtivaeltaja (47): `current_issue` = the latest issue with a Päätoimittaja (SQL by count, year, number); `current_editors` = its editors with id, name, alt_name |
+| `test_no_issues_no_current_editor` | Finncon-lehti (12, no issues): `current_editors` [] and `current_issue` null |
 | `test_magazine_get_nonexistent` | Handle nonexistent magazine |
 | `test_magazine_get_invalid_id` | Invalid ID returns 400 |
 
@@ -1603,6 +1605,7 @@ tags, contributors, covers, and sizes.
 |------|-------------|
 | `test_issue_get_returns_200` | GET /api/issues/{id} returns 200 |
 | `test_issue_get_has_fields` | Issue has required fields |
+| `test_previous_and_next_issue_named` | Tähtivaeltaja 2 / 2000 (767): `prev_cover_number` 1 / 2000 and `next_cover_number` 3 / 2000, matching `prev` and `next` |
 | `test_issue_get_nonexistent` | Handle nonexistent issue |
 | `test_issue_get_invalid_id` | Invalid ID returns 400 |
 

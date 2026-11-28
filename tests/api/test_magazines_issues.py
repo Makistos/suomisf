@@ -8,7 +8,9 @@ Note: Run tests/scripts/setup_test_db.py before running these tests.
 """
 
 import pytest
+from sqlalchemy import text
 
+from app.route_helpers import new_session
 from .base_test import BaseAPITest
 from .test_works import TEST_ADMIN_NAME, TEST_ADMIN_PASSWORD
 
@@ -36,6 +38,20 @@ MAGAZINE_WITH_ISSUES_ID = 30
 
 # Issue 75 is Alienisti 1/2008
 BASIC_ISSUE_ID = 75
+
+# Magazine 47 is Tähtivaeltaja; issue 767 is its 2 / 2000
+TAHTIVAELTAJA_ID = 47
+TAHTIVAELTAJA_2_2000 = 767
+EDITOR_ROLE = 7  # Päätoimittaja
+
+
+def _rows(sql, **params):
+    session = new_session()
+    try:
+        return session.execute(text(sql), params).all()
+    finally:
+        session.close()
+
 
 # Tag 1 for tag tests
 TAG_ID = 1
@@ -82,6 +98,31 @@ class TestMagazineGet(BaseAPITest):
         data = response.data
         assert 'id' in data, "Magazine missing 'id'"
         assert 'name' in data, "Magazine missing 'name'"
+
+    def test_current_editor_is_the_latest_issues_editor(self, api_client):
+        """The magazine page shows only the current editor (owner,
+        2026-11-22): the Päätoimittaja of the latest issue that names one,
+        with that issue."""
+        latest = _rows(
+            'SELECT i.id, i.cover_number FROM suomisf.issue i WHERE '
+            'i.magazine_id = :m AND EXISTS (SELECT 1 FROM '
+            'suomisf.issuecontributor c WHERE c.issue_id = i.id AND '
+            'c.role_id = :r) ORDER BY i.count DESC NULLS LAST, i.year DESC, '
+            'i.number DESC, i.id DESC LIMIT 1',
+            m=TAHTIVAELTAJA_ID, r=EDITOR_ROLE)[0]
+        editors = {r[0] for r in _rows(
+            'SELECT person_id FROM suomisf.issuecontributor WHERE '
+            'issue_id = :i AND role_id = :r', i=latest.id, r=EDITOR_ROLE)}
+        data = api_client.get(f'/api/magazines/{TAHTIVAELTAJA_ID}').data
+        assert data['current_issue'] == {'id': latest.id,
+                                         'cover_number': latest.cover_number}
+        assert {p['id'] for p in data['current_editors']} == editors
+        assert {'id', 'name', 'alt_name'} <= set(data['current_editors'][0])
+
+    def test_no_issues_no_current_editor(self, api_client):
+        data = api_client.get(f'/api/magazines/{BASIC_MAGAZINE_ID}').data
+        assert data['current_editors'] == []
+        assert data['current_issue'] is None
 
     def test_magazine_get_nonexistent(self, api_client):
         """GET /api/magazines/{nonexistent} handles gracefully."""
@@ -223,6 +264,17 @@ class TestIssueGet(BaseAPITest):
 
         data = response.data
         assert 'id' in data, "Issue missing 'id'"
+
+    def test_previous_and_next_issue_named(self, api_client):
+        """Named previous / next: the neighbours by running count, with
+        their cover numbers."""
+        data = api_client.get(f'/api/issues/{TAHTIVAELTAJA_2_2000}').data
+        prev = _rows('SELECT cover_number FROM suomisf.issue WHERE id = :i',
+                     i=data['prev'])[0][0]
+        nxt = _rows('SELECT cover_number FROM suomisf.issue WHERE id = :i',
+                    i=data['next'])[0][0]
+        assert data['prev_cover_number'] == prev == '1 / 2000'
+        assert data['next_cover_number'] == nxt == '3 / 2000'
 
     def test_issue_get_nonexistent(self, api_client):
         """GET /api/issues/{nonexistent} handles gracefully."""

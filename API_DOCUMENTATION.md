@@ -343,6 +343,14 @@ Remove a tag from an article. Requires admin authentication.
 
 ### Magazines
 
+#### GET /api/magazines
+List every magazine with its type and each issue's `id` and `year`. Public.
+
+#### GET /api/magazines/{magazineid}
+Get a magazine with its publisher, type and issues. Public. Also `current_editors` (`[{id, name, alt_name}]`, the Päätoimittaja of
+the latest issue that names one, by running count, then year and number) and `current_issue` (`{id, cover_number}` of that issue);
+`[]` and `null` when no issue names an editor. 404 for an unknown magazine, 400 for an invalid id.
+
 #### POST /api/magazines
 Create a new magazine. Requires admin authentication.
 
@@ -358,7 +366,8 @@ Get available magazine types.
 ### Issues
 
 #### GET /api/issues/{issueid}
-Get detailed information about a specific issue.
+Get detailed information about a specific issue. `prev` and `next` are the neighbouring issues' ids by running count (`count`),
+and `prev_cover_number` / `next_cover_number` their cover numbers (null when there is none), for the named previous / next.
 
 #### POST /api/issues
 Create a new issue. Requires admin authentication.

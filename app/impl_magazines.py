@@ -7,7 +7,8 @@ from app.impl_helpers import str_differ
 from app.impl_logs import log_and_commit, log_changes
 from app.impl_tags import tags_have_changed
 from app.route_helpers import new_session
-from app.orm_decl import (Magazine, MagazineTag, MagazineType, Publisher, Tag)
+from app.orm_decl import (Issue, IssueContributor, Magazine, MagazineTag,
+                          MagazineType, Person, Publisher, Tag)
 from app.model import (MagazineSchema, MagazineTypeSchema)
 from app.impl import ResponseType
 from app.model import MagazineBriefSchema
@@ -110,6 +111,33 @@ def _set_tags(
     return None
 
 
+EDITOR_ROLE = 7  # Päätoimittaja
+
+
+def _current_editor(session: Any, magazine_id: int) -> Dict[str, Any]:
+    """The Päätoimittaja of the latest issue that names one, and that
+    issue: the magazine page shows only the current editor (owner,
+    2026-11-22)."""
+    latest = session.query(Issue).filter(
+        Issue.magazine_id == magazine_id,
+        Issue.id.in_(session.query(IssueContributor.issue_id).filter(
+            IssueContributor.role_id == EDITOR_ROLE))
+    ).order_by(Issue.count.desc().nulls_last(), Issue.year.desc(),
+               Issue.number.desc(), Issue.id.desc()).first()
+    if latest is None:
+        return {'current_editors': [], 'current_issue': None}
+    people = session.query(Person).join(
+        IssueContributor, IssueContributor.person_id == Person.id
+    ).filter(IssueContributor.issue_id == latest.id,
+             IssueContributor.role_id == EDITOR_ROLE).all()
+    return {
+        'current_editors': [{'id': p.id, 'name': p.name,
+                             'alt_name': p.alt_name} for p in people],
+        'current_issue': {'id': latest.id,
+                          'cover_number': latest.cover_number},
+    }
+
+
 def get_magazine(magazine_id: int) -> ResponseType:
     """
     Retrieves a magazine from the database based on the given ID.
@@ -146,6 +174,12 @@ def get_magazine(magazine_id: int) -> ResponseType:
     except exceptions.MarshmallowError as exp:
         app.logger.error(f'GetMagazine schema error: {exp}')
         return ResponseType('GetMagazine: Skeemavirhe.', 400)
+
+    try:
+        retval.update(_current_editor(session, magazine_id))
+    except SQLAlchemyError as exp:
+        app.logger.error(f'GetMagazine current editor: {exp}')
+        return ResponseType('GetMagazine: Tietokantavirhe.', 400)
 
     return ResponseType(retval, 200)
 
