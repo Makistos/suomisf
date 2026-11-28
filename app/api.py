@@ -7,6 +7,7 @@ from flask_jwt_extended import jwt_required
 from flask import request
 from flask.wrappers import Response
 from app.api_helpers import make_api_error, make_api_response
+from app.impl_searchhits import search_hits
 from app.impl import (ResponseType, get_frontpage_data,
                       get_frontpage_random_picks, get_frontpage_latest,
                       SearchResult,
@@ -396,6 +397,16 @@ def api_search(pattern: str) -> Tuple[str, int]:
     session = new_session()
     results = search_with_fts(session, pattern, titles_only)
     return json.dumps(results[0:limit]), retcode
+
+
+@app.route('/api/searchhits', methods=['get'])
+def api_searchhits() -> Response:
+    """
+    The site search with each hit's year, type, editors, cover and issue
+    title, and the counts per type (q, titles, limit 1-500), for the new
+    search box and results page. /api/search/<pattern> stays as it was.
+    """
+    return make_api_response(search_hits(request.args.to_dict()))
 
 
 def search_with_fts(session: Any, search_term: str,

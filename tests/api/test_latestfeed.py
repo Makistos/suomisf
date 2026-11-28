@@ -97,12 +97,14 @@ class TestChangeFeed:
         uid = _rows('SELECT id FROM suomisf.user ORDER BY id LIMIT 1')[0][0]
         work = _rows('SELECT id FROM suomisf.work ORDER BY id LIMIT 1')[0][0]
         now = datetime.now()
-        rows = [dict(t='Teos', f=f, i=work, o='ZZFEED teos', a='Päivitys',
-                     u=uid, v='vanha', d=now - timedelta(minutes=m))
+        rows = [{'t': 'Teos', 'f': f, 'i': work, 'o': 'ZZFEED teos',
+                 'a': 'Päivitys', 'u': uid, 'v': 'vanha',
+                 'd': now - timedelta(minutes=m)}
                 for f, m in (('Asiasanat', 1), ('Linkit', 2),
                              ('Asiasanat', 3))]
-        rows.append(dict(t='Henkilö', f=None, i=1, o='ZZFEED henkilö',
-                         a='Uusi', u=uid, v=None, d=now))
+        rows.append({'t': 'Henkilö', 'f': None, 'i': 1,
+                     'o': 'ZZFEED henkilö', 'a': 'Uusi', 'u': uid, 'v': None,
+                     'd': now})
         return work, _add_log(rows)
 
     def test_groups_join_the_fields_and_counts_add_up(self, api_client):

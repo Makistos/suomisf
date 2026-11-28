@@ -712,6 +712,18 @@ table names `Teos`, `Painos`, `Asiasana`, `Henkilö`, or `muut` for the rest), `
 action and user. The first page is about 100 kB, where `GET /api/changes` sends every row of the period (1.9 MB). 400 for a
 parameter that can't be used.
 
+#### GET /api/searchhits
+The site search with the facts the menu's search box and the new results page show. The same full-text search and order as
+`GET /api/search/{pattern}`, which is unchanged.
+
+**Query parameters:** `q` (the term, 3 characters or more), `titles` (`1`: names and titles only), `limit` (1-500, default 50).
+
+**Response:** `{"total", "counts": {type: n}, "hits": [...]}`; `total` and `counts` cover every hit, `hits` the best `limit`. Each hit
+has the fields of `/api/search` (`id`, `type`, `header`, `author`, `description`, `score`, `img`) and: `year` and `kind` (the work
+type for works and printings, the story type for stories), `editors` (works and printings: the editors, for an anthology without an
+author), `img` (a cover thumbnail: the work's chosen cover or its first printing's, the printing's or the issue's), `dob` and `dod`
+(people). An issue without a title gets the magazine's name and number (`Portti 2/2001`). 400 for a short term or a bad limit.
+
 #### GET /api/latesteditions
 The newest printings first, one page at a time, for the new latest additions page: `page`, `rows` (20 or 50; default 20).
 **Response:** `{"total", "page", "rows", "editions": [...]}` in the rows of `GET /api/publishers/{id}/editions`, each with its

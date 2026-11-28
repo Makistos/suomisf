@@ -87,6 +87,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
 | api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
 | api/test_latestfeed.py | Latest additions (sort=added, GET /api/latesteditions) and GET /api/changefeed | 7 |
+| api/test_searchhits.py | GET /api/searchhits (the same hits as /api/search, counts, facts) and issue titles | 7 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2860,3 +2861,22 @@ Asiasanat, Linkit, Asiasanat; one new person) and remove them afterwards.
 | `TestChangeFeed::test_filters` | type Teos; action lisatty; type muut | only works; only additions; none of the four main tables |
 | `TestChangeFeed::test_paged_by_day` | period 365, days 2; before next_before | at most two days, newest first; the next page's days are older |
 | `TestChangeFeed::test_bad_parameters` | period x, days 0, action x, before x | 400 each |
+
+---
+
+## Search Hits Tests
+
+**File:** `tests/api/test_searchhits.py`
+
+`GET /api/searchhits`, the search with each hit's facts for the menu's search box and the new results page.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `TestSearchHits::test_same_hits_and_order_as_the_old_search` | asimov, titles, limit 500 | the same (type, id) list as /api/search; total; counts add up |
+| `TestSearchHits::test_limit_keeps_total_and_counts` | aikakone with limit 500, 5 and none | five hits; total and counts unchanged; 50 by default |
+| `TestSearchHits::test_work_facts` | asimov, titles | a work's year and type equal SQL; anthologies without an author have editors; some hit has a cover |
+| `TestSearchHits::test_story_and_person_facts` | asimov, titles | a story's year and type, a person's dob and dod equal SQL |
+| `TestSearchHits::test_bad_parameters` | no q, q "as", limit 0, 501, x | 400 each |
+| `TestIssueTitle::test_number_and_year` | Portti, number 2, 2001 | "Portti 2/2001" |
+| `TestIssueTitle::test_falls_back_to_count_cover_number_or_year` | count, cover number, nothing | "Tähtivaeltaja 7B/1990", "Tähtivaeltaja 3/1990", "Tähtivaeltaja" |
+
