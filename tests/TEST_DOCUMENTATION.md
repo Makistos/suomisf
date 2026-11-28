@@ -64,7 +64,7 @@ what they test, their parameter values, and expected behaviors.
 | test_person_shorts.py | Person-short relationships | 8 |
 | test_persons.py | Person endpoints (list, CRUD, related) | 26 |
 | test_shorts.py | Short story endpoints (types, CRUD, related) | 54 |
-| test_awards.py | Award endpoints (types, categories, filter) | 29 |
+| test_awards.py | Award endpoints (types, categories, filter, list counts) | 30 |
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 21 |
 | test_works_extra.py | Work endpoints (omnibus, tags, types, incomplete) | 27 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
@@ -1248,6 +1248,12 @@ Includes award types, categories, filter, work awards, and admin endpoints.
 | `test_list_awards_returns_list` | Returns list format |
 | `test_list_awards_has_required_fields` | Awards have id and name |
 | `test_list_awards_includes_hugo` | Includes Hugo award |
+
+### TestAwardsListCounts
+
+| Test | Description |
+|------|-------------|
+| `test_winner_count_and_years` | Every award's `winner_count`, `first_year`, `last_year` equal SQL over `awarded` (0 and null without winners); Hugo has winners |
 
 ### TestAwardGet
 

@@ -3,6 +3,7 @@ Module for award-related functions.
 """
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from marshmallow import exceptions
 
@@ -41,6 +42,21 @@ def list_awards() -> ResponseType:
         app.logger.error(f'Schema error: {exp}.')
         return ResponseType(f'list_awards skeemavirhe: {exp}.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+
+    # The new list page shows each award's winners and years (awards.md).
+    try:
+        counts = {r[0]: r[1:] for r in session.query(
+            Awarded.award_id, func.count(Awarded.id), func.min(Awarded.year),
+            func.max(Awarded.year)).group_by(Awarded.award_id).all()}
+    except SQLAlchemyError as exp:
+        app.logger.error(f'Db error: {exp}.')
+        return ResponseType(f'list_awards tietokantavirhe: {exp}.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    for award in awards:
+        n, first, last = counts.get(award['id'], (0, None, None))
+        award['winner_count'] = n
+        award['first_year'] = first
+        award['last_year'] = last
 
     return ResponseType(awards, HttpResponseCode.OK.value)
 

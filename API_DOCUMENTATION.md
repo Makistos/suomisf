@@ -411,7 +411,8 @@ Delete covers from an issue. Requires admin authentication.
 ### Awards
 
 #### GET /api/awards
-Get list of all awards.
+Get list of all awards, by name, with their categories. Each award also has `winner_count` (its `awarded` rows) and `first_year` /
+`last_year` (null without winners), for the new award list.
 
 #### GET /api/awards/{award_id}
 Get detailed information about a specific award.

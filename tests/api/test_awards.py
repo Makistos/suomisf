@@ -8,7 +8,9 @@ Note: Run tests/scripts/setup_test_db.py before running these tests.
 """
 
 import pytest
+from sqlalchemy import text
 
+from app.route_helpers import new_session
 from .base_test import BaseAPITest
 from .test_works import TEST_ADMIN_NAME, TEST_ADMIN_PASSWORD
 
@@ -71,6 +73,30 @@ class TestAwardsList(BaseAPITest):
 
         names = [a['name'] for a in response.data]
         assert 'Hugo' in names, "Should include Hugo award"
+
+
+class TestAwardsListCounts(BaseAPITest):
+    """The list gives each award's winner count and year span (the new
+    award list page, awards.md)."""
+
+    def test_winner_count_and_years(self, api_client):
+        session = new_session()
+        try:
+            rows = {r.award_id: r for r in session.execute(text(
+                'SELECT award_id, count(*) AS n, min(year) AS first, '
+                'max(year) AS last FROM suomisf.awarded '
+                'GROUP BY award_id'))}
+        finally:
+            session.close()
+        awards = api_client.get('/api/awards').data
+        for award in awards:
+            row = rows.get(award['id'])
+            assert award['winner_count'] == (row.n if row else 0)
+            assert award['first_year'] == (row.first if row else None)
+            assert award['last_year'] == (row.last if row else None)
+        hugo = next(a for a in awards if a['id'] == HUGO_AWARD_ID)
+        assert hugo['winner_count'] > 0
+        assert hugo['first_year'] <= hugo['last_year']
 
 
 class TestAwardGet(BaseAPITest):
