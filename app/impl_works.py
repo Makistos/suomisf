@@ -361,7 +361,8 @@ def search_books(params: Dict[str, str]) -> ResponseType:
             - count: Number of results to return in random mode (default 10)
             - facets: If truthy, return the available options for the current
               filters instead of the works: tags as a {tag_id: match_count}
-              map, and genres/nationalities/decades/lengths as id lists
+              map, genres/nationalities/decades/lengths as id lists and
+              total, the number of matching works
 
     Returns:
         ResponseType: An object representing the response of the search.
@@ -659,6 +660,8 @@ def search_books(params: Dict[str, str]) -> ResponseType:
                 'nationalities': nat_ids,
                 'decades': decades,
                 'lengths': sorted(lengths),
+                # how many works match, for "N teosta sopii valintoihin"
+                'total': matching.count(),
             }, HttpResponseCode.OK.value)
 
         # Exclude already-seen works (used by suggestion "shuffle").

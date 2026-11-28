@@ -88,6 +88,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
 | api/test_latestfeed.py | Latest additions (sort=added, GET /api/latesteditions) and GET /api/changefeed | 7 |
 | api/test_searchhits.py | GET /api/searchhits (the same hits as /api/search, counts, facts) and issue titles | 7 |
+| api/test_suggestions.py | POST /api/searchworks: the facets' total and random suggestions with exclude | 4 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2879,4 +2880,19 @@ Asiasanat, Linkit, Asiasanat; one new person) and remove them afterwards.
 | `TestSearchHits::test_bad_parameters` | no q, q "as", limit 0, 501, x | 400 each |
 | `TestIssueTitle::test_number_and_year` | Portti, number 2, 2001 | "Portti 2/2001" |
 | `TestIssueTitle::test_falls_back_to_count_cover_number_or_year` | count, cover number, nothing | "Tähtivaeltaja 7B/1990", "Tähtivaeltaja 3/1990", "Tähtivaeltaja" |
+
+---
+
+## Book Suggestion Tests
+
+**File:** `tests/api/test_suggestions.py`
+
+`POST /api/searchworks` as the book suggestions use it.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `TestSuggestionFacets::test_total_counts_every_work_without_filters` | facets | total equals the number of works |
+| `TestSuggestionFacets::test_total_follows_genre_and_decade` | genre SF; SF and 1980 | totals equal SQL; the 1980s fewer than all SF; decades [1980] |
+| `TestSuggestionFacets::test_tag_counts_fit_inside_the_total` | genre SF | tag counts exist and none exceeds the total |
+| `TestRandomSuggestions::test_random_ten_fit_and_exclude` | random, 10, SF; again excluding those | ten SF works; the second ten share none |
 

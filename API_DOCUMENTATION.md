@@ -209,6 +209,11 @@ Get works by first letter of author name.
 #### POST /api/searchworks
 Search for works based on criteria.
 
+
+Book suggestions use two modes. `random` with `count` (default 10) returns a random sample, `exclude` leaving out ids already
+shown. `facets` returns, instead of works, what is still choosable for the filters: `tags` as `{tag id: matching works}`, `genres`,
+`nationalities`, `decades` (0 = before 1900) and `lengths` as lists, and `total`, the number of matching works (added 2026-11-28 for
+the new suggestions page; the current page ignores it). Tag filters go in `tag_groups`: AND across the groups, OR within one.
 #### GET /api/latest/works/{count}
 Get the latest works added to the database.
 
