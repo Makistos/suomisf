@@ -82,6 +82,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_publisherindex.py | GET /api/publisherindex (counts, years, magazines, order) | 5 |
 | api/test_tagindex.py | GET /api/tagindex (groups, letters, search, sort, unused tags) | 9 |
 | api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
+| api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2754,3 +2755,23 @@ from SQL; `KING` = "King, Stephen".
 | `test_years_and_nationality_sort_with_empty_values_last` | born, died, nationality; asc and desc | first row has a value; the last row of the last page has none |
 | `test_name_sort_and_nameless_records_only_on_request` | sort name desc; unnamed 1 | descending; the total grows by the nameless records |
 | `test_bad_parameters` | rows 7, page 0, sort x, dir up, role 9 or x, nationality x, born_min x, initial AB | 400 each |
+
+---
+
+## Publisher Series Page Tests
+
+**File:** `tests/api/test_pubseriespage.py`
+
+The new publisher series pages. `SCIFI` = 180 (WSOY's Sci-fi -sarja, 55 books, unnumbered); `_numbered()` = the series with the
+most numbered books. Expected values come from SQL.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `TestPubseriesIndex::test_every_series_with_counts_and_trimmed_names` | none | one row a series; editions and years equal SQL; publisher id; names trimmed; Sci-fi -sarja WSOY, 55 |
+| `TestPubseriesSummary::test_facts_genres_and_authors` | 180 | name, publisher, count and years from SQL; unnumbered; SF's work count; the top author's book count; authors descending, at most 10; links and description present |
+| `TestPubseriesSummary::test_numbered_series` | the numbered series | `numbered` true |
+| `TestPubseriesSummary::test_unknown_and_bad_ids` | 99999999; x | 404; 400 |
+| `TestPubseriesEditions::test_unnumbered_series_in_publication_order` | 180 | 55; years ascending; every row in the series; `own` present |
+| `TestPubseriesEditions::test_numbered_series_in_number_order` | the numbered series, rows 200 | numbers ascending, books without one after them |
+| `TestPubseriesEditions::test_author_and_title_sorts_and_paging` | 180, sort author; rows 50, page 2; sort title | ids equal SQL by author_str, year, title, id; 50 and 5 rows; total 55 |
+| `TestPubseriesEditions::test_bad_parameters_and_unknown_series` | sort x, rows 7, page 0; 99999999 | 400 each; 404 |

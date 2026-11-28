@@ -145,9 +145,11 @@ def _magazines(session: Any, pid: int) -> List[Dict[str, Any]]:
     return rows
 
 
-def _filtered(session: Any, pid: int, params: Dict[str, str]) -> Any:
+def _filtered(session: Any, scope: Any, params: Dict[str, str]) -> Any:
+    """The editions in scope (a publisher's, a publisher series'),
+    filtered by the page's parameters."""
     query = session.query(Edition.id).join(Work, Work.id == Edition.work_id) \
-        .filter(Edition.publisher_id == pid)
+        .filter(scope)
     text = (params.get('q') or '').strip()
     if text:
         writers = session.query(WorkContributor.work_id).join(
@@ -260,7 +262,7 @@ def publisher_editions(pub_id: str, params: Dict[str, str],
             if session.query(Publisher.id).filter(
                     Publisher.id == pid).first() is None:
                 return _not_found()
-            query = _filtered(session, pid, params)
+            query = _filtered(session, Edition.publisher_id == pid, params)
             total = query.order_by(None).count()
             ids = [r[0] for r in query.order_by(*_order(sort))
                    .offset((page - 1) * rows).limit(rows).all()]

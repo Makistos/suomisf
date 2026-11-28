@@ -3,8 +3,10 @@ import json
 import bleach
 from flask import Response, request
 from app.api_helpers import make_api_response
-from app.api_jwt import jwt_admin_required
+from app.api_jwt import jwt_admin_required, optional_user_id
 from app.impl import ResponseType
+from app.impl_pubseriespage import (pubseries_editions, pubseries_index,
+                                    pubseries_summary)
 from app.impl_pubseries import (list_pubseries, get_pubseries,
                                 filter_pubseries, pubseries_create,
                                 pubseries_delete, pubseries_update)
@@ -75,6 +77,38 @@ def api_filterpubseries(pattern: str) -> Response:
         return make_api_response(response)
     retval = filter_pubseries(pattern)
     return make_api_response(retval)
+
+
+@app.route('/api/pubseriesindex', methods=['get'])
+def api_pubseriesindex() -> Response:
+    """
+    Every publisher series with its publisher, number of books and years,
+    for the new list page (no editions).
+    """
+    return make_api_response(pubseries_index())
+
+
+@app.route('/api/pubseries/<pubseriesid>/summary', methods=['get'])
+def api_pubseriessummary(pubseriesid: str) -> Response:
+    """
+    A publisher series' facts, genres and most frequent authors for the
+    new series page.
+    """
+    return make_api_response(pubseries_summary(pubseriesid))
+
+
+@app.route('/api/pubseries/<pubseriesid>/editions', methods=['get'])
+def api_pubserieseditions(pubseriesid: str) -> Response:
+    """
+    One page of a publisher series' editions for the new series page.
+
+    Query parameters (all optional): sort (series|author|title|oldest|
+    newest), page, rows (50|100|200), and the publisher page's q,
+    year_min, year_max, genre, first. A logged-in user gets their own
+    owned and wishlisted marks; an expired token gets 401.
+    """
+    return make_api_response(pubseries_editions(
+        pubseriesid, request.args.to_dict(), optional_user_id()))
 
 
 @app.route('/api/pubseries', methods=['put', 'post'])

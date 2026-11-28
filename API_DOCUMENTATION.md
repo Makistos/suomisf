@@ -543,6 +543,23 @@ Filter book series by name pattern.
 #### GET /api/pubseries
 Get list of publication series.
 
+#### GET /api/pubseriesindex
+Every publisher series for the new list page, without editions: `[{"id", "name" (trimmed), "publisher": {"id", "name"},
+"editions", "first_year", "last_year"}]` by name. 42 kB, where `GET /api/pubseries` sends every edition (4 MB). Public.
+
+#### GET /api/pubseries/{pubseriesid}/summary
+A series' facts for the new series page: `{"id", "name", "description", "links": [{"link", "description"}], "publisher": {"id",
+"name"}, "editions", "first_year", "last_year", "numbered" (any book has a series number), "genres": [{"abbr", "name", "works"}]
+(distinct works, most first), "authors": [{"id", "name", "alt_name", "editions"}] (the 10 writers with the most books)}`. 400 for a
+bad id, 404 for an unknown series. Public.
+
+#### GET /api/pubseries/{pubseriesid}/editions
+One page of a series' editions, in the rows of `GET /api/publishers/{id}/editions`. **Query parameters (all optional):** `sort`
+(`series` default: by series number when the series is numbered, books without a number after them, otherwise by year; `author`,
+`title`, `oldest`, `newest`), `page`, `rows` (50, 100, 200; default 100) and the publisher endpoint's `q`, `year_min`, `year_max`,
+`genre`, `first`. **Response:** `{"total", "page", "rows", "numbered", "editions": [...], "own"}`. The logged-in user's owned and
+wishlisted marks as on the publisher endpoint. 400 for a parameter that can't be used, 404 for an unknown series.
+
 #### POST /api/pubseries
 Create a new publication series. Requires admin authentication.
 
