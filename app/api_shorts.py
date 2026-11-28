@@ -12,6 +12,7 @@ from app.types import HttpResponseCode
 
 from app import app
 from app.impl import ResponseType
+from app.impl_shortindex import short_index
 from app.impl_shorts import (get_latest_shorts, get_similar_shorts,
                              story_tag_add,
                              story_tag_remove, story_updated,
@@ -101,6 +102,19 @@ def api_getshort(shortid: str) -> Response:
         return make_api_response(response)
 
     return make_api_response(get_short(int_id))
+
+
+@app.route('/api/shortindex', methods=['get'])
+def api_shortindex() -> Response:
+    """
+    One page of the short story index for the new index page: every story,
+    filtered, sorted and paged.
+
+    Query parameters (all optional): person, role (1|2|6), title,
+    orig_title, year_min, year_max, magazine, type (comma-separated ids),
+    awarded (1), sort (title|author|year|newest), page, rows (25|50).
+    """
+    return make_api_response(short_index(request.args.to_dict()))
 
 
 @app.route('/api/searchshorts', methods=['post'])

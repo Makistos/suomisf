@@ -339,6 +339,20 @@ Delete a short story. Requires admin authentication.
 #### POST /api/searchshorts
 Search for short stories based on criteria.
 
+#### GET /api/shortindex
+One page of the short story index for the new index page: every story, filtered, sorted and paged. Public.
+
+**Query parameters (all optional):** `person` (from the start of a word of a contributor's name or alternative name, the real person
+behind a pen name too; every role by default), `role` (1 Kirjoittaja, 2 Kääntäjä, 6 Esiintyy: narrows the person), `title`,
+`orig_title` (from the start of a word), `year_min`, `year_max` (the story's year), `magazine` (a magazine id: stories in its
+issues), `type` (comma-separated story type ids, any of them), `awarded` (`1`), `sort` (`title` default, `author` (first writer),
+`year`, `newest`; empty years last), `page` (from 1), `rows` (25, 50; default 50).
+
+**Response:** `{"total", "page", "rows", "shorts": [{"id", "title", "orig_title", "pubyear", "lang": {"id"}, "type": {"id", "name"},
+"genres": [{"abbr", "name"}], "contributors": [{"person", "real_person", "role": {"id"}, "description"}], "editions": [{"id",
+"pubyear", "work": {"id", "title", "pubyear"}}], "issues": [{"id", "cover_number", "year", "magazine": {"id", "name"}}], "awarded",
+"matched_roles" (the searched person's roles in it)}]}`. 400 for a parameter that can't be used.
+
 #### GET /api/shorttypes
 Get available short story types.
 

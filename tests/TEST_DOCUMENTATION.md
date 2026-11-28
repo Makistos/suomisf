@@ -84,6 +84,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary, the book index's series filter and orders | 9 |
+| api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2797,3 +2798,24 @@ values come from SQL.
 | `TestBookseriesBooks::test_finnish_publication_order` | sort finnish | Noitasiskokset, then Mort; first printing years ascending |
 | `TestBookseriesBooks::test_covers_only_on_request` | without and with covers=1 | no `cover`; `cover` present, some with an image |
 | `TestBookseriesBooks::test_bad_bookseries` | bookseries x | 400 |
+
+---
+
+## Short Story Index Tests
+
+**File:** `tests/api/test_shortindex.py`
+
+The paged short story index for the new index page (`GET /api/shortindex`). Expected values come from SQL; the person match is
+from the start of the name or alternative name or a word of it, the real person behind a pen name included.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_every_story_one_page_at_a_time` | none; page 2; rows 25 | total = every story; page 1, 50 rows; page 2 disjoint; 25 rows |
+| `test_row_payload` | person Sinisalo, role 1 | the row's fields; type name; contributors with person and role; `matched_roles` has 1 |
+| `test_person_matches_every_role_by_default` | person Sinisalo | total = stories she contributed to in any role |
+| `test_role_narrows_the_person` | person Sinisalo, role 1 | total = her written stories, fewer than any role; each row's `matched_roles` has 1 |
+| `test_title_original_title_and_years` | orig_title the, 1950–1959; title kissa | total equals SQL; years in range; results |
+| `test_types_several_and_awarded_only` | type 4,5; awarded 1 | totals equal SQL; types in the set; every row awarded |
+| `test_magazine` | magazine 47 | total = stories in its issues; each row has an issue of it |
+| `test_sorts` | sort title, year, newest, author | ids by title equal SQL; years ascending; newest starts with a year; author sort works |
+| `test_bad_parameters` | rows 7, page 0, sort x, role 9 or x, type a, magazine x, year_min x | 400 each |
