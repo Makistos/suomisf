@@ -20,8 +20,8 @@ from app.orm_decl import (Awarded, Edition, Issue, IssueContent, Person,
 from app.route_helpers import new_session
 from app.types import HttpResponseCode
 
-ROWS = (25, 50)
-SORTS = ('title', 'author', 'year', 'newest')
+ROWS = (20, 25, 50)
+SORTS = ('title', 'author', 'year', 'newest', 'added')
 # Kirjoittaja, Kääntäjä, Esiintyy (short-index.md)
 ROLES = (1, 2, 6)
 WRITER = 1
@@ -77,6 +77,8 @@ def _filtered(session: Any, params: Dict[str, str]) -> Any:
 
 
 def _order(session: Any, sort: str) -> List[Any]:
+    if sort == 'added':
+        return [ShortStory.id.desc()]
     if sort == 'author':
         first_writer = session.query(func.min(Person.name)).join(
             StoryContributor, StoryContributor.person_id == Person.id

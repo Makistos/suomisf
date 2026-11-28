@@ -86,6 +86,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary, the book index's series filter and orders | 9 |
 | api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
 | api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
+| api/test_latestfeed.py | Latest additions (sort=added, GET /api/latesteditions) and GET /api/changefeed | 7 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2839,3 +2840,23 @@ user 55 owned editions (conditions 1–5 in turn, the first with the note "testn
 | `test_search_and_condition` | q testnote; condition 3 | the noted row only; total = SQL for K3, every row K3 |
 | `test_sorts` | sort year, newest, condition, title | years ascending, descending; condition best first; title works |
 | `test_bad_parameters_and_unknown_user` | list x, rows 7, page 0, sort x, condition x, opinion x; user 99999999; user x | 400 each; 404; 400 |
+
+---
+
+## Latest Additions and Change Feed Tests
+
+**File:** `tests/api/test_latestfeed.py`
+
+The new latest additions page (the index endpoints' `sort=added`, `GET /api/latesteditions`) and changes page
+(`GET /api/changefeed`). The feed tests add four log rows named "ZZFEED …" dated today (three changes to one work's fields
+Asiasanat, Linkit, Asiasanat; one new person) and remove them afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `TestLatestAdditions::test_works_stories_and_people_newest_first` | bookindex, shortindex, peopleindex with sort added, rows 20; page 2 | ids equal SQL by id descending (named people); page 2 disjoint |
+| `TestLatestAdditions::test_latest_editions` | rows 20; page 2; rows 7 | ids by id descending; total; the row's fields; page 2 disjoint; 400 |
+| `TestChangeFeed::test_groups_join_the_fields_and_counts_add_up` | q ZZFEED | the work's item joins Asiasanat, Linkit, counts 3, has its work id; total 4; per-day counts add up to the total; the person's item |
+| `TestChangeFeed::test_visitors_get_no_user_names_or_old_values` | q ZZFEED as a visitor, then as Test Admin | no `user` or `old_value` and no user list; an admin gets the user's name and the list |
+| `TestChangeFeed::test_filters` | type Teos; action lisatty; type muut | only works; only additions; none of the four main tables |
+| `TestChangeFeed::test_paged_by_day` | period 365, days 2; before next_before | at most two days, newest first; the next page's days are older |
+| `TestChangeFeed::test_bad_parameters` | period x, days 0, action x, before x | 400 each |

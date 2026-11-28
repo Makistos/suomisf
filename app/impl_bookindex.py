@@ -22,12 +22,14 @@ from app.route_helpers import new_session
 from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
 
-ROWS = (50, 100, 200)
+# 20: the latest additions page loads 20 at a time
+ROWS = (20, 50, 100, 200)
+DEFAULT_ROWS = 50
 # Unfiltered, the whole bibliography has ~4,000 tags (200 kB): send the
 # most common ones and how many there are.
 STATS_TAGS = 50
 # series and finnish: a book series' own orders (bookseries.md)
-SORTS = ('author', 'title', 'year', 'newest', 'series', 'finnish')
+SORTS = ('author', 'title', 'year', 'newest', 'series', 'finnish', 'added')
 WRITER = 1
 TRANSLATOR = 2
 # userbook.condition_id: 1-5 owned in that condition, 6 on the wishlist.
@@ -153,6 +155,9 @@ def _filtered(session: Any, params: Dict[str, str]) -> Any:
 
 
 def _order(session: Any, sort: str) -> Tuple[Any, ...]:
+    if sort == 'added':
+        # the newest record first (the latest additions page)
+        return (Work.id.desc(),)
     if sort == 'series':
         # the series' reading order; its number ("3B") when no order is
         # set, then the title
@@ -314,7 +319,7 @@ def book_index(params: Dict[str, str],
         page = _int(params, 'page')
         page = 1 if page is None else page
         rows = _int(params, 'rows')
-        rows = ROWS[0] if rows is None else rows
+        rows = DEFAULT_ROWS if rows is None else rows
         sort = (params.get('sort') or 'author').strip()
         if page < 1 or rows not in ROWS or sort not in SORTS:
             raise BadParameter('page, rows or sort')

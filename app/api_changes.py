@@ -5,10 +5,12 @@ from flask import Response, request
 from app.api_errors import APIError
 from app.api_helpers import make_api_response
 from app.impl import ResponseType, get_changes
+from app.impl_changefeed import change_feed
+from app.impl_latest import latest_editions
 from app.impl_changes import change_delete, get_work_changes
 from app.impl_people import get_person_changes
 from app.types import HttpResponseCode
-from app.api_jwt import jwt_admin_required
+from app.api_jwt import jwt_admin_required, optional_user_id
 
 from app import app
 
@@ -80,6 +82,31 @@ def api_change_delete(changeid: str) -> Response:
     retval = change_delete(change_id)
 
     return make_api_response(retval)
+
+
+@app.route('/api/changefeed', methods=['get'])
+def api_changefeed() -> Response:
+    """
+    The change log as a feed of days for the new changes page: grouped by
+    object, day, action and user, with per-day counts. User names for
+    admins only; an expired token gets 401 so the frontend renews it.
+
+    Query parameters (all optional): period, q, type (comma-separated table
+    names or muut), action (lisatty|muutettu|poistettu), userid (admins),
+    days, before (YYYY-MM-DD).
+    """
+    return make_api_response(change_feed(request.args.to_dict(),
+                                         optional_user_id()))
+
+
+@app.route('/api/latesteditions', methods=['get'])
+def api_latesteditions_paged() -> Response:
+    """
+    The newest printings first, one page at a time (page, rows 20|50), in
+    the publisher page's edition rows, for the new latest additions page.
+    """
+    return make_api_response(latest_editions(request.args.to_dict(),
+                                             optional_user_id()))
 
 
 @app.route('/api/changes', methods=['get'])

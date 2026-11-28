@@ -696,6 +696,27 @@ Get change history for a person.
 #### GET /api/changes
 Get list of all changes.
 
+
+#### GET /api/changefeed
+The change log as a feed of days for the new changes page. Public; user names for admins only (decided 2026-11-23), and no old
+values (the history dialog has them). An expired token gets 401 so the frontend renews it.
+
+**Query parameters (all optional):** `period` (days back, default 30), `q` (part of the object's name), `type` (comma-separated
+table names `Teos`, `Painos`, `Asiasana`, `Henkilö`, or `muut` for the rest), `action` (`lisatty`, `muutettu`, `poistettu`),
+`userid` (admins only), `days` (days with changes in one page, default 3), `before` (`YYYY-MM-DD`: the days older than this).
+
+**Response:** `{"total", "per_day": [{"date", "count"}] (the whole period, newest first), "days": [{"date", "count", "items":
+[{"table_name", "table_id", "object_name", "action", "fields" (joined, in order), "count" (log rows), "time" (the latest),
+"work_id" (for a work or a printing: the history dialog's work), "user" (admins: {"id", "name"})}]}], "next_before" (the
+`before` for the next page, or null), "users" (admins: the users with changes in the period)}`. Items group a day's rows by object,
+action and user. The first page is about 100 kB, where `GET /api/changes` sends every row of the period (1.9 MB). 400 for a
+parameter that can't be used.
+
+#### GET /api/latesteditions
+The newest printings first, one page at a time, for the new latest additions page: `page`, `rows` (20 or 50; default 20).
+**Response:** `{"total", "page", "rows", "editions": [...]}` in the rows of `GET /api/publishers/{id}/editions`, each with its
+`publisher` too. 400 for a bad page or rows. The other tabs use `GET /api/bookindex`, `/api/shortindex` and `/api/peopleindex`
+with `sort=added` (the newest record first) and `rows=20`.
 #### DELETE /api/changes/{changeid}
 Delete a change record. Requires admin authentication.
 

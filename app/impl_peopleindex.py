@@ -17,7 +17,8 @@ from app.impl import ResponseType
 from app.route_helpers import new_session
 from app.types import HttpResponseCode
 
-ROWS = (50, 100, 200)
+ROWS = (20, 50, 100, 200)
+DEFAULT_ROWS = 50
 # Kirjoittaja, Kääntäjä, Toimittaja, Kansikuva, Kuvittaja
 ROLES = (1, 2, 3, 4, 5)
 COUNTS = ('works', 'stories', 'translations', 'edited', 'covers',
@@ -28,6 +29,7 @@ SORTS = {
     'born': 'p.dob {dir} NULLS LAST, p.name, p.id',
     'died': 'p.dod {dir} NULLS LAST, p.name, p.id',
     'nationality': 'cn.name {dir} NULLS LAST, p.name, p.id',
+    'added': 'p.id {dir}',
     **{c: f'{c} {{dir}}, p.name, p.id' for c in COUNTS},
 }
 
@@ -120,10 +122,10 @@ def people_index(params: Dict[str, str]) -> ResponseType:
     try:
         page = _int(params, 'page') or 0
         page = 1 if params.get('page') in (None, '') else page
-        rows = _int(params, 'rows') or ROWS[0]
+        rows = _int(params, 'rows') or DEFAULT_ROWS
         sort = (params.get('sort') or 'name').strip()
         direction = (params.get('dir') or '').strip() or \
-            ('desc' if sort in COUNTS else 'asc')
+            ('desc' if sort in COUNTS or sort == 'added' else 'asc')
         if page < 1 or rows not in ROWS or sort not in SORTS or \
                 direction not in ('asc', 'desc'):
             raise BadParameter('page, rows, sort or dir')
