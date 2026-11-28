@@ -85,6 +85,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary, the book index's series filter and orders | 9 |
 | api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
+| api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2819,3 +2820,22 @@ from the start of the name or alternative name or a word of it, the real person 
 | `test_magazine` | magazine 47 | total = stories in its issues; each row has an issue of it |
 | `test_sorts` | sort title, year, newest, author | ids by title equal SQL; years ascending; newest starts with a year; author sort works |
 | `test_bad_parameters` | rows 7, page 0, sort x, role 9 or x, type a, magazine x, year_min x | 400 each |
+
+---
+
+## User Books Tests
+
+**File:** `tests/api/test_userbooks.py`
+
+A user's lists one page at a time for the new profile page (`GET /api/users/<id>/books`). The `collector` fixture gives the first
+user 55 owned editions (conditions 1–5 in turn, the first with the note "testnote"), 5 wishlisted ones and 3 read works (opinions 1,
+0, none), and removes them afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_owned_paged_with_counts` | none; page 2; rows 50 | counts equal SQL; total = owned; page 1 of 25; page 2 disjoint; 50 rows; the row's fields |
+| `test_wishlist` | list wishlist | total = wishlisted; the fixture's editions listed |
+| `test_read_list_with_opinions` | list read; opinion 1; opinion none | total = read; the fixture's opinions; filters keep only those |
+| `test_search_and_condition` | q testnote; condition 3 | the noted row only; total = SQL for K3, every row K3 |
+| `test_sorts` | sort year, newest, condition, title | years ascending, descending; condition best first; title works |
+| `test_bad_parameters_and_unknown_user` | list x, rows 7, page 0, sort x, condition x, opinion x; user 99999999; user x | 400 each; 404; 400 |

@@ -1,12 +1,13 @@
 """
 API functions related to users.
 """
-from flask import Response
+from flask import Response, request
 from flask_jwt_extended import jwt_required
 from app import app
 
 from app.api_helpers import make_api_response, validate_positive_integer_id
 from app.impl import ResponseType
+from app.impl_userbooks import user_books
 from app.impl_users import (get_current_user, get_user, list_users,
                              user_genres, user_read_genres, user_read_stats)
 from app.types import HttpResponseCode
@@ -86,6 +87,19 @@ def api_me() -> Response:
     ```
     """
     return make_api_response(get_current_user())
+
+
+@app.route('/api/users/<userid>/books', methods=['get'])
+def api_userbooks(userid: str) -> Response:
+    """
+    One page of a user's collection, wishlist or read list for the new
+    profile page.
+
+    Query parameters (all optional): list (owned|wishlist|read), q,
+    condition (comma-separated 1-5), opinion (1|0|-1|none), sort
+    (author|title|year|newest|condition), page, rows (25|50).
+    """
+    return make_api_response(user_books(userid, request.args.to_dict()))
 
 
 @app.route('/api/users/<userid>/stats/genres', methods=['get'])

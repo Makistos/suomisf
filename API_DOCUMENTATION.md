@@ -653,6 +653,19 @@ Get list of users.
 #### GET /api/users/{userid}
 Get detailed information about a specific user.
 
+#### GET /api/users/{userid}/books
+One page of a user's collection, wishlist or read list for the new profile page. Public (anyone can see a user's lists, decided).
+
+**Query parameters (all optional):** `list` (`owned` default, `wishlist`, `read`), `q` (part of the title, author, publisher or
+the user's note), `condition` (comma-separated condition ids 1–5, the collection), `opinion` (`1`, `0`, `-1` or `none`, the read
+list), `sort` (`author` default, `title`, `year`, `newest`; `condition` for the collection, best first), `page` (from 1), `rows` (25,
+50; default 25).
+
+**Response:** `{"total", "page", "rows", "list", "counts": {"owned", "wishlist", "read"}, "books": [...]}`: collection and wishlist
+rows as `GET /api/editions/owned/{id}` gives them (with `best_price`, `match_quality`, `has_linked_products` for the page's rows),
+read rows as `GET /api/works/read/{id}`. A collection page is 9 kB, where the current endpoint sends the whole collection (333 kB).
+400 for a parameter that can't be used, 404 for an unknown user.
+
 #### GET /api/users/{userid}/stats/genres
 Get genre statistics for a user.
 
