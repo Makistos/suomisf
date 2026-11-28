@@ -83,6 +83,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_tagindex.py | GET /api/tagindex (groups, letters, search, sort, unused tags) | 9 |
 | api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
+| api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary, the book index's series filter and orders | 9 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2775,3 +2776,24 @@ most numbered books. Expected values come from SQL.
 | `TestPubseriesEditions::test_numbered_series_in_number_order` | the numbered series, rows 200 | numbers ascending, books without one after them |
 | `TestPubseriesEditions::test_author_and_title_sorts_and_paging` | 180, sort author; rows 50, page 2; sort title | ids equal SQL by author_str, year, title, id; 50 and 5 rows; total 55 |
 | `TestPubseriesEditions::test_bad_parameters_and_unknown_series` | sort x, rows 7, page 0; 99999999 | 400 each; 404 |
+
+---
+
+## Book Series Page Tests
+
+**File:** `tests/api/test_bookseriespage.py`
+
+The new book series pages. `DISCWORLD` = 488 (Kiekkomaailma, 34 books), `WARRIORS` = 374 (Soturikissat, 10 subseries). Expected
+values come from SQL.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `TestBookseriesIndex::test_every_series_with_counts_years_parent_and_authors` | none | one row a series; works and original years equal SQL; parent id; trimmed names; Discworld 34 with Terry Pratchett; a Soturikissat subseries names its parent |
+| `TestBookseriesSummary::test_discworld_facts` | 488 | name; 34 works, none in subseries; author; first Finnish year = SQL = 1993; publishers; no subseries or parent; the top genre's work count |
+| `TestBookseriesSummary::test_subseries_cards_oldest_first_with_counts` | 374 | 10 subseries; each card's work count = SQL; first years ascending; `sub_works` adds them up |
+| `TestBookseriesSummary::test_a_subseries_names_its_parent` | a child of 374 | `partof` = Soturikissat |
+| `TestBookseriesSummary::test_unknown_and_bad_ids` | 99999999; x | 404; 400 |
+| `TestBookseriesBooks::test_series_order` | bookindex bookseries 488, sort series | 34; numbers 1–4 first; Magian väri first |
+| `TestBookseriesBooks::test_finnish_publication_order` | sort finnish | Noitasiskokset, then Mort; first printing years ascending |
+| `TestBookseriesBooks::test_covers_only_on_request` | without and with covers=1 | no `cover`; `cover` present, some with an image |
+| `TestBookseriesBooks::test_bad_bookseries` | bookseries x | 400 |

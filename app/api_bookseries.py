@@ -13,6 +13,7 @@ from app import app
 from app.api_jwt import jwt_admin_required
 from app.api_helpers import make_api_response
 from app.impl import ResponseType
+from app.impl_bookseriespage import bookseries_index, bookseries_summary
 from app.impl_bookseries import (list_bookseries, bookseries_create,
                                  bookseries_update, bookseries_delete,
                                  get_bookseries, filter_bookseries)
@@ -35,6 +36,24 @@ def api_listbookseries() -> Response:
         Response: The response object containing the list of book series.
     """
     return make_api_response(list_bookseries())
+
+
+@app.route('/api/bookseriesindex', methods=['get'])
+def api_bookseriesindex() -> Response:
+    """
+    Every book series with its parent, writers, number of works and years,
+    for the new list page (no works).
+    """
+    return make_api_response(bookseries_index())
+
+
+@app.route('/api/bookseries/<bookseriesid>/summary', methods=['get'])
+def api_bookseriessummary(bookseriesid: str) -> Response:
+    """
+    A book series' facts, genres and subseries for the new series page.
+    The books come from GET /api/bookindex?bookseries=<id>.
+    """
+    return make_api_response(bookseries_summary(bookseriesid))
 
 
 @app.route('/api/bookseries', methods=['post', 'put'])

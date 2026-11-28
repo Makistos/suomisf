@@ -136,9 +136,11 @@ Used by the new book index page; `POST /api/searchworks` stays as it is for the 
 - `type`: comma-separated work type ids (any of them)
 - `genre`: comma-separated genre abbreviations (any of them), e.g. `SF,F`
 - `initial`: the first letter of the author string, e.g. `L` or `Ä`
+- `bookseries`: a book series id (its own works); `covers=1` adds each row's first printing's `cover` (the book series page's Kannet)
 - `tag`: a tag id; `tag_similar=1` adds the tags suggested as similar to it (as `GET /api/tags/{id}/similar` lists them), and
   each row then has `matched_tags` (`[{id, name}]`, the tag itself first, then the similar ones best first)
-- `sort`: `author` (default; author string, title), `title`, `year` (oldest first), `newest`; empty years last
+- `sort`: `author` (default; author string, title), `title`, `year` (oldest first), `newest`, `series` (the book series' reading
+  order: `bookseriesorder`, then the number), `finnish` (by each work's first Finnish printing); empty years last
 - `page` (from 1, default 1), `rows` (50, 100 or 200; default 50)
 
 **Response:** `{"total": int, "page": int, "rows": int, "works": [...]}`. Each work: `id`, `title`, `subtitle`, `orig_title`,
@@ -522,6 +524,18 @@ Filter publishers by name pattern.
 
 #### GET /api/bookseries
 Get list of book series.
+
+#### GET /api/bookseriesindex
+Every book series for the new list page, without works: `[{"id", "name" (trimmed), "orig_name", "partof": {"id", "name"} | null,
+"authors": [{"id", "name", "alt_name"}] (up to 3 writers of its own works), "works" (its own), "first_year", "last_year" (the
+originals' years)}]` by name. 200 kB, where `GET /api/bookseries` sends every work (4.4 MB). Public.
+
+#### GET /api/bookseries/{bookseriesid}/summary
+A series' facts for the new series page: `{"id", "name", "orig_name", "description", "links", "partof", "authors", "works" (its own),
+"sub_works" (in subseries at any depth), "first_fi_year" (the first Finnish printing of its works), "publishers": [{"id", "name",
+"works"}] (of the works' first printings, up to 3), "genres": [{"abbr", "name", "works"}], "subseries": [{"id", "name", "orig_name",
+"works", "sub_works", "first_year", "last_year"}] (oldest first)}`. The books come from `GET /api/bookindex?bookseries=<id>`. 400 for a
+bad id, 404 for an unknown series. Public.
 
 #### POST /api/bookseries
 Create a new book series. Requires admin authentication.

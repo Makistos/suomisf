@@ -8,7 +8,7 @@ book suggestions unchanged.
 
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from sqlalchemy import func, or_, text
+from sqlalchemy import Integer, func, or_, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
@@ -19,13 +19,15 @@ from app.orm_decl import (Bookseries, Edition, EditionContributor, Genre,
                           WorkGenre, WorkTag)
 from app.impl_tags import TAG_SIMILAR_STMT
 from app.route_helpers import new_session
+from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
 
 ROWS = (50, 100, 200)
 # Unfiltered, the whole bibliography has ~4,000 tags (200 kB): send the
 # most common ones and how many there are.
 STATS_TAGS = 50
-SORTS = ('author', 'title', 'year', 'newest')
+# series and finnish: a book series' own orders (bookseries.md)
+SORTS = ('author', 'title', 'year', 'newest', 'series', 'finnish')
 WRITER = 1
 TRANSLATOR = 2
 # userbook.condition_id: 1-5 owned in that condition, 6 on the wishlist.
@@ -77,6 +79,10 @@ def _tag_ids(session: Any, params: Dict[str, str]) -> List[int]:
 
 def _filtered(session: Any, params: Dict[str, str]) -> Any:
     query = session.query(Work.id)
+
+    bookseries = _int(params, 'bookseries')
+    if bookseries is not None:
+        query = query.filter(Work.bookseries_id == bookseries)
 
     tags = _tag_ids(session, params)
     if tags:
@@ -146,7 +152,22 @@ def _filtered(session: Any, params: Dict[str, str]) -> Any:
     return query
 
 
-def _order(sort: str) -> Tuple[Any, ...]:
+def _order(session: Any, sort: str) -> Tuple[Any, ...]:
+    if sort == 'series':
+        # the series' reading order; its number ("3B") when no order is
+        # set, then the title
+        number = func.nullif(func.substring(Work.bookseriesnum, '^[0-9]+'),
+                             '')
+        return (Work.bookseriesorder.asc().nulls_last(),
+                func.cast(number, Integer).asc().nulls_last(),
+                Work.bookseriesnum, Work.title, Work.id)
+    if sort == 'finnish':
+        # the order the books came out in Finnish: each work's first
+        # printing
+        first = session.query(func.min(Edition.pubyear)).filter(
+            Edition.work_id == Work.id).correlate(Work).scalar_subquery()
+        return (first.asc().nulls_last(),
+                Work.bookseriesorder.asc().nulls_last(), Work.title, Work.id)
     if sort == 'title':
         return (Work.title, Work.id)
     if sort == 'year':
@@ -193,6 +214,13 @@ def _matched_tags(session: Any, tags: List[int],
     for work_id, tag_id, name in sorted(rows, key=lambda r: order[r[1]]):
         found.setdefault(work_id, []).append({'id': tag_id, 'name': name})
     return found
+
+
+def _cover(edition: Optional[Edition]) -> Optional[Dict[str, Any]]:
+    image = next((i for i in (edition.images or []) if i.image_src),
+                 None) if edition else None
+    return ({'image_src': image.image_src,
+             'thumb_src': thumb_src(image.image_src)} if image else None)
 
 
 def _row(work: Work, owned: Set[int], wished: Set[int]) -> Dict[str, Any]:
@@ -267,10 +295,13 @@ def book_index(params: Dict[str, str],
             Finnish printing); nationality (writer's country id); type
             (comma-separated work type ids); genre (comma-separated genre
             abbreviations, any of them); initial (first letter of the
-            author string); tag (a tag id; with tag_similar=1 also the
+            author string); bookseries (a book series id: its own
+            works); covers=1 (each row's first printing's cover); tag (a
+            tag id; with tag_similar=1 also the
             tags suggested as similar to it, and each row then has
             matched_tags: [{id, name}], the tag first); sort (author,
-            title, year, newest); page
+            title, year, newest, series: the book series' reading order,
+            finnish: by each work's first Finnish printing); page
             (from 1); rows (50, 100 or 200).
         user_id: the logged-in user, for their own owned and wishlisted
             marks on the printings; None for a visitor.
@@ -291,7 +322,7 @@ def book_index(params: Dict[str, str],
         try:
             query = _filtered(session, params)
             total = query.order_by(None).count()
-            ids = [r[0] for r in query.order_by(*_order(sort))
+            ids = [r[0] for r in query.order_by(*_order(session, sort))
                    .offset((page - 1) * rows).limit(rows).all()]
             works = session.query(Work).filter(Work.id.in_(ids)).options(
                 selectinload(Work.authors),
@@ -301,6 +332,7 @@ def book_index(params: Dict[str, str],
                 .selectinload(WorkContributor.real_person),
                 selectinload(Work.editions).selectinload(Edition.publisher),
                 selectinload(Work.editions).selectinload(Edition.pubseries),
+                selectinload(Work.editions).selectinload(Edition.images),
                 selectinload(Work.editions)
                 .selectinload(Edition.contributions)
                 .selectinload(EditionContributor.person),
@@ -311,6 +343,15 @@ def book_index(params: Dict[str, str],
             by_id = {w.id: w for w in works}
             result = [_row(by_id[i], owned, wished) for i in ids
                       if i in by_id]
+            if params.get('covers') == '1':
+                # the book series page's Kannet view: the first printing's
+                # cover (the book index itself stays text only)
+                for row in result:
+                    work = by_id[row['id']]
+                    row['cover'] = _cover(min(
+                        work.editions or [None],
+                        key=lambda e: (e.pubyear or 9999, e.id) if e
+                        else (0, 0)))
             if params.get('tag_similar') == '1' and result:
                 matched = _matched_tags(session, _tag_ids(session, params),
                                         ids)
