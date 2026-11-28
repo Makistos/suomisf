@@ -221,6 +221,28 @@ Create a new person. Requires admin authentication.
 #### PUT /api/people
 Update an existing person. Requires admin authentication.
 
+#### GET /api/people/
+The current people list (PrimeReact's lazy DataTable query string: `first`, `rows`, `page`, `sortField`, `sortOrder`,
+`filters_<field>_value` and `filters_<field>_matchMode`). Fixed 2026-11-28: sorting by `workcount` (works in any role) works in
+both directions; `filters_roles_value=<role name>` matches people with that role in any work, edition or story; the nationality
+sort follows the direction; years and nationality sort with empty values last; a `matchMode` may come before its `value`.
+
+#### GET /api/peopleindex
+One page of the people list for the new people list page. Public.
+
+**Query parameters (all optional):** `q` (from the start of a word of the name or the alternative name, so "king" finds
+"King, Stephen" but not "Buckingham"), `initial` (the name's first letter), `role` (1 Kirjoittaja, 2 Kääntäjä, 3 Toimittaja,
+4 Kansikuva, 5 Kuvittaja: people with that role in any work, edition or story), `nationality` (country id), `born_min`,
+`born_max`, `unnamed` (`1` includes records without a name; the page asks for it for admins), `sort` (`name` default, `born`,
+`died`, `nationality`, `works`, `stories`, `translations`, `edited`, `covers`, `illustrations`), `dir` (`asc`, `desc`; counts default
+to `desc`), `page` (from 1), `rows` (50, 100, 200; default 50). Every sort puts empty values last in both directions.
+
+**Response:** `{"total", "page", "rows", "people": [{"id", "name", "alt_name", "dob", "dod", "nationality": {"id", "name"} | null,
+"counts": {"works", "stories", "translations", "edited", "covers", "illustrations"}, "roles": [role ids 1-5]}]}`. The counts are the
+record's own contributions: distinct works written (role 1), stories written, works translated (via their editions), works edited,
+editions with the person's cover, works illustrated. "Esiintyy" (role 6) is never a role or a count. 400 for a parameter that
+can't be used.
+
 #### GET /api/people/{person_id}
 Get detailed information about a specific person.
 

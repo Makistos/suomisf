@@ -9,6 +9,7 @@ from app.api_errors import APIError
 from app.api_helpers import make_api_response
 
 from app.impl import ResponseType
+from app.impl_peopleindex import people_index
 from app.impl_people import (filter_people, get_latest_people,
                              get_person_articles,
                              get_person_issue_contributions,
@@ -85,6 +86,24 @@ def api_createupdateperson() -> Response:
         retval = make_api_response(person_update(params))
 
     return retval
+
+
+@app.route('/api/peopleindex', methods=['get'])
+def api_peopleindex() -> Response:
+    """
+    One page of the people list for the new people list page, with each
+    person's own counts per production role.
+
+    Query parameters (all optional): q, initial, role (1-5), nationality,
+    born_min, born_max, unnamed (1), sort (name|born|died|nationality|works|
+    stories|translations|edited|covers|illustrations), dir (asc|desc), page,
+    rows (50|100|200).
+
+    Returns:
+        {"total", "page", "rows", "people": [...]}; 400 for a parameter
+        that can't be used.
+    """
+    return make_api_response(people_index(request.args.to_dict()))
 
 
 @app.route('/api/people/', methods=['get'])
@@ -171,15 +190,16 @@ def api_getpeople() -> Response:
                 params[filter_field][
                     'constraints'][constraint_num][constraint_name] = value
             else:
-                if filter_name == 'matchMode':
-                    input_value = params[filter_field]['value']
-                    try:
-                        (value, input_value) = fix_operator(value, input_value)
-                    except APIError as exp:
-                        return make_api_response(
-                            ResponseType(exp.message, exp.code))
-                    params[filter_field]['value'] = input_value
                 params[filter_field][filter_name] = value
+    # The operator is applied once every parameter is read: a matchMode
+    # before its value used to give a 500.
+    for filters in params.values():
+        if isinstance(filters, dict) and 'matchMode' in filters:
+            try:
+                (filters['matchMode'], filters['value']) = fix_operator(
+                    filters['matchMode'], filters.get('value'))
+            except APIError as exp:
+                return make_api_response(ResponseType(exp.message, exp.code))
     try:
         retval = list_people(params)
     except APIError as exp:

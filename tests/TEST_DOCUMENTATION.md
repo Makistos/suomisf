@@ -81,6 +81,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_bookindex.py | GET /api/bookindex (paging, filters, sorting, own marks, tag) and /api/bookindex/stats | 33 |
 | api/test_publisherindex.py | GET /api/publisherindex (counts, years, magazines, order) | 5 |
 | api/test_tagindex.py | GET /api/tagindex (groups, letters, search, sort, unused tags) | 9 |
+| api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
 ---
@@ -2719,3 +2720,37 @@ count is its `worktag`, `storytag` and `articletag` rows together.
 | `test_sort_by_count` | type 1, letter A, sort count | counts descending |
 | `test_unused_tags_only_when_asked` | an unused tag's group; with unused 1 | not listed; listed with count 0 |
 | `test_bad_parameters` | type x or 99, letter ab, sort random | 400 each |
+
+---
+
+## People List Tests
+
+**File:** `tests/api/test_peopleindex.py`
+
+The current list's bug fixes (`GET /api/people/`) and the new list page's endpoint (`GET /api/peopleindex`). Expected values come
+from SQL; `KING` = "King, Stephen".
+
+### TestOldListBugs (5 tests)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_sort_by_work_count_both_ways` | sortField workcount, sortOrder -1 and 1 | 200; workcount descending (first > 0), then ascending |
+| `test_roles_filter` | filters_roles_value Kääntäjä, matchMode equals | 200; people found, each has the role |
+| `test_nationality_sort_follows_the_direction` | sortField nationality, sortOrder -1 | names descending |
+| `test_empty_years_last_when_newest_first` | sortField dob, sortOrder -1 | the first row has a birth year |
+| `test_match_mode_before_value` | name Asi startsWith, in both orders | the same total, > 0 |
+
+### TestPeopleIndex (10 tests)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_pages_and_totals` | none; page 2; rows 200 | total = named people; page 1, 50 rows; page 2 disjoint; 200 rows |
+| `test_row_has_own_counts_per_role` | q "King, Stephen" | each count equals its SQL (works, stories, translations, edited, covers, illustrations); works > 10; fields present; roles has 1, not 6 |
+| `test_name_search_from_the_start_of_a_word` | q king | King, Stephen found; every row has a word of name or alt_name starting with "king" |
+| `test_letter` | initial Ä | every name starts with Ä |
+| `test_role_filter` | role 2 | total = named people with role 2 in any contributor table; each row has role 2 |
+| `test_nationality_and_birth_years` | King's country, born 1940–1950 | results; each row of that country and in the range |
+| `test_sort_by_each_count_both_ways` | works, translations, covers; desc and asc | descending (first > 0); ascending |
+| `test_years_and_nationality_sort_with_empty_values_last` | born, died, nationality; asc and desc | first row has a value; the last row of the last page has none |
+| `test_name_sort_and_nameless_records_only_on_request` | sort name desc; unnamed 1 | descending; the total grows by the nameless records |
+| `test_bad_parameters` | rows 7, page 0, sort x, dir up, role 9 or x, nationality x, born_min x, initial AB | 400 each |

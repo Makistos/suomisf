@@ -21,7 +21,7 @@ from app.orm_decl import (Alias, Article, Country, Edition, Issue,
                           PersonLink, Awarded, PersonLanguage, PersonTag, Tag,
                           IssueEditor, ArticlePerson, ArticleAuthor,
                           ShortStory, StoryContributor, Person,
-                          PersonImage, Pubseries)
+                          PersonImage, Pubseries, ContributorRole)
 from app.impl import (ResponseType, check_int, get_join_changes)
 from app.api_errors import APIError
 from app.impl_country import AddCountry
@@ -268,6 +268,18 @@ def get_author_first_letters(target: str) -> Tuple[str, int]:
     return retval
 
 
+def _people_with_role(session: Any, role_name: Any) -> Any:
+    """Ids of the people with the named role in a work, edition or story."""
+    roles = session.query(ContributorRole.id).filter(
+        ContributorRole.name == str(role_name))
+    return session.query(WorkContributor.person_id).filter(
+        WorkContributor.role_id.in_(roles)).union(
+        session.query(EditionContributor.person_id).filter(
+            EditionContributor.role_id.in_(roles)),
+        session.query(StoryContributor.person_id).filter(
+            StoryContributor.role_id.in_(roles)))
+
+
 def list_people(params: Dict[str, Any]) -> ResponseType:
     """
     List people based on the given parameters and return the response.
@@ -309,7 +321,13 @@ def list_people(params: Dict[str, Any]) -> ResponseType:
                         and len(filters['value']) < 4
                     ):
                         filters['value'] = filters['value'].ljust(4, '0')
-                    if field == 'nationality':
+                    if field == 'roles':
+                        # roles is a computed property, not a column: match
+                        # the people with that role in any contributor
+                        # table (it used to give a 500 for every role)
+                        people = people.filter(Person.id.in_(
+                            _people_with_role(session, filters['value'])))
+                    elif field == 'nationality':
                         people = _filter_person_query(
                             Person, people, field, filters, Country)
                     else:
@@ -317,39 +335,43 @@ def list_people(params: Dict[str, Any]) -> ResponseType:
                             Person, people, field, filters)
         count = len(people.all())
 
-        # Sort
+        # Sort: in the requested direction, empty values last
         if 'sortField' in params:
             sort_field = params['sortField']
-            if (sort_field in ['name', 'dob', 'dod']):
-                sort_col = getattr(Person, sort_field, None)
-                if sort_col:
-                    if params['sortOrder'] == '1':
-                        people = people.order_by(sort_col.asc())
-                    else:
-                        people = people.order_by(sort_col.desc())
-            if sort_field == 'nationality':
-                sort_col = getattr(Country, 'name', None)
-                people = people.join(Person.nationality)\
-                    .order_by(Country.name.asc())
+            ascending = params.get('sortOrder') == '1'
+
+            def ordered(col: Any) -> Any:
+                return (col.asc() if ascending else col.desc()).nulls_last()
+            if sort_field in ['name', 'dob', 'dod']:
+                people = people.order_by(ordered(getattr(Person, sort_field)),
+                                         Person.id)
+            elif sort_field == 'nationality':
+                people = people.outerjoin(
+                    Country, Country.id == Person.nationality_id)\
+                    .order_by(ordered(Country.name), Person.name)
             elif sort_field == 'workcount':
-                people = people.join(Person.works)\
-                    .order_by(func.count(Work.id))
+                # the same count as the workcount field (works in any
+                # role); it used to aggregate without GROUP BY (a 500)
+                works = session.query(
+                    WorkContributor.person_id.label('pid'),
+                    func.count(func.distinct(WorkContributor.work_id))
+                    .label('n')).group_by(WorkContributor.person_id)\
+                    .subquery()
+                people = people.outerjoin(works, works.c.pid == Person.id)\
+                    .order_by(ordered(func.coalesce(works.c.n, 0)),
+                              Person.name)
+
+        # Pagination, inside the try: the query runs here
+        if 'rows' in params:
+            if 'page' not in params:
+                params['page'] = 0
+            start = int(params['rows']) * (int(params['page']))
+            end = int(params['rows']) * (int(params['page']) + 1)
+            people = people[start:end]
     except SQLAlchemyError as exp:
         app.logger.error('Exception in ListPeople: ' + str(exp))
         return ResponseType('ListPeople: Tietokantavirhe.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    # Pagination
-    if 'rows' in params:
-        if 'page' not in params:
-            params['page'] = 0
-        start = int(params['rows']) * (int(params['page']))
-        end = int(params['rows']) * (int(params['page']) + 1)
-        # app.logger.warning("page: " + str(params['page']) +
-        #                    " rows: " + str(params['rows']) +
-        #                    " start: " + str(start) +
-        #                    " end: " + str(end))
-        people = people[start:end]
 
     # Serialize to JSON
     try:
