@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/personcounts",
@@ -104,27 +104,6 @@
         "total": 52
       },
       {
-        "id": 1556,
-        "name": "Pratchett, Terry",
-        "alt_name": "Terry Pratchett",
-        "nationality": "Iso-Britannia",
-        "genres": {
-          "F": {
-            "Kirjoittaja": 37
-          },
-          "K": {
-            "Kirjoittaja": 1
-          },
-          "SF": {
-            "Kirjoittaja": 5
-          },
-          "nF": {
-            "Kirjoittaja": 9
-          }
-        },
-        "total": 51
-      },
-      {
         "id": 2877,
         "name": "Burroughs, Edgar Rice",
         "alt_name": "Edgar Rice Burroughs",
@@ -141,6 +120,27 @@
           },
           "kok": {
             "Kirjoittaja": 1
+          }
+        },
+        "total": 51
+      },
+      {
+        "id": 1556,
+        "name": "Pratchett, Terry",
+        "alt_name": "Terry Pratchett",
+        "nationality": "Iso-Britannia",
+        "genres": {
+          "F": {
+            "Kirjoittaja": 37
+          },
+          "K": {
+            "Kirjoittaja": 1
+          },
+          "SF": {
+            "Kirjoittaja": 5
+          },
+          "nF": {
+            "Kirjoittaja": 9
           }
         },
         "total": 51
@@ -213,9 +213,9 @@
             "Päätoimittaja": 0
           },
           "K": {
-            "Kirjoittaja": 620,
+            "Kirjoittaja": 622,
             "Kääntäjä": 0,
-            "Toimittaja": 73,
+            "Toimittaja": 74,
             "Kansikuva": 0,
             "Kuvittaja": 0,
             "Esiintyy": 2,
@@ -240,7 +240,7 @@
             "Päätoimittaja": 0
           },
           "SF": {
-            "Kirjoittaja": 1766,
+            "Kirjoittaja": 1767,
             "Kääntäjä": 0,
             "Toimittaja": 77,
             "Kansikuva": 0,
@@ -249,7 +249,7 @@
             "Päätoimittaja": 0
           },
           "VEH": {
-            "Kirjoittaja": 67,
+            "Kirjoittaja": 68,
             "Kääntäjä": 0,
             "Toimittaja": 1,
             "Kansikuva": 0,
@@ -339,7 +339,7 @@
             "Päätoimittaja": 0
           },
           "lF": {
-            "Kirjoittaja": 481,
+            "Kirjoittaja": 487,
             "Kääntäjä": 0,
             "Toimittaja": 4,
             "Kansikuva": 0,
@@ -366,7 +366,7 @@
             "Päätoimittaja": 0
           }
         },
-        "total": 6826
+        "total": 6835
       }
     ],
     "error": null

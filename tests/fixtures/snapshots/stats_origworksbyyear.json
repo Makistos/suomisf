@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/origworksbyyear",
@@ -2718,7 +2718,7 @@
       },
       {
         "year": 1977,
-        "count": 26,
+        "count": 27,
         "language_id": 1,
         "language_name": "englanti"
       },
@@ -3942,7 +3942,7 @@
       },
       {
         "year": 2004,
-        "count": 71,
+        "count": 72,
         "language_id": 1,
         "language_name": "englanti"
       },
@@ -4170,7 +4170,7 @@
       },
       {
         "year": 2007,
-        "count": 37,
+        "count": 39,
         "language_id": 7,
         "language_name": "suomi"
       },
@@ -5070,7 +5070,7 @@
       },
       {
         "year": 2023,
-        "count": 141,
+        "count": 142,
         "language_id": 7,
         "language_name": "suomi"
       },
@@ -5148,13 +5148,13 @@
       },
       {
         "year": 2025,
-        "count": 119,
+        "count": 120,
         "language_id": 7,
         "language_name": "suomi"
       },
       {
         "year": 2026,
-        "count": 17,
+        "count": 19,
         "language_id": 1,
         "language_name": "englanti"
       },
@@ -5190,15 +5190,9 @@
       },
       {
         "year": 2026,
-        "count": 119,
+        "count": 122,
         "language_id": 7,
         "language_name": "suomi"
-      },
-      {
-        "year": 2026,
-        "count": 1,
-        "language_id": null,
-        "language_name": null
       }
     ],
     "error": null

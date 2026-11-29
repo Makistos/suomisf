@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/latest/shorts/5",
@@ -13,9 +13,937 @@
       {
         "authors": [
           {
-            "id": 7120,
-            "name": "Liikala, Milka",
-            "alt_name": "Milka Liikala",
+            "id": 190,
+            "name": "Watts, Peter",
+            "alt_name": "Peter Watts",
+            "fullname": "",
+            "image_src": null,
+            "dob": 1958,
+            "dod": null,
+            "nationality": {
+              "id": 12,
+              "name": "Kanada"
+            },
+            "workcount": 1,
+            "storycount": 5,
+            "roles": [
+              "Kirjoittaja",
+              "Esiintyy"
+            ],
+            "other_names": null,
+            "first_name": "Peter",
+            "last_name": "Watts",
+            "image_attr": "",
+            "qid": null,
+            "bio": null,
+            "bio_src": "",
+            "imported_string": null
+          }
+        ],
+        "type": {
+          "id": 1,
+          "name": "Novelli"
+        },
+        "issues": [],
+        "editions": [
+          {
+            "work": {
+              "id": 7355,
+              "title": "Hannun basaarissa",
+              "orig_title": "",
+              "author_str": "Sisättö, Vesa & Halme, Jukka (toim.)",
+              "contributions": [
+                {
+                  "person": {
+                    "id": 746,
+                    "name": "Sisättö, Vesa",
+                    "alt_name": "Vesa Sisättö"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 1857,
+                    "name": "Halme, Jukka",
+                    "alt_name": "Jukka Halme"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 2960,
+                    "name": "Blommila, Hannu",
+                    "alt_name": "Hannu Blommila"
+                  },
+                  "role": {
+                    "id": 6,
+                    "name": "Esiintyy"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "editions": [
+                {
+                  "editors": [],
+                  "translators": [],
+                  "contributions": [
+                    {
+                      "person": {
+                        "id": 5474,
+                        "name": "Pietikäinen, Maija",
+                        "alt_name": "Maija Pietikäinen"
+                      },
+                      "role": {
+                        "id": 4,
+                        "name": "Kansikuva"
+                      },
+                      "description": "Kansi",
+                      "real_person": null
+                    }
+                  ],
+                  "images": [
+                    {
+                      "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "id": 10409,
+                      "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "image_attr": null
+                    }
+                  ],
+                  "publisher": {
+                    "id": 54,
+                    "name": "Espoon science fiction- ja fantasiaseura"
+                  },
+                  "owners": [],
+                  "wishlisted": [],
+                  "id": 10646,
+                  "title": "Hannun basaarissa",
+                  "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+                  "pubyear": 2007,
+                  "editionnum": 1,
+                  "version": 1,
+                  "isbn": "978-952-92-2477-7",
+                  "printedin": null,
+                  "pubseriesnum": null,
+                  "coll_info": null,
+                  "pages": 145,
+                  "size": 25,
+                  "dustcover": 1,
+                  "coverimage": 1,
+                  "misc": null,
+                  "imported_string": null,
+                  "verified": false
+                }
+              ],
+              "genres": [],
+              "bookseries": null,
+              "tags": [],
+              "language_name": {
+                "id": 7,
+                "name": "suomi"
+              },
+              "type": 2,
+              "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+              "pubyear": 2007,
+              "bookseriesnum": "",
+              "bookseriesorder": null,
+              "misc": "Escape-erikoisjulkaisu",
+              "description": null,
+              "descr_attr": "",
+              "imported_string": null,
+              "kirjasampo_imported": null
+            },
+            "editors": [],
+            "contributions": [
+              {
+                "person": {
+                  "id": 5474,
+                  "name": "Pietikäinen, Maija",
+                  "alt_name": "Maija Pietikäinen"
+                },
+                "role": {
+                  "id": 4,
+                  "name": "Kansikuva"
+                },
+                "description": "Kansi",
+                "real_person": null
+              }
+            ],
+            "images": [
+              {
+                "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "id": 10409,
+                "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "image_attr": null
+              }
+            ],
+            "publisher": {
+              "id": 54,
+              "name": "Espoon science fiction- ja fantasiaseura"
+            },
+            "owners": [],
+            "wishlisted": [],
+            "binding": {
+              "id": 2,
+              "name": "Nidottu"
+            },
+            "id": 10646,
+            "title": "Hannun basaarissa",
+            "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+            "pubyear": 2007,
+            "editionnum": 1,
+            "version": 1,
+            "isbn": "978-952-92-2477-7",
+            "printedin": null,
+            "pubseriesnum": null,
+            "coll_info": null,
+            "pages": 145,
+            "size": 25,
+            "dustcover": 1,
+            "coverimage": 1,
+            "misc": null,
+            "imported_string": null,
+            "verified": false
+          }
+        ],
+        "genres": [],
+        "contributors": [
+          {
+            "person": {
+              "id": 190,
+              "name": "Watts, Peter",
+              "alt_name": "Peter Watts"
+            },
+            "role": {
+              "id": 1,
+              "name": "Kirjoittaja"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "lang": {
+          "id": 1,
+          "name": "englanti"
+        },
+        "id": 15812,
+        "title": "Strobe",
+        "orig_title": "",
+        "pubyear": 2007,
+        "notes": ""
+      },
+      {
+        "authors": [
+          {
+            "id": 46,
+            "name": "VanderMeer, Jeff",
+            "alt_name": "Jeff VanderMeer",
+            "fullname": "Jeffrey Scott VanderMeer",
+            "image_src": null,
+            "dob": 1968,
+            "dod": null,
+            "nationality": {
+              "id": 3,
+              "name": "Yhdysvallat"
+            },
+            "workcount": 5,
+            "storycount": 29,
+            "roles": [
+              "Kirjoittaja",
+              "Esiintyy"
+            ],
+            "other_names": null,
+            "first_name": "Jeff",
+            "last_name": "VanderMeer",
+            "image_attr": "",
+            "qid": null,
+            "bio": "<p>Jeff VanderMeer on yhdysvaltalainen kirjailija, joka tunnetaan erityisesti ekologisen spekulatiivisen fiktion ja niin sanotun \"uuden oudon\" (new weird) edustajana. Hänen teoksissaan yhdistyvät usein tieteis-, fantasia- ja kauhuelementit, ja niissä korostuvat erityisesti luonnon ja ihmismielen monimutkaisuus sekä rajojen hämärtyminen todellisuuden ja outouden välillä.</p><p>Hänen tunnetuin teoksensa on <em>Eteläraja-trilogia</em> (<em>Southern Reach Trilogy</em>), jonka avausosa <em>Hävitys</em> voitti useita palkintoja ja sovitettiin myös elokuvaksi. Trilogia kertoo salaperäisestä biologisesta alueesta, \"Alue X:stä\", ja sen vaikutuksesta tutkijoihin, muistiin ja havaintoon. VanderMeerin kerronta on unenomaista, psykologisesti latautunutta ja usein epävakaalla tavalla kiehtovaa.</p><p>VanderMeer on myös esseisti, toimittaja ja ekologisen kirjallisuuden puolestapuhuja. Hänen teoksensa, kuten <em>Borne</em> ja <em>Dead Astronauts</em>, syventävät hänen kiinnostustaan lajienvälisiin suhteisiin, tekoälyyn ja posthumanismiin. Häntä pidetään yhtenä nykykirjallisuuden omaperäisimmistä ja filosofisesti haastavimmista scifi-fantasiakirjailijoista.</p>",
+            "bio_src": "ChatGPT",
+            "imported_string": null
+          }
+        ],
+        "type": {
+          "id": 1,
+          "name": "Novelli"
+        },
+        "issues": [],
+        "editions": [
+          {
+            "work": {
+              "id": 7355,
+              "title": "Hannun basaarissa",
+              "orig_title": "",
+              "author_str": "Sisättö, Vesa & Halme, Jukka (toim.)",
+              "contributions": [
+                {
+                  "person": {
+                    "id": 746,
+                    "name": "Sisättö, Vesa",
+                    "alt_name": "Vesa Sisättö"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 1857,
+                    "name": "Halme, Jukka",
+                    "alt_name": "Jukka Halme"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 2960,
+                    "name": "Blommila, Hannu",
+                    "alt_name": "Hannu Blommila"
+                  },
+                  "role": {
+                    "id": 6,
+                    "name": "Esiintyy"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "editions": [
+                {
+                  "editors": [],
+                  "translators": [],
+                  "contributions": [
+                    {
+                      "person": {
+                        "id": 5474,
+                        "name": "Pietikäinen, Maija",
+                        "alt_name": "Maija Pietikäinen"
+                      },
+                      "role": {
+                        "id": 4,
+                        "name": "Kansikuva"
+                      },
+                      "description": "Kansi",
+                      "real_person": null
+                    }
+                  ],
+                  "images": [
+                    {
+                      "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "id": 10409,
+                      "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "image_attr": null
+                    }
+                  ],
+                  "publisher": {
+                    "id": 54,
+                    "name": "Espoon science fiction- ja fantasiaseura"
+                  },
+                  "owners": [],
+                  "wishlisted": [],
+                  "id": 10646,
+                  "title": "Hannun basaarissa",
+                  "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+                  "pubyear": 2007,
+                  "editionnum": 1,
+                  "version": 1,
+                  "isbn": "978-952-92-2477-7",
+                  "printedin": null,
+                  "pubseriesnum": null,
+                  "coll_info": null,
+                  "pages": 145,
+                  "size": 25,
+                  "dustcover": 1,
+                  "coverimage": 1,
+                  "misc": null,
+                  "imported_string": null,
+                  "verified": false
+                }
+              ],
+              "genres": [],
+              "bookseries": null,
+              "tags": [],
+              "language_name": {
+                "id": 7,
+                "name": "suomi"
+              },
+              "type": 2,
+              "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+              "pubyear": 2007,
+              "bookseriesnum": "",
+              "bookseriesorder": null,
+              "misc": "Escape-erikoisjulkaisu",
+              "description": null,
+              "descr_attr": "",
+              "imported_string": null,
+              "kirjasampo_imported": null
+            },
+            "editors": [],
+            "contributions": [
+              {
+                "person": {
+                  "id": 5474,
+                  "name": "Pietikäinen, Maija",
+                  "alt_name": "Maija Pietikäinen"
+                },
+                "role": {
+                  "id": 4,
+                  "name": "Kansikuva"
+                },
+                "description": "Kansi",
+                "real_person": null
+              }
+            ],
+            "images": [
+              {
+                "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "id": 10409,
+                "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "image_attr": null
+              }
+            ],
+            "publisher": {
+              "id": 54,
+              "name": "Espoon science fiction- ja fantasiaseura"
+            },
+            "owners": [],
+            "wishlisted": [],
+            "binding": {
+              "id": 2,
+              "name": "Nidottu"
+            },
+            "id": 10646,
+            "title": "Hannun basaarissa",
+            "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+            "pubyear": 2007,
+            "editionnum": 1,
+            "version": 1,
+            "isbn": "978-952-92-2477-7",
+            "printedin": null,
+            "pubseriesnum": null,
+            "coll_info": null,
+            "pages": 145,
+            "size": 25,
+            "dustcover": 1,
+            "coverimage": 1,
+            "misc": null,
+            "imported_string": null,
+            "verified": false
+          }
+        ],
+        "genres": [],
+        "contributors": [
+          {
+            "person": {
+              "id": 46,
+              "name": "VanderMeer, Jeff",
+              "alt_name": "Jeff VanderMeer"
+            },
+            "role": {
+              "id": 1,
+              "name": "Kirjoittaja"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "lang": {
+          "id": 1,
+          "name": "englanti"
+        },
+        "id": 15811,
+        "title": "Sacrilege and Sycophant",
+        "orig_title": "",
+        "pubyear": 2007,
+        "notes": ""
+      },
+      {
+        "authors": [
+          {
+            "id": 46,
+            "name": "VanderMeer, Jeff",
+            "alt_name": "Jeff VanderMeer",
+            "fullname": "Jeffrey Scott VanderMeer",
+            "image_src": null,
+            "dob": 1968,
+            "dod": null,
+            "nationality": {
+              "id": 3,
+              "name": "Yhdysvallat"
+            },
+            "workcount": 5,
+            "storycount": 29,
+            "roles": [
+              "Kirjoittaja",
+              "Esiintyy"
+            ],
+            "other_names": null,
+            "first_name": "Jeff",
+            "last_name": "VanderMeer",
+            "image_attr": "",
+            "qid": null,
+            "bio": "<p>Jeff VanderMeer on yhdysvaltalainen kirjailija, joka tunnetaan erityisesti ekologisen spekulatiivisen fiktion ja niin sanotun \"uuden oudon\" (new weird) edustajana. Hänen teoksissaan yhdistyvät usein tieteis-, fantasia- ja kauhuelementit, ja niissä korostuvat erityisesti luonnon ja ihmismielen monimutkaisuus sekä rajojen hämärtyminen todellisuuden ja outouden välillä.</p><p>Hänen tunnetuin teoksensa on <em>Eteläraja-trilogia</em> (<em>Southern Reach Trilogy</em>), jonka avausosa <em>Hävitys</em> voitti useita palkintoja ja sovitettiin myös elokuvaksi. Trilogia kertoo salaperäisestä biologisesta alueesta, \"Alue X:stä\", ja sen vaikutuksesta tutkijoihin, muistiin ja havaintoon. VanderMeerin kerronta on unenomaista, psykologisesti latautunutta ja usein epävakaalla tavalla kiehtovaa.</p><p>VanderMeer on myös esseisti, toimittaja ja ekologisen kirjallisuuden puolestapuhuja. Hänen teoksensa, kuten <em>Borne</em> ja <em>Dead Astronauts</em>, syventävät hänen kiinnostustaan lajienvälisiin suhteisiin, tekoälyyn ja posthumanismiin. Häntä pidetään yhtenä nykykirjallisuuden omaperäisimmistä ja filosofisesti haastavimmista scifi-fantasiakirjailijoista.</p>",
+            "bio_src": "ChatGPT",
+            "imported_string": null
+          }
+        ],
+        "type": {
+          "id": 4,
+          "name": "Runo"
+        },
+        "issues": [],
+        "editions": [
+          {
+            "work": {
+              "id": 7355,
+              "title": "Hannun basaarissa",
+              "orig_title": "",
+              "author_str": "Sisättö, Vesa & Halme, Jukka (toim.)",
+              "contributions": [
+                {
+                  "person": {
+                    "id": 746,
+                    "name": "Sisättö, Vesa",
+                    "alt_name": "Vesa Sisättö"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 1857,
+                    "name": "Halme, Jukka",
+                    "alt_name": "Jukka Halme"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 2960,
+                    "name": "Blommila, Hannu",
+                    "alt_name": "Hannu Blommila"
+                  },
+                  "role": {
+                    "id": 6,
+                    "name": "Esiintyy"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "editions": [
+                {
+                  "editors": [],
+                  "translators": [],
+                  "contributions": [
+                    {
+                      "person": {
+                        "id": 5474,
+                        "name": "Pietikäinen, Maija",
+                        "alt_name": "Maija Pietikäinen"
+                      },
+                      "role": {
+                        "id": 4,
+                        "name": "Kansikuva"
+                      },
+                      "description": "Kansi",
+                      "real_person": null
+                    }
+                  ],
+                  "images": [
+                    {
+                      "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "id": 10409,
+                      "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "image_attr": null
+                    }
+                  ],
+                  "publisher": {
+                    "id": 54,
+                    "name": "Espoon science fiction- ja fantasiaseura"
+                  },
+                  "owners": [],
+                  "wishlisted": [],
+                  "id": 10646,
+                  "title": "Hannun basaarissa",
+                  "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+                  "pubyear": 2007,
+                  "editionnum": 1,
+                  "version": 1,
+                  "isbn": "978-952-92-2477-7",
+                  "printedin": null,
+                  "pubseriesnum": null,
+                  "coll_info": null,
+                  "pages": 145,
+                  "size": 25,
+                  "dustcover": 1,
+                  "coverimage": 1,
+                  "misc": null,
+                  "imported_string": null,
+                  "verified": false
+                }
+              ],
+              "genres": [],
+              "bookseries": null,
+              "tags": [],
+              "language_name": {
+                "id": 7,
+                "name": "suomi"
+              },
+              "type": 2,
+              "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+              "pubyear": 2007,
+              "bookseriesnum": "",
+              "bookseriesorder": null,
+              "misc": "Escape-erikoisjulkaisu",
+              "description": null,
+              "descr_attr": "",
+              "imported_string": null,
+              "kirjasampo_imported": null
+            },
+            "editors": [],
+            "contributions": [
+              {
+                "person": {
+                  "id": 5474,
+                  "name": "Pietikäinen, Maija",
+                  "alt_name": "Maija Pietikäinen"
+                },
+                "role": {
+                  "id": 4,
+                  "name": "Kansikuva"
+                },
+                "description": "Kansi",
+                "real_person": null
+              }
+            ],
+            "images": [
+              {
+                "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "id": 10409,
+                "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "image_attr": null
+              }
+            ],
+            "publisher": {
+              "id": 54,
+              "name": "Espoon science fiction- ja fantasiaseura"
+            },
+            "owners": [],
+            "wishlisted": [],
+            "binding": {
+              "id": 2,
+              "name": "Nidottu"
+            },
+            "id": 10646,
+            "title": "Hannun basaarissa",
+            "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+            "pubyear": 2007,
+            "editionnum": 1,
+            "version": 1,
+            "isbn": "978-952-92-2477-7",
+            "printedin": null,
+            "pubseriesnum": null,
+            "coll_info": null,
+            "pages": 145,
+            "size": 25,
+            "dustcover": 1,
+            "coverimage": 1,
+            "misc": null,
+            "imported_string": null,
+            "verified": false
+          }
+        ],
+        "genres": [],
+        "contributors": [
+          {
+            "person": {
+              "id": 46,
+              "name": "VanderMeer, Jeff",
+              "alt_name": "Jeff VanderMeer"
+            },
+            "role": {
+              "id": 1,
+              "name": "Kirjoittaja"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "lang": {
+          "id": 1,
+          "name": "englanti"
+        },
+        "id": 15810,
+        "title": "Flight Is For Those Who Have Not Yet Crossed Over",
+        "orig_title": "",
+        "pubyear": 2007,
+        "notes": ""
+      },
+      {
+        "authors": [
+          {
+            "id": 424,
+            "name": "Reynolds, Alastair",
+            "alt_name": "Alastair Reynolds",
+            "fullname": "Alastair Preston Reynolds",
+            "image_src": null,
+            "dob": 1966,
+            "dod": null,
+            "nationality": {
+              "id": 1,
+              "name": "Iso-Britannia"
+            },
+            "workcount": 23,
+            "storycount": 15,
+            "roles": [
+              "Kirjoittaja",
+              "Esiintyy"
+            ],
+            "other_names": "",
+            "first_name": "Alastair (Barry)",
+            "last_name": "Reynolds",
+            "image_attr": "",
+            "qid": null,
+            "bio": "<p>Alastair Reynolds on brittiläinen science fiction -kirjailija ja entinen astrofysiikan tohtori, joka työskenteli Euroopan avaruusjärjestössä ennen ryhtymistään täysipäiväiseksi kirjailijaksi. Hänet tunnetaan erityisesti kovasta scifistä, jossa yhdistyvät tieteellinen uskottavuus, futuristinen teknologia ja laajat avaruusoopperan mittakaavat.</p><p>Reynoldsin tunnetuin luomus on <em>Ilmestysten avaruus</em> -universumi, moniosainen ja synkkävireinen tulevaisuuden tarinakokonaisuus, jossa ihmiskunta on levittäytynyt galaksiin mutta kohtaa siellä sekä muinaisten sivilisaatioiden raunioita että omien tekojen seurauksia. Tälle maailmalle on ominaista äärimmäinen teknologinen hajautuneisuus: jotkut ryhmät elävät lähes post-inhimillisissä tiloissa, kun taas toiset sinnittelevät lähestulkoon nykytekniikan varassa.</p><p>Reynolds kirjoittaa myös yksittäisiä romaaneja ja novelleja, joissa hän usein tutkii identiteettiä, tekoälyä, yhteiskuntarakenteita ja ajan mittakaavaa. Monet hänen tarinoistaan ulottuvat vuosisatojen tai -tuhansien mittaisille aikajanoille, ja ihmiskunnan kehitys näyttäytyy niissä hitaana mutta peruuttamattomana muutoksena.</p><p>Vaikka hänen tekstinsä ovat usein älyllisesti haastavia ja raskaasti rakennettuja, ne tarjoavat lukijalle runsasta palkintoa – erityisesti niille, jotka nauttivat spekulatiivisesta tieteestä, kosmisista mittasuhteista ja pohdiskelevasta tarinankerronnasta. Reynoldsin vaikutus näkyy erityisesti 2000-luvun kovassa scifissä, jossa yhdistyy sekä vanhan avaruusoopperan perinne että nykyaikainen tieteellinen ajattelu.</p>",
+            "bio_src": "ChatGPT",
+            "imported_string": null
+          }
+        ],
+        "type": {
+          "id": 1,
+          "name": "Novelli"
+        },
+        "issues": [],
+        "editions": [
+          {
+            "work": {
+              "id": 7355,
+              "title": "Hannun basaarissa",
+              "orig_title": "",
+              "author_str": "Sisättö, Vesa & Halme, Jukka (toim.)",
+              "contributions": [
+                {
+                  "person": {
+                    "id": 746,
+                    "name": "Sisättö, Vesa",
+                    "alt_name": "Vesa Sisättö"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 1857,
+                    "name": "Halme, Jukka",
+                    "alt_name": "Jukka Halme"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 2960,
+                    "name": "Blommila, Hannu",
+                    "alt_name": "Hannu Blommila"
+                  },
+                  "role": {
+                    "id": 6,
+                    "name": "Esiintyy"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "editions": [
+                {
+                  "editors": [],
+                  "translators": [],
+                  "contributions": [
+                    {
+                      "person": {
+                        "id": 5474,
+                        "name": "Pietikäinen, Maija",
+                        "alt_name": "Maija Pietikäinen"
+                      },
+                      "role": {
+                        "id": 4,
+                        "name": "Kansikuva"
+                      },
+                      "description": "Kansi",
+                      "real_person": null
+                    }
+                  ],
+                  "images": [
+                    {
+                      "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "id": 10409,
+                      "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "image_attr": null
+                    }
+                  ],
+                  "publisher": {
+                    "id": 54,
+                    "name": "Espoon science fiction- ja fantasiaseura"
+                  },
+                  "owners": [],
+                  "wishlisted": [],
+                  "id": 10646,
+                  "title": "Hannun basaarissa",
+                  "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+                  "pubyear": 2007,
+                  "editionnum": 1,
+                  "version": 1,
+                  "isbn": "978-952-92-2477-7",
+                  "printedin": null,
+                  "pubseriesnum": null,
+                  "coll_info": null,
+                  "pages": 145,
+                  "size": 25,
+                  "dustcover": 1,
+                  "coverimage": 1,
+                  "misc": null,
+                  "imported_string": null,
+                  "verified": false
+                }
+              ],
+              "genres": [],
+              "bookseries": null,
+              "tags": [],
+              "language_name": {
+                "id": 7,
+                "name": "suomi"
+              },
+              "type": 2,
+              "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+              "pubyear": 2007,
+              "bookseriesnum": "",
+              "bookseriesorder": null,
+              "misc": "Escape-erikoisjulkaisu",
+              "description": null,
+              "descr_attr": "",
+              "imported_string": null,
+              "kirjasampo_imported": null
+            },
+            "editors": [],
+            "contributions": [
+              {
+                "person": {
+                  "id": 5474,
+                  "name": "Pietikäinen, Maija",
+                  "alt_name": "Maija Pietikäinen"
+                },
+                "role": {
+                  "id": 4,
+                  "name": "Kansikuva"
+                },
+                "description": "Kansi",
+                "real_person": null
+              }
+            ],
+            "images": [
+              {
+                "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "id": 10409,
+                "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "image_attr": null
+              }
+            ],
+            "publisher": {
+              "id": 54,
+              "name": "Espoon science fiction- ja fantasiaseura"
+            },
+            "owners": [],
+            "wishlisted": [],
+            "binding": {
+              "id": 2,
+              "name": "Nidottu"
+            },
+            "id": 10646,
+            "title": "Hannun basaarissa",
+            "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+            "pubyear": 2007,
+            "editionnum": 1,
+            "version": 1,
+            "isbn": "978-952-92-2477-7",
+            "printedin": null,
+            "pubseriesnum": null,
+            "coll_info": null,
+            "pages": 145,
+            "size": 25,
+            "dustcover": 1,
+            "coverimage": 1,
+            "misc": null,
+            "imported_string": null,
+            "verified": false
+          }
+        ],
+        "genres": [],
+        "contributors": [
+          {
+            "person": {
+              "id": 424,
+              "name": "Reynolds, Alastair",
+              "alt_name": "Alastair Reynolds"
+            },
+            "role": {
+              "id": 1,
+              "name": "Kirjoittaja"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "lang": {
+          "id": 1,
+          "name": "englanti"
+        },
+        "id": 15809,
+        "title": "The Fixation",
+        "orig_title": "",
+        "pubyear": 2007,
+        "notes": ""
+      },
+      {
+        "authors": [
+          {
+            "id": 2243,
+            "name": "Ranta-aho, Tapio",
+            "alt_name": "Tapio Ranta-aho",
             "fullname": "",
             "image_src": null,
             "dob": null,
@@ -25,962 +953,15 @@
               "name": "Suomi"
             },
             "workcount": 1,
-            "storycount": 5,
-            "roles": [
-              "Kirjoittaja"
-            ],
-            "other_names": "",
-            "first_name": null,
-            "last_name": null,
-            "image_attr": null,
-            "qid": null,
-            "bio": "",
-            "bio_src": "",
-            "imported_string": null
-          }
-        ],
-        "type": {
-          "id": 1,
-          "name": "Novelli"
-        },
-        "issues": [],
-        "editions": [
-          {
-            "work": {
-              "id": 7342,
-              "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-              "orig_title": "",
-              "author_str": "anonyymi (toim.)",
-              "contributions": [
-                {
-                  "person": {
-                    "id": 3329,
-                    "name": "anonyymi",
-                    "alt_name": "anonyymi"
-                  },
-                  "role": {
-                    "id": 3,
-                    "name": "Toimittaja"
-                  },
-                  "description": "",
-                  "real_person": null
-                }
-              ],
-              "editions": [
-                {
-                  "editors": [],
-                  "translators": [],
-                  "contributions": [
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 4,
-                        "name": "Kansikuva"
-                      },
-                      "description": "Kansi",
-                      "real_person": null
-                    },
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 5,
-                        "name": "Kuvittaja"
-                      },
-                      "description": "",
-                      "real_person": null
-                    }
-                  ],
-                  "images": [
-                    {
-                      "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "id": 10382,
-                      "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "image_attr": null
-                    }
-                  ],
-                  "publisher": {
-                    "id": 534,
-                    "name": "Taikasana"
-                  },
-                  "owners": [],
-                  "wishlisted": [],
-                  "id": 10625,
-                  "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-                  "subtitle": "",
-                  "pubyear": 2026,
-                  "editionnum": 1,
-                  "version": 1,
-                  "isbn": "978-952-88-2038-3",
-                  "printedin": null,
-                  "pubseriesnum": null,
-                  "coll_info": null,
-                  "pages": 183,
-                  "size": 21,
-                  "dustcover": 1,
-                  "coverimage": 1,
-                  "misc": null,
-                  "imported_string": null,
-                  "verified": false
-                }
-              ],
-              "genres": [
-                {
-                  "id": 1,
-                  "name": "Fantasia",
-                  "abbr": "F"
-                }
-              ],
-              "bookseries": null,
-              "tags": [],
-              "language_name": {
-                "id": 7,
-                "name": "suomi"
-              },
-              "type": 2,
-              "subtitle": "",
-              "pubyear": 2026,
-              "bookseriesnum": "",
-              "bookseriesorder": null,
-              "misc": "",
-              "description": "<p><strong>Kuka on arvoituksellinen Lintujen ystävä? Tepsiikö suopirun sarvesta keitetty lemmenjuoma? Entä mitä enteilee valkoinen korppi?</strong></p><p>Keskuudessamme elää sarvekkaita ja siivekkäitä olentoja, osa syvällä metsien siimeksessä, osa keskellä kaupunkejamme. Lennähdä hetkeksi niiden maailmaan, paikkoihin joissa toden ja tarun raja hälvenee. Älä kuitenkaan tee äkkinäisiä liikkeitä, ettei sarvipäisissä ystävissämme herää tarve puolustaa reviiriään…</p><p><em>Kutojan kruunu</em> on kokoelma epätavallisia tarinoita, joissa esiintyy sarvet tai siivet jossain muodossa. Tarinat kattavat genrejä fantasiasta kauhun kautta dystopiaan.</p>",
-              "descr_attr": "Taikasana",
-              "imported_string": null,
-              "kirjasampo_imported": null
-            },
-            "editors": [],
-            "contributions": [
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kansi",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 5,
-                  "name": "Kuvittaja"
-                },
-                "description": "",
-                "real_person": null
-              }
-            ],
-            "images": [
-              {
-                "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "id": 10382,
-                "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "image_attr": null
-              }
-            ],
-            "publisher": {
-              "id": 534,
-              "name": "Taikasana"
-            },
-            "owners": [],
-            "wishlisted": [],
-            "binding": {
-              "id": 2,
-              "name": "Nidottu"
-            },
-            "id": 10625,
-            "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-            "subtitle": "",
-            "pubyear": 2026,
-            "editionnum": 1,
-            "version": 1,
-            "isbn": "978-952-88-2038-3",
-            "printedin": null,
-            "pubseriesnum": null,
-            "coll_info": null,
-            "pages": 183,
-            "size": 21,
-            "dustcover": 1,
-            "coverimage": 1,
-            "misc": null,
-            "imported_string": null,
-            "verified": false
-          }
-        ],
-        "genres": [],
-        "contributors": [
-          {
-            "person": {
-              "id": 7120,
-              "name": "Liikala, Milka",
-              "alt_name": "Milka Liikala"
-            },
-            "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
-            },
-            "description": "",
-            "real_person": null
-          }
-        ],
-        "lang": {
-          "id": 7,
-          "name": "suomi"
-        },
-        "id": 15799,
-        "title": "Valkoinen korppi",
-        "orig_title": "",
-        "pubyear": 2026,
-        "notes": ""
-      },
-      {
-        "authors": [
-          {
-            "id": 5296,
-            "name": "Aikioniemi, Tuula",
-            "alt_name": "Tuula Aikioniemi",
-            "fullname": "",
-            "image_src": null,
-            "dob": null,
-            "dod": null,
-            "nationality": {
-              "id": 4,
-              "name": "Suomi"
-            },
-            "workcount": 0,
-            "storycount": 6,
-            "roles": [
-              "Kirjoittaja"
-            ],
-            "other_names": null,
-            "first_name": "",
-            "last_name": "",
-            "image_attr": "",
-            "qid": null,
-            "bio": null,
-            "bio_src": "",
-            "imported_string": null
-          }
-        ],
-        "type": {
-          "id": 1,
-          "name": "Novelli"
-        },
-        "issues": [],
-        "editions": [
-          {
-            "work": {
-              "id": 7342,
-              "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-              "orig_title": "",
-              "author_str": "anonyymi (toim.)",
-              "contributions": [
-                {
-                  "person": {
-                    "id": 3329,
-                    "name": "anonyymi",
-                    "alt_name": "anonyymi"
-                  },
-                  "role": {
-                    "id": 3,
-                    "name": "Toimittaja"
-                  },
-                  "description": "",
-                  "real_person": null
-                }
-              ],
-              "editions": [
-                {
-                  "editors": [],
-                  "translators": [],
-                  "contributions": [
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 4,
-                        "name": "Kansikuva"
-                      },
-                      "description": "Kansi",
-                      "real_person": null
-                    },
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 5,
-                        "name": "Kuvittaja"
-                      },
-                      "description": "",
-                      "real_person": null
-                    }
-                  ],
-                  "images": [
-                    {
-                      "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "id": 10382,
-                      "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "image_attr": null
-                    }
-                  ],
-                  "publisher": {
-                    "id": 534,
-                    "name": "Taikasana"
-                  },
-                  "owners": [],
-                  "wishlisted": [],
-                  "id": 10625,
-                  "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-                  "subtitle": "",
-                  "pubyear": 2026,
-                  "editionnum": 1,
-                  "version": 1,
-                  "isbn": "978-952-88-2038-3",
-                  "printedin": null,
-                  "pubseriesnum": null,
-                  "coll_info": null,
-                  "pages": 183,
-                  "size": 21,
-                  "dustcover": 1,
-                  "coverimage": 1,
-                  "misc": null,
-                  "imported_string": null,
-                  "verified": false
-                }
-              ],
-              "genres": [
-                {
-                  "id": 1,
-                  "name": "Fantasia",
-                  "abbr": "F"
-                }
-              ],
-              "bookseries": null,
-              "tags": [],
-              "language_name": {
-                "id": 7,
-                "name": "suomi"
-              },
-              "type": 2,
-              "subtitle": "",
-              "pubyear": 2026,
-              "bookseriesnum": "",
-              "bookseriesorder": null,
-              "misc": "",
-              "description": "<p><strong>Kuka on arvoituksellinen Lintujen ystävä? Tepsiikö suopirun sarvesta keitetty lemmenjuoma? Entä mitä enteilee valkoinen korppi?</strong></p><p>Keskuudessamme elää sarvekkaita ja siivekkäitä olentoja, osa syvällä metsien siimeksessä, osa keskellä kaupunkejamme. Lennähdä hetkeksi niiden maailmaan, paikkoihin joissa toden ja tarun raja hälvenee. Älä kuitenkaan tee äkkinäisiä liikkeitä, ettei sarvipäisissä ystävissämme herää tarve puolustaa reviiriään…</p><p><em>Kutojan kruunu</em> on kokoelma epätavallisia tarinoita, joissa esiintyy sarvet tai siivet jossain muodossa. Tarinat kattavat genrejä fantasiasta kauhun kautta dystopiaan.</p>",
-              "descr_attr": "Taikasana",
-              "imported_string": null,
-              "kirjasampo_imported": null
-            },
-            "editors": [],
-            "contributions": [
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kansi",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 5,
-                  "name": "Kuvittaja"
-                },
-                "description": "",
-                "real_person": null
-              }
-            ],
-            "images": [
-              {
-                "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "id": 10382,
-                "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "image_attr": null
-              }
-            ],
-            "publisher": {
-              "id": 534,
-              "name": "Taikasana"
-            },
-            "owners": [],
-            "wishlisted": [],
-            "binding": {
-              "id": 2,
-              "name": "Nidottu"
-            },
-            "id": 10625,
-            "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-            "subtitle": "",
-            "pubyear": 2026,
-            "editionnum": 1,
-            "version": 1,
-            "isbn": "978-952-88-2038-3",
-            "printedin": null,
-            "pubseriesnum": null,
-            "coll_info": null,
-            "pages": 183,
-            "size": 21,
-            "dustcover": 1,
-            "coverimage": 1,
-            "misc": null,
-            "imported_string": null,
-            "verified": false
-          }
-        ],
-        "genres": [],
-        "contributors": [
-          {
-            "person": {
-              "id": 5296,
-              "name": "Aikioniemi, Tuula",
-              "alt_name": "Tuula Aikioniemi"
-            },
-            "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
-            },
-            "description": "",
-            "real_person": null
-          }
-        ],
-        "lang": {
-          "id": 7,
-          "name": "suomi"
-        },
-        "id": 15798,
-        "title": "Syvintä Mustaa",
-        "orig_title": "",
-        "pubyear": 2026,
-        "notes": ""
-      },
-      {
-        "authors": [
-          {
-            "id": 8148,
-            "name": "Halla, Helion",
-            "alt_name": "Helion Halla",
-            "fullname": "",
-            "image_src": null,
-            "dob": null,
-            "dod": null,
-            "nationality": {
-              "id": 4,
-              "name": "Suomi"
-            },
-            "workcount": 0,
-            "storycount": 1,
-            "roles": [
-              "Kirjoittaja"
-            ],
-            "other_names": "",
-            "first_name": null,
-            "last_name": null,
-            "image_attr": null,
-            "qid": "",
-            "bio": "",
-            "bio_src": "",
-            "imported_string": null
-          }
-        ],
-        "type": {
-          "id": 1,
-          "name": "Novelli"
-        },
-        "issues": [],
-        "editions": [
-          {
-            "work": {
-              "id": 7342,
-              "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-              "orig_title": "",
-              "author_str": "anonyymi (toim.)",
-              "contributions": [
-                {
-                  "person": {
-                    "id": 3329,
-                    "name": "anonyymi",
-                    "alt_name": "anonyymi"
-                  },
-                  "role": {
-                    "id": 3,
-                    "name": "Toimittaja"
-                  },
-                  "description": "",
-                  "real_person": null
-                }
-              ],
-              "editions": [
-                {
-                  "editors": [],
-                  "translators": [],
-                  "contributions": [
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 4,
-                        "name": "Kansikuva"
-                      },
-                      "description": "Kansi",
-                      "real_person": null
-                    },
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 5,
-                        "name": "Kuvittaja"
-                      },
-                      "description": "",
-                      "real_person": null
-                    }
-                  ],
-                  "images": [
-                    {
-                      "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "id": 10382,
-                      "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "image_attr": null
-                    }
-                  ],
-                  "publisher": {
-                    "id": 534,
-                    "name": "Taikasana"
-                  },
-                  "owners": [],
-                  "wishlisted": [],
-                  "id": 10625,
-                  "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-                  "subtitle": "",
-                  "pubyear": 2026,
-                  "editionnum": 1,
-                  "version": 1,
-                  "isbn": "978-952-88-2038-3",
-                  "printedin": null,
-                  "pubseriesnum": null,
-                  "coll_info": null,
-                  "pages": 183,
-                  "size": 21,
-                  "dustcover": 1,
-                  "coverimage": 1,
-                  "misc": null,
-                  "imported_string": null,
-                  "verified": false
-                }
-              ],
-              "genres": [
-                {
-                  "id": 1,
-                  "name": "Fantasia",
-                  "abbr": "F"
-                }
-              ],
-              "bookseries": null,
-              "tags": [],
-              "language_name": {
-                "id": 7,
-                "name": "suomi"
-              },
-              "type": 2,
-              "subtitle": "",
-              "pubyear": 2026,
-              "bookseriesnum": "",
-              "bookseriesorder": null,
-              "misc": "",
-              "description": "<p><strong>Kuka on arvoituksellinen Lintujen ystävä? Tepsiikö suopirun sarvesta keitetty lemmenjuoma? Entä mitä enteilee valkoinen korppi?</strong></p><p>Keskuudessamme elää sarvekkaita ja siivekkäitä olentoja, osa syvällä metsien siimeksessä, osa keskellä kaupunkejamme. Lennähdä hetkeksi niiden maailmaan, paikkoihin joissa toden ja tarun raja hälvenee. Älä kuitenkaan tee äkkinäisiä liikkeitä, ettei sarvipäisissä ystävissämme herää tarve puolustaa reviiriään…</p><p><em>Kutojan kruunu</em> on kokoelma epätavallisia tarinoita, joissa esiintyy sarvet tai siivet jossain muodossa. Tarinat kattavat genrejä fantasiasta kauhun kautta dystopiaan.</p>",
-              "descr_attr": "Taikasana",
-              "imported_string": null,
-              "kirjasampo_imported": null
-            },
-            "editors": [],
-            "contributions": [
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kansi",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 5,
-                  "name": "Kuvittaja"
-                },
-                "description": "",
-                "real_person": null
-              }
-            ],
-            "images": [
-              {
-                "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "id": 10382,
-                "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "image_attr": null
-              }
-            ],
-            "publisher": {
-              "id": 534,
-              "name": "Taikasana"
-            },
-            "owners": [],
-            "wishlisted": [],
-            "binding": {
-              "id": 2,
-              "name": "Nidottu"
-            },
-            "id": 10625,
-            "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-            "subtitle": "",
-            "pubyear": 2026,
-            "editionnum": 1,
-            "version": 1,
-            "isbn": "978-952-88-2038-3",
-            "printedin": null,
-            "pubseriesnum": null,
-            "coll_info": null,
-            "pages": 183,
-            "size": 21,
-            "dustcover": 1,
-            "coverimage": 1,
-            "misc": null,
-            "imported_string": null,
-            "verified": false
-          }
-        ],
-        "genres": [],
-        "contributors": [
-          {
-            "person": {
-              "id": 8148,
-              "name": "Halla, Helion",
-              "alt_name": "Helion Halla"
-            },
-            "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
-            },
-            "description": "",
-            "real_person": null
-          }
-        ],
-        "lang": {
-          "id": 7,
-          "name": "suomi"
-        },
-        "id": 15797,
-        "title": "Kutojan kruunu",
-        "orig_title": "",
-        "pubyear": 2026,
-        "notes": ""
-      },
-      {
-        "authors": [
-          {
-            "id": 8147,
-            "name": "Usvasilta, Serafia",
-            "alt_name": "Serafia Usvasilta",
-            "fullname": "",
-            "image_src": null,
-            "dob": null,
-            "dod": null,
-            "nationality": {
-              "id": 4,
-              "name": "Suomi"
-            },
-            "workcount": 0,
-            "storycount": 2,
-            "roles": [
-              "Kirjoittaja"
-            ],
-            "other_names": "",
-            "first_name": null,
-            "last_name": null,
-            "image_attr": null,
-            "qid": "",
-            "bio": "",
-            "bio_src": "",
-            "imported_string": null
-          }
-        ],
-        "type": {
-          "id": 1,
-          "name": "Novelli"
-        },
-        "issues": [],
-        "editions": [
-          {
-            "work": {
-              "id": 7342,
-              "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-              "orig_title": "",
-              "author_str": "anonyymi (toim.)",
-              "contributions": [
-                {
-                  "person": {
-                    "id": 3329,
-                    "name": "anonyymi",
-                    "alt_name": "anonyymi"
-                  },
-                  "role": {
-                    "id": 3,
-                    "name": "Toimittaja"
-                  },
-                  "description": "",
-                  "real_person": null
-                }
-              ],
-              "editions": [
-                {
-                  "editors": [],
-                  "translators": [],
-                  "contributions": [
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 4,
-                        "name": "Kansikuva"
-                      },
-                      "description": "Kansi",
-                      "real_person": null
-                    },
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 5,
-                        "name": "Kuvittaja"
-                      },
-                      "description": "",
-                      "real_person": null
-                    }
-                  ],
-                  "images": [
-                    {
-                      "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "id": 10382,
-                      "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "image_attr": null
-                    }
-                  ],
-                  "publisher": {
-                    "id": 534,
-                    "name": "Taikasana"
-                  },
-                  "owners": [],
-                  "wishlisted": [],
-                  "id": 10625,
-                  "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-                  "subtitle": "",
-                  "pubyear": 2026,
-                  "editionnum": 1,
-                  "version": 1,
-                  "isbn": "978-952-88-2038-3",
-                  "printedin": null,
-                  "pubseriesnum": null,
-                  "coll_info": null,
-                  "pages": 183,
-                  "size": 21,
-                  "dustcover": 1,
-                  "coverimage": 1,
-                  "misc": null,
-                  "imported_string": null,
-                  "verified": false
-                }
-              ],
-              "genres": [
-                {
-                  "id": 1,
-                  "name": "Fantasia",
-                  "abbr": "F"
-                }
-              ],
-              "bookseries": null,
-              "tags": [],
-              "language_name": {
-                "id": 7,
-                "name": "suomi"
-              },
-              "type": 2,
-              "subtitle": "",
-              "pubyear": 2026,
-              "bookseriesnum": "",
-              "bookseriesorder": null,
-              "misc": "",
-              "description": "<p><strong>Kuka on arvoituksellinen Lintujen ystävä? Tepsiikö suopirun sarvesta keitetty lemmenjuoma? Entä mitä enteilee valkoinen korppi?</strong></p><p>Keskuudessamme elää sarvekkaita ja siivekkäitä olentoja, osa syvällä metsien siimeksessä, osa keskellä kaupunkejamme. Lennähdä hetkeksi niiden maailmaan, paikkoihin joissa toden ja tarun raja hälvenee. Älä kuitenkaan tee äkkinäisiä liikkeitä, ettei sarvipäisissä ystävissämme herää tarve puolustaa reviiriään…</p><p><em>Kutojan kruunu</em> on kokoelma epätavallisia tarinoita, joissa esiintyy sarvet tai siivet jossain muodossa. Tarinat kattavat genrejä fantasiasta kauhun kautta dystopiaan.</p>",
-              "descr_attr": "Taikasana",
-              "imported_string": null,
-              "kirjasampo_imported": null
-            },
-            "editors": [],
-            "contributions": [
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kansi",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 5,
-                  "name": "Kuvittaja"
-                },
-                "description": "",
-                "real_person": null
-              }
-            ],
-            "images": [
-              {
-                "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "id": 10382,
-                "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "image_attr": null
-              }
-            ],
-            "publisher": {
-              "id": 534,
-              "name": "Taikasana"
-            },
-            "owners": [],
-            "wishlisted": [],
-            "binding": {
-              "id": 2,
-              "name": "Nidottu"
-            },
-            "id": 10625,
-            "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-            "subtitle": "",
-            "pubyear": 2026,
-            "editionnum": 1,
-            "version": 1,
-            "isbn": "978-952-88-2038-3",
-            "printedin": null,
-            "pubseriesnum": null,
-            "coll_info": null,
-            "pages": 183,
-            "size": 21,
-            "dustcover": 1,
-            "coverimage": 1,
-            "misc": null,
-            "imported_string": null,
-            "verified": false
-          }
-        ],
-        "genres": [],
-        "contributors": [
-          {
-            "person": {
-              "id": 8147,
-              "name": "Usvasilta, Serafia",
-              "alt_name": "Serafia Usvasilta"
-            },
-            "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
-            },
-            "description": "",
-            "real_person": null
-          }
-        ],
-        "lang": {
-          "id": 7,
-          "name": "suomi"
-        },
-        "id": 15796,
-        "title": "Pahanilmanlintu",
-        "orig_title": "",
-        "pubyear": 2026,
-        "notes": ""
-      },
-      {
-        "authors": [
-          {
-            "id": 5629,
-            "name": "Norontaus, Pau",
-            "alt_name": "Pau Norontaus",
-            "fullname": "",
-            "image_src": null,
-            "dob": 1988,
-            "dod": null,
-            "nationality": {
-              "id": 4,
-              "name": "Suomi"
-            },
-            "workcount": 0,
-            "storycount": 2,
+            "storycount": 18,
             "roles": [
               "Kirjoittaja",
-              "Kansikuva"
+              "Toimittaja",
+              "Esiintyy"
             ],
             "other_names": null,
-            "first_name": "",
-            "last_name": "",
+            "first_name": "Tapio",
+            "last_name": "Ranta-aho",
             "image_attr": "",
             "qid": null,
             "bio": null,
@@ -996,20 +977,46 @@
         "editions": [
           {
             "work": {
-              "id": 7342,
-              "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
+              "id": 7355,
+              "title": "Hannun basaarissa",
               "orig_title": "",
-              "author_str": "anonyymi (toim.)",
+              "author_str": "Sisättö, Vesa & Halme, Jukka (toim.)",
               "contributions": [
                 {
                   "person": {
-                    "id": 3329,
-                    "name": "anonyymi",
-                    "alt_name": "anonyymi"
+                    "id": 746,
+                    "name": "Sisättö, Vesa",
+                    "alt_name": "Vesa Sisättö"
                   },
                   "role": {
                     "id": 3,
                     "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 1857,
+                    "name": "Halme, Jukka",
+                    "alt_name": "Jukka Halme"
+                  },
+                  "role": {
+                    "id": 3,
+                    "name": "Toimittaja"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 2960,
+                    "name": "Blommila, Hannu",
+                    "alt_name": "Hannu Blommila"
+                  },
+                  "role": {
+                    "id": 6,
+                    "name": "Esiintyy"
                   },
                   "description": "",
                   "real_person": null
@@ -1022,9 +1029,9 @@
                   "contributions": [
                     {
                       "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
+                        "id": 5474,
+                        "name": "Pietikäinen, Maija",
+                        "alt_name": "Maija Pietikäinen"
                       },
                       "role": {
                         "id": 4,
@@ -1032,47 +1039,34 @@
                       },
                       "description": "Kansi",
                       "real_person": null
-                    },
-                    {
-                      "person": {
-                        "id": 7199,
-                        "name": "Berghäll, Ruska J. J.",
-                        "alt_name": "Ruska J. J. Berghäll"
-                      },
-                      "role": {
-                        "id": 5,
-                        "name": "Kuvittaja"
-                      },
-                      "description": "",
-                      "real_person": null
                     }
                   ],
                   "images": [
                     {
-                      "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                      "id": 10382,
-                      "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
+                      "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                      "id": 10409,
+                      "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
                       "image_attr": null
                     }
                   ],
                   "publisher": {
-                    "id": 534,
-                    "name": "Taikasana"
+                    "id": 54,
+                    "name": "Espoon science fiction- ja fantasiaseura"
                   },
                   "owners": [],
                   "wishlisted": [],
-                  "id": 10625,
-                  "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-                  "subtitle": "",
-                  "pubyear": 2026,
+                  "id": 10646,
+                  "title": "Hannun basaarissa",
+                  "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+                  "pubyear": 2007,
                   "editionnum": 1,
                   "version": 1,
-                  "isbn": "978-952-88-2038-3",
+                  "isbn": "978-952-92-2477-7",
                   "printedin": null,
                   "pubseriesnum": null,
                   "coll_info": null,
-                  "pages": 183,
-                  "size": 21,
+                  "pages": 145,
+                  "size": 25,
                   "dustcover": 1,
                   "coverimage": 1,
                   "misc": null,
@@ -1080,13 +1074,7 @@
                   "verified": false
                 }
               ],
-              "genres": [
-                {
-                  "id": 1,
-                  "name": "Fantasia",
-                  "abbr": "F"
-                }
-              ],
+              "genres": [],
               "bookseries": null,
               "tags": [],
               "language_name": {
@@ -1094,13 +1082,13 @@
                 "name": "suomi"
               },
               "type": 2,
-              "subtitle": "",
-              "pubyear": 2026,
+              "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+              "pubyear": 2007,
               "bookseriesnum": "",
               "bookseriesorder": null,
-              "misc": "",
-              "description": "<p><strong>Kuka on arvoituksellinen Lintujen ystävä? Tepsiikö suopirun sarvesta keitetty lemmenjuoma? Entä mitä enteilee valkoinen korppi?</strong></p><p>Keskuudessamme elää sarvekkaita ja siivekkäitä olentoja, osa syvällä metsien siimeksessä, osa keskellä kaupunkejamme. Lennähdä hetkeksi niiden maailmaan, paikkoihin joissa toden ja tarun raja hälvenee. Älä kuitenkaan tee äkkinäisiä liikkeitä, ettei sarvipäisissä ystävissämme herää tarve puolustaa reviiriään…</p><p><em>Kutojan kruunu</em> on kokoelma epätavallisia tarinoita, joissa esiintyy sarvet tai siivet jossain muodossa. Tarinat kattavat genrejä fantasiasta kauhun kautta dystopiaan.</p>",
-              "descr_attr": "Taikasana",
+              "misc": "Escape-erikoisjulkaisu",
+              "description": null,
+              "descr_attr": "",
               "imported_string": null,
               "kirjasampo_imported": null
             },
@@ -1108,9 +1096,9 @@
             "contributions": [
               {
                 "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
+                  "id": 5474,
+                  "name": "Pietikäinen, Maija",
+                  "alt_name": "Maija Pietikäinen"
                 },
                 "role": {
                   "id": 4,
@@ -1118,32 +1106,19 @@
                 },
                 "description": "Kansi",
                 "real_person": null
-              },
-              {
-                "person": {
-                  "id": 7199,
-                  "name": "Berghäll, Ruska J. J.",
-                  "alt_name": "Ruska J. J. Berghäll"
-                },
-                "role": {
-                  "id": 5,
-                  "name": "Kuvittaja"
-                },
-                "description": "",
-                "real_person": null
               }
             ],
             "images": [
               {
-                "thumb_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
-                "id": 10382,
-                "image_src": "/static/images/books/Anonyymi_Kutojankruunu_1p.jpg",
+                "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "id": 10409,
+                "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
                 "image_attr": null
               }
             ],
             "publisher": {
-              "id": 534,
-              "name": "Taikasana"
+              "id": 54,
+              "name": "Espoon science fiction- ja fantasiaseura"
             },
             "owners": [],
             "wishlisted": [],
@@ -1151,18 +1126,18 @@
               "id": 2,
               "name": "Nidottu"
             },
-            "id": 10625,
-            "title": "Kutojan kruunu & muita tarinoita sarvista ja siivistä",
-            "subtitle": "",
-            "pubyear": 2026,
+            "id": 10646,
+            "title": "Hannun basaarissa",
+            "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+            "pubyear": 2007,
             "editionnum": 1,
             "version": 1,
-            "isbn": "978-952-88-2038-3",
+            "isbn": "978-952-92-2477-7",
             "printedin": null,
             "pubseriesnum": null,
             "coll_info": null,
-            "pages": 183,
-            "size": 21,
+            "pages": 145,
+            "size": 25,
             "dustcover": 1,
             "coverimage": 1,
             "misc": null,
@@ -1174,9 +1149,9 @@
         "contributors": [
           {
             "person": {
-              "id": 5629,
-              "name": "Norontaus, Pau",
-              "alt_name": "Pau Norontaus"
+              "id": 2243,
+              "name": "Ranta-aho, Tapio",
+              "alt_name": "Tapio Ranta-aho"
             },
             "role": {
               "id": 1,
@@ -1190,10 +1165,10 @@
           "id": 7,
           "name": "suomi"
         },
-        "id": 15795,
-        "title": "Rihmasto",
+        "id": 15808,
+        "title": "Pieni iso koodinmurtaja",
         "orig_title": "",
-        "pubyear": 2026,
+        "pubyear": 2007,
         "notes": ""
       }
     ],

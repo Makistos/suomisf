@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/misc",
@@ -10,14 +10,14 @@
   "response": {
     "status_code": 200,
     "data": {
-      "total_pages": 2124398,
-      "stack_height_meters": 318.66,
-      "hardback_count": 4810,
-      "paperback_count": 2274,
-      "total_editions": 10523,
-      "total_works": 7304,
-      "total_stories": 15754,
-      "total_people": 7852,
+      "total_pages": 2127355,
+      "stack_height_meters": 319.1,
+      "hardback_count": 4820,
+      "paperback_count": 2276,
+      "total_editions": 10540,
+      "total_works": 7314,
+      "total_stories": 15767,
+      "total_people": 7867,
       "total_publishers": 485,
       "total_magazines": 58,
       "total_issues": 1130,

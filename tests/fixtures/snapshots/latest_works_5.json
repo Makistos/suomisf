@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/latest/works/5",
@@ -11,16 +11,16 @@
     "status_code": 200,
     "data": [
       {
-        "id": 7348,
-        "title": "Dyynin jumalkeisari",
-        "orig_title": "God Emperor of Dune",
-        "author_str": "Herbert, Frank",
+        "id": 7358,
+        "title": "Kohtalon välisoitto",
+        "orig_title": "Pied Piper",
+        "author_str": "Viguié, Debbie",
         "contributions": [
           {
             "person": {
-              "id": 1960,
-              "name": "Herbert, Frank",
-              "alt_name": "Frank Herbert"
+              "id": 8158,
+              "name": "Viguié, Debbie",
+              "alt_name": "Debbie Viguié"
             },
             "role": {
               "id": 1,
@@ -35,17 +35,17 @@
             "editors": [],
             "translators": [
               {
-                "id": 1190,
-                "name": "Vilokkinen, Natasha",
-                "alt_name": "Natasha Vilokkinen"
+                "id": 541,
+                "name": "Laitila, Anu",
+                "alt_name": "Anu Laitila"
               }
             ],
             "contributions": [
               {
                 "person": {
-                  "id": 1190,
-                  "name": "Vilokkinen, Natasha",
-                  "alt_name": "Natasha Vilokkinen"
+                  "id": 541,
+                  "name": "Laitila, Anu",
+                  "alt_name": "Anu Laitila"
                 },
                 "role": {
                   "id": 2,
@@ -53,191 +53,36 @@
                 },
                 "description": "",
                 "real_person": null
-              },
-              {
-                "person": {
-                  "id": 5721,
-                  "name": "O'Connell, Sean Francis",
-                  "alt_name": "Sean Francis O'Connell"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Alkuperäispäällys",
-                "real_person": null
               }
             ],
             "images": [
               {
-                "thumb_src": "/static/images/books/Herbert_DyyninJumalkeisari_p1.jpg",
-                "id": 10399,
-                "image_src": "/static/images/books/Herbert_DyyninJumalkeisari_p1.jpg",
+                "thumb_src": "/static/images/books/Viquie_Debbie_Kohtalonvalisoitto_1p.jpg",
+                "id": 10420,
+                "image_src": "/static/images/books/Viquie_Debbie_Kohtalonvalisoitto_1p.jpg",
                 "image_attr": null
               }
             ],
             "publisher": {
-              "id": 387,
-              "name": "WSOY"
-            },
-            "owners": [
-              {
-                "id": 2,
-                "name": "mep"
-              },
-              {
-                "id": 11,
-                "name": "Kirjokerttu"
-              }
-            ],
-            "wishlisted": [],
-            "id": 10638,
-            "title": "Dyynin jumalkeisari",
-            "subtitle": "",
-            "pubyear": 2026,
-            "editionnum": 1,
-            "version": 1,
-            "isbn": " \t 978-951-0-51662-1",
-            "printedin": null,
-            "pubseriesnum": null,
-            "coll_info": null,
-            "pages": 569,
-            "size": 23,
-            "dustcover": 3,
-            "coverimage": 1,
-            "misc": null,
-            "imported_string": null,
-            "verified": true
-          }
-        ],
-        "genres": [
-          {
-            "id": 5,
-            "name": "Science Fiction",
-            "abbr": "SF"
-          }
-        ],
-        "bookseries": {
-          "partof": null,
-          "id": 620,
-          "name": "Dyyni",
-          "orig_name": "Dune",
-          "description": null,
-          "important": false,
-          "image_src": null,
-          "image_attr": null
-        },
-        "tags": [
-          {
-            "id": 255,
-            "name": "avaruusooppera",
-            "type": {
-              "id": 2,
-              "name": "Alagenre"
-            }
-          }
-        ],
-        "language_name": {
-          "id": 1,
-          "name": "englanti"
-        },
-        "type": 1,
-        "subtitle": "",
-        "pubyear": 2021,
-        "bookseriesnum": "4",
-        "bookseriesorder": 4,
-        "misc": "",
-        "description": "<p><em>Dyyni</em>-sarjan filosofisin osa vie Atreides-suvun aikakauden päätökseensä.</p><p>Dyynin lasten tapahtumista on kulunut 3 500 vuotta. Tarunhohtoisesta, aavikoiden peittämästä Dyynistä on jäljellä enää vain Leto Atreides II:n rujo hahmo. Leto on tuhansien vuosien muodonmuutoksen jälkeen enimmäkseen hiekkamato - ja Imperiuminsa lähes kuolematon jumalkeisari. Yksin Leto tuntee tulevaisuuden, ja hänen on ohjattava ihmiskunta pois tuhon tieltä pitkin Kultaista polkua.</p><p>Leton hallinnosta on kuitenkin inhimillisyys kaukana. Hirmuhallitsijan valtaa vastustaa kapinallisjoukko, jota johtaa Atreides-sukuun kuuluva Siona. Leton ja Sionan kohtaaminen sysää liikkeelle jumalkeisarin viimeisen, kohtalokkaan suunnitelman.</p>",
-        "descr_attr": "",
-        "imported_string": null,
-        "kirjasampo_imported": null
-      },
-      {
-        "id": 7347,
-        "title": "Lohikäärmeenvartija",
-        "orig_title": "The Dragon Keeper",
-        "author_str": "Hobb, Robin",
-        "contributions": [
-          {
-            "person": {
-              "id": 1999,
-              "name": "Hobb, Robin",
-              "alt_name": "Robin Hobb"
-            },
-            "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
-            },
-            "description": "",
-            "real_person": null
-          }
-        ],
-        "editions": [
-          {
-            "editors": [],
-            "translators": [
-              {
-                "id": 156,
-                "name": "Sappinen, Jorma-Veikko",
-                "alt_name": "Jorma-Veikko Sappinen"
-              }
-            ],
-            "contributions": [
-              {
-                "person": {
-                  "id": 156,
-                  "name": "Sappinen, Jorma-Veikko",
-                  "alt_name": "Jorma-Veikko Sappinen"
-                },
-                "role": {
-                  "id": 2,
-                  "name": "Kääntäjä"
-                },
-                "description": "",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 5566,
-                  "name": "Morris, Jackie",
-                  "alt_name": "Jackie Morris"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kannen suunnittelu",
-                "real_person": null
-              }
-            ],
-            "images": [
-              {
-                "thumb_src": "/static/images/books/Hobb_Robin_Lohikaarmeenvartija_1p.jpg",
-                "id": 10398,
-                "image_src": "/static/images/books/Hobb_Robin_Lohikaarmeenvartija_1p.jpg",
-                "image_attr": null
-              }
-            ],
-            "publisher": {
-              "id": 227,
-              "name": "Otava"
+              "id": 271,
+              "name": "Sanoma Magazines Finland"
             },
             "owners": [],
             "wishlisted": [],
-            "id": 10637,
-            "title": "Lohikäärmeenvartija",
+            "id": 10654,
+            "title": "Kohtalon välisoitto",
             "subtitle": "",
-            "pubyear": 2026,
+            "pubyear": 2007,
             "editionnum": 1,
             "version": 1,
-            "isbn": "978-951-1-53755-7",
+            "isbn": "978-951-32-2072-3",
             "printedin": null,
             "pubseriesnum": null,
             "coll_info": null,
-            "pages": 491,
-            "size": 22,
-            "dustcover": 3,
-            "coverimage": 1,
+            "pages": 168,
+            "size": 21,
+            "dustcover": 1,
+            "coverimage": 3,
             "misc": null,
             "imported_string": null,
             "verified": false
@@ -245,16 +90,16 @@
         ],
         "genres": [
           {
-            "id": 1,
-            "name": "Fantasia",
-            "abbr": "F"
+            "id": 8,
+            "name": "Nuorten fantasia",
+            "abbr": "nF"
           }
         ],
         "bookseries": {
           "partof": null,
-          "id": 908,
-          "name": "Sadekorven kronikat",
-          "orig_name": "Rain Wild Chronicles",
+          "id": 39,
+          "name": "Charmed - Siskoni on noita -sarja",
+          "orig_name": "Charmed",
           "description": null,
           "important": false,
           "image_src": null,
@@ -262,8 +107,48 @@
         },
         "tags": [
           {
-            "id": 232,
-            "name": "lohikäärmeet",
+            "id": 4499,
+            "name": "lumotut olennot",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 725,
+            "name": "onnettomuudet",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 661,
+            "name": "paranormaalit ilmiöt",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 957,
+            "name": "yliluonnolliset voimat",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 347,
+            "name": "noidat",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 669,
+            "name": "siskot",
             "type": {
               "id": 4,
               "name": "Toimija"
@@ -276,163 +161,26 @@
         },
         "type": 1,
         "subtitle": "",
-        "pubyear": 2009,
-        "bookseriesnum": "1",
-        "bookseriesorder": 1,
+        "pubyear": 2004,
+        "bookseriesnum": "7",
+        "bookseriesorder": 7,
         "misc": "",
-        "description": "<p>Upea fantasiasarjan avaus vie Robin Hobbin rakastettuun maailmaan keskelle tenhoavaa taikuutta ja mieltä kutkuttavia ihmeitä.</p><p>Lohikäärmeet ovat palanneet maailmaan. Mutta mikään ei ole kuin ennen. Sadekymin yläjuoksulla kyllä kuoriutuu uusia poikasia, mutta ne ovat lentokyvyttömiä ja vaaraksi kaikille.</p><p>Sadekorpelainen tyttö, Thymara, on syntymästään saakka ollut suomuinen ja ylenkatsottu. Nyt hän ryhtyy yhdeksi saattajista lohikäärmeiden vaarallisella matkalla kohti muinaisen kaupungin turvaa. Kukaan ei tiedä, onko kaupunki yhä olemassa tai onko matkalta paluuta.</p><p>Neliosainen <em>Sadekorven kronikat</em> kuljettaa eteenpäin hurmaantuneesti vastaanotetun <em>Elolaivat</em>-trilogian tarinaa. Viimein suomeksi!</p>",
-        "descr_attr": "Otava",
+        "description": "<p><em>He etsivät luotas suojelua, uhmaavat kauheaa pahuutta. Pelasta heidän hymynsä, suojele kaikilta vaaroilta.</em></p><p>Ensin Piperista on pelkkää sattumaa, että hän näkee lapsia kaikkialla. Sitten lapsia alkaa ilmestyä kutsumatta Lumottujen kotiin. Piper lähettää heidät matkoihinsa, mutta he palaavat aina takaisin. Meluisina, musikaalisina ja vaativina.</p><p>Kaupungilla alkaa tapahtua merkillisiä onnettomuuksia. Uhrit ovat olleet ehdolla lasten sinfoniaorkesterin kapellimestariksi. Kuinka Paigen uusi ihastus on onnistunut pysyttelemään näin pitkään hengissä? Ja kuinka musisoivat lapset Halliwellien luona liittyvät tapaukseen? Lumotut haistavat palaneen käryä, mutta onnistuvatko he pelastamaan viattomat ajoissa?</p><p><em>San Francisco on lumouksen vallassa...</em></p><p>Kirja perustuu suosittuun tv-sarjaan.</p>",
+        "descr_attr": "Takakansi",
         "imported_string": null,
-        "kirjasampo_imported": null
+        "kirjasampo_imported": "2026-11-25T00:11:26.677460+02:00"
       },
       {
-        "id": 7346,
-        "title": "Siltavaltakunta",
-        "orig_title": "The Bridge Kingdom",
-        "author_str": "Jensen, Danielle L.",
-        "contributions": [
-          {
-            "person": {
-              "id": 6874,
-              "name": "Jensen, Danielle L.",
-              "alt_name": "Danielle L. Jensen"
-            },
-            "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
-            },
-            "description": "",
-            "real_person": null
-          }
-        ],
-        "editions": [
-          {
-            "editors": [],
-            "translators": [
-              {
-                "id": 5304,
-                "name": "Erkko, Ronja",
-                "alt_name": "Ronja Erkko"
-              }
-            ],
-            "contributions": [
-              {
-                "person": {
-                  "id": 5304,
-                  "name": "Erkko, Ronja",
-                  "alt_name": "Ronja Erkko"
-                },
-                "role": {
-                  "id": 2,
-                  "name": "Kääntäjä"
-                },
-                "description": "",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 7973,
-                  "name": "Flath, Regina",
-                  "alt_name": "Regina Flath"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kannen suunnittelu",
-                "real_person": null
-              },
-              {
-                "person": {
-                  "id": 8151,
-                  "name": "Tan, Eevien",
-                  "alt_name": "Eevien Tan"
-                },
-                "role": {
-                  "id": 4,
-                  "name": "Kansikuva"
-                },
-                "description": "Kannen suunnittelu",
-                "real_person": null
-              }
-            ],
-            "images": [
-              {
-                "thumb_src": "/static/images/books/Jensen_Danielle_L_Siltavaltakunta_1p.jpg",
-                "id": 10397,
-                "image_src": "/static/images/books/Jensen_Danielle_L_Siltavaltakunta_1p.jpg",
-                "image_attr": null
-              }
-            ],
-            "publisher": {
-              "id": 456,
-              "name": "Docendo"
-            },
-            "owners": [],
-            "wishlisted": [],
-            "id": 10636,
-            "title": "Siltavaltakunta",
-            "subtitle": "",
-            "pubyear": 2019,
-            "editionnum": 1,
-            "version": 1,
-            "isbn": "978-952-85-0777-2",
-            "printedin": null,
-            "pubseriesnum": null,
-            "coll_info": null,
-            "pages": 389,
-            "size": 23,
-            "dustcover": 3,
-            "coverimage": 1,
-            "misc": null,
-            "imported_string": null,
-            "verified": false
-          }
-        ],
-        "genres": [
-          {
-            "id": 1,
-            "name": "Fantasia",
-            "abbr": "F"
-          }
-        ],
-        "bookseries": {
-          "partof": null,
-          "id": 907,
-          "name": "Siltavaltakunta",
-          "orig_name": "The Bridge Kingdom",
-          "description": null,
-          "important": false,
-          "image_src": null,
-          "image_attr": null
-        },
-        "tags": [],
-        "language_name": {
-          "id": 1,
-          "name": "englanti"
-        },
-        "type": 1,
-        "subtitle": "",
-        "pubyear": 2018,
-        "bookseriesnum": "1",
-        "bookseriesorder": 1,
-        "misc": "",
-        "description": "<p><strong>Seuratako määrättyä kohtaloa vai antautuako kuumaksi roihahtavalle himolle?</strong></p><p>Soturiprinsessa Lara on saanut koko ikänsä koulutusta yhtä ainoaa tavoitetta varten – hänen on ensin naitava ja sitten tapettava vihollisvalta­kunnan paholaismainen kuningas. Se on ainoa keino pelastaa hänen oma puutteessa ja kärsimyksessä kärvistellyt kansansa. Samalla hänellä itsellään on mahdollisuus vihdoinkin elää vapaana.</p><p>Kun Lara viimein muuttaa Siltavaltakuntana tunnettuun Ithicanaan ja nai kuningas Arenin, hänelle valkenee, ettei kaikki hänelle kerrottu olekaan ollut totta. Kuningas Aren onkin lojaali ja kunnioittava, aivan päinvastoin kuin hän odotti. Kun hän hiljalleen tutustuu uuteen valta­kuntaansa ja kuninkaaseen, alkaa käydä ilmi, että hänen oman kotimaansa pelastaminen ainoastaan aiheuttaisi tuhoa ­muualla. Onko hänen roolinsa olla sankari vai hirviö? ­Uskoako omaa isää vai uutta aviomiestä – jota kohtaan hän tuntee päivä päivältä pakottavampana sykkivää himoa? Laran on lopulta valittava, kuka ansaitsee tuhon ja kuka pelastuksen.</p><p><em>Siltavaltakunta </em>avaa uuden kuusiosaisen romantasia­sarjan, joka tarjoilee kiellettyä vetovoimaa, järjestettyä avioliittoa, kaksi näkökulmaa, juonittelua, maailman­rakennusta ja hitaasti syttyvää romanssia.</p>",
-        "descr_attr": "Docendo",
-        "imported_string": null,
-        "kirjasampo_imported": null
-      },
-      {
-        "id": 7345,
-        "title": "Verenperintö",
+        "id": 7357,
+        "title": "Enna ja Paulus kummitusriihessä",
         "orig_title": "",
-        "author_str": "Rinneoja, Jasu",
+        "author_str": "Huotari, Pauli",
         "contributions": [
           {
             "person": {
-              "id": 3771,
-              "name": "Rinneoja, Jasu",
-              "alt_name": "Jasu Rinneoja"
+              "id": 8156,
+              "name": "Huotari, Pauli",
+              "alt_name": "Pauli Huotari"
             },
             "role": {
               "id": 1,
@@ -449,31 +197,182 @@
             "contributions": [],
             "images": [
               {
-                "thumb_src": "/static/images/books/Rinneoja_Jasu_Verenperinto_1p.jpg",
-                "id": 10396,
-                "image_src": "/static/images/books/Rinneoja_Jasu_Verenperinto_1p.jpg",
+                "thumb_src": "/static/images/books/huotari_pauli_enna__ja_paulus_kummitusriihessa_1.jpg",
+                "id": 10416,
+                "image_src": "/static/images/books/huotari_pauli_enna__ja_paulus_kummitusriihessa_1.jpg",
                 "image_attr": null
               }
             ],
             "publisher": {
-              "id": 217,
-              "name": "Nysalor-kustannus"
+              "id": 208,
+              "name": "Myllylahti"
             },
             "owners": [],
             "wishlisted": [],
-            "id": 10635,
-            "title": "Verenperintö",
-            "subtitle": "ja muita kummia kertomuksia",
-            "pubyear": 2026,
+            "id": 10651,
+            "title": "Enna ja Paulus kummitusriihessä",
+            "subtitle": "",
+            "pubyear": 2007,
             "editionnum": 1,
             "version": 1,
-            "isbn": "978-952-7564-76-9",
+            "isbn": "978-952-202-075-8",
             "printedin": null,
             "pubseriesnum": null,
             "coll_info": null,
-            "pages": 87,
-            "size": 21,
+            "pages": 192,
+            "size": null,
             "dustcover": 1,
+            "coverimage": 1,
+            "misc": null,
+            "imported_string": null,
+            "verified": false
+          }
+        ],
+        "genres": [
+          {
+            "id": 17,
+            "name": "Lasten fantasia",
+            "abbr": "lF"
+          }
+        ],
+        "bookseries": null,
+        "tags": [
+          {
+            "id": 771,
+            "name": "seikkailu",
+            "type": {
+              "id": 3,
+              "name": "Tyyli"
+            }
+          },
+          {
+            "id": 1501,
+            "name": "kesäloma",
+            "type": {
+              "id": 6,
+              "name": "Aika"
+            }
+          },
+          {
+            "id": 703,
+            "name": "kummitukset",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 750,
+            "name": "maaseutu",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          },
+          {
+            "id": 4747,
+            "name": "riihet",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          },
+          {
+            "id": 146,
+            "name": "lapset",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          }
+        ],
+        "language_name": {
+          "id": 7,
+          "name": "suomi"
+        },
+        "type": 1,
+        "subtitle": "",
+        "pubyear": 2007,
+        "bookseriesnum": "",
+        "bookseriesorder": null,
+        "misc": "",
+        "description": "<p>Kesäloma alkaa olla jo lopullaan, kun Enna ja Paulus päättävät käydä ikivanhassa riihessä. Siitä alkaa seikkailu, jollaista kukaan ei ole aikaisemmin kokenut. On kummituksia, kissoja, noitia ja noitakissoja, joilla on kummalliset nimet, Moumou ja Hapatus. Onhan siellä riihessä vielä kaikkitietävä riihi-ukki ja variksenpelätin! Jännitystä lisää myös varishelikopterien ja kuovihornettien kiivas ilmataistelu. Isä ja äiti luulevat Ennan ja Pauluksen kokemuksia mielikuvitusleikiksi. Mutta entäpä jos kaikki onkin totta! Ylen televisiotoimittajana työskennellyt Pauli Huotari on käsikirjoittanut ja ohjannut suuren määrän lasten ja aikuisten elokuvia sekä tv-dokumentteja.</p>",
+        "descr_attr": "Kansalliskirjasto",
+        "imported_string": null,
+        "kirjasampo_imported": "2026-11-17T13:17:14.805540+02:00"
+      },
+      {
+        "id": 7356,
+        "title": "Pahan kosketus",
+        "orig_title": "Gad's Hall",
+        "author_str": "Lofts, Norah",
+        "contributions": [
+          {
+            "person": {
+              "id": 8155,
+              "name": "Lofts, Norah",
+              "alt_name": "Norah Lofts"
+            },
+            "role": {
+              "id": 1,
+              "name": "Kirjoittaja"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "editions": [
+          {
+            "editors": [],
+            "translators": [
+              {
+                "id": 1796,
+                "name": "Jaatinen, Kaarina",
+                "alt_name": "Kaarina Jaatinen"
+              }
+            ],
+            "contributions": [
+              {
+                "person": {
+                  "id": 1796,
+                  "name": "Jaatinen, Kaarina",
+                  "alt_name": "Kaarina Jaatinen"
+                },
+                "role": {
+                  "id": 2,
+                  "name": "Kääntäjä"
+                },
+                "description": "",
+                "real_person": null
+              }
+            ],
+            "images": [
+              {
+                "thumb_src": "/static/images/books/Lofts_Norah_Pahankosketus_1p.jpg",
+                "id": 10410,
+                "image_src": "/static/images/books/Lofts_Norah_Pahankosketus_1p.jpg",
+                "image_attr": null
+              }
+            ],
+            "publisher": {
+              "id": 133,
+              "name": "Karisto"
+            },
+            "owners": [],
+            "wishlisted": [],
+            "id": 10647,
+            "title": "Pahan kosketus",
+            "subtitle": "",
+            "pubyear": 1979,
+            "editionnum": 1,
+            "version": 1,
+            "isbn": "951-23-1314-6",
+            "printedin": null,
+            "pubseriesnum": null,
+            "coll_info": null,
+            "pages": 310,
+            "size": 20,
+            "dustcover": 3,
             "coverimage": 1,
             "misc": null,
             "imported_string": null,
@@ -490,57 +389,142 @@
         "bookseries": null,
         "tags": [
           {
-            "id": 3064,
-            "name": "selkokieli",
+            "id": 445,
+            "name": "jännitys",
             "type": {
-              "id": 7,
-              "name": "Lista"
+              "id": 3,
+              "name": "Tyyli"
+            }
+          },
+          {
+            "id": 4696,
+            "name": "halvaus",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 755,
+            "name": "kiroukset",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 2367,
+            "name": "muutto",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 758,
+            "name": "pahuus",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 4697,
+            "name": "nuoret parit",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 2022,
+            "name": "kartanot",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          },
+          {
+            "id": 3465,
+            "name": "kummitustalot",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          },
+          {
+            "id": 315,
+            "name": "englanti",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          },
+          {
+            "id": 1413,
+            "name": "1970-luku",
+            "type": {
+              "id": 6,
+              "name": "Aika"
             }
           }
         ],
         "language_name": {
-          "id": 7,
-          "name": "suomi"
+          "id": 1,
+          "name": "englanti"
         },
-        "type": 2,
-        "subtitle": "ja muita kummia kertomuksia",
-        "pubyear": 2026,
+        "type": 1,
+        "subtitle": "",
+        "pubyear": 1977,
         "bookseriesnum": "",
         "bookseriesorder": null,
         "misc": "",
-        "description": "<p>Mitä taitoja teinityttö on oppinut ulkomailla? Mitä piru pelkää ja millainen on pirun kosto? Miten kuollut mies suhtautuu pilailuun?</p><p><em>Verenperintö ja muita kummia kertomuksia</em> on selkokielellä kirjoitettu novellikokoelma. Teos sisältää tarinoita suvun synkistä salaisuuksista, silmänkääntäjistä ja erilaisista ilkikurisista olennoista.</p><p>Raisiolainen Jasu Rinneoja on kirjoittanut yleiskielisiä rikosromaaneja ja selkokielisiä kirjoja.</p><p>Kuvituksessa on hyödynnetty vastuullisesti koulutettuja Ado-be Firefly- ja Photoshop-tekoälytyökaluja.</p>",
-        "descr_attr": "Nysalor-kustannus",
+        "description": "<p>Mikä oli tämä peloittava, melkein käsinkosketeltava paha, joka henki vanhan kartanon suojissa?</p><p>Halpaa taloa etsivistä Jillistä ja Bobista Gad’s Hall tuntui suoranaiselta lahjoitukselta. George Thorley, jonka suvulle talo oli kuulunut vuosisatoja, halusi myydä sen mieleisilleen ihmisille ja ehkä tämä olikin selitys harvinaisen alhaiselle hinnalle. Mutta miksi Georgen vaimo ei ollut viihtynyt talossa, jonka hän väitti säteilevän jotakin pahaa? Miksi yksi ullakkohuone oli lukittu vahvalla riippulukolla, kun sen takaa kuitenkin paljastui vain aivan tavallinen tyhjä huone? Jill ja Bob eivät tienneet, että ullakolta säteilevä paha, joka tuntui vähitellen leviävän koko taloon, oli saanut alkunsa jo toistasataa vuotta sitten!</p>",
+        "descr_attr": "Takakansi",
         "imported_string": null,
-        "kirjasampo_imported": null
+        "kirjasampo_imported": "2026-11-16T21:37:50.353524+02:00"
       },
       {
-        "id": 7344,
-        "title": "Paholaisen soitto",
+        "id": 7355,
+        "title": "Hannun basaarissa",
         "orig_title": "",
-        "author_str": "Larin-Kyösti",
+        "author_str": "Sisättö, Vesa & Halme, Jukka (toim.)",
         "contributions": [
           {
             "person": {
-              "id": 5058,
-              "name": "Larin-Kyösti",
-              "alt_name": "Larin-Kyösti"
+              "id": 746,
+              "name": "Sisättö, Vesa",
+              "alt_name": "Vesa Sisättö"
             },
             "role": {
-              "id": 1,
-              "name": "Kirjoittaja"
+              "id": 3,
+              "name": "Toimittaja"
             },
             "description": "",
             "real_person": null
           },
           {
             "person": {
-              "id": 939,
-              "name": "Nummelin, Juri",
-              "alt_name": "Juri Nummelin"
+              "id": 1857,
+              "name": "Halme, Jukka",
+              "alt_name": "Jukka Halme"
             },
             "role": {
               "id": 3,
               "name": "Toimittaja"
+            },
+            "description": "",
+            "real_person": null
+          },
+          {
+            "person": {
+              "id": 2960,
+              "name": "Blommila, Hannu",
+              "alt_name": "Hannu Blommila"
+            },
+            "role": {
+              "id": 6,
+              "name": "Esiintyy"
             },
             "description": "",
             "real_person": null
@@ -553,9 +537,9 @@
             "contributions": [
               {
                 "person": {
-                  "id": 5918,
-                  "name": "Lindroos, J. T.",
-                  "alt_name": "J. T. Lindroos"
+                  "id": 5474,
+                  "name": "Pietikäinen, Maija",
+                  "alt_name": "Maija Pietikäinen"
                 },
                 "role": {
                   "id": 4,
@@ -567,30 +551,30 @@
             ],
             "images": [
               {
-                "thumb_src": "/static/images/books/Larin-Kyosti_Paholaisensoitto_1p.jpg",
-                "id": 10395,
-                "image_src": "/static/images/books/Larin-Kyosti_Paholaisensoitto_1p.jpg",
+                "thumb_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
+                "id": 10409,
+                "image_src": "/static/images/books/Sisatto_Halme_Hannunbasaarissa_1p.jpg",
                 "image_attr": null
               }
             ],
             "publisher": {
-              "id": 169,
-              "name": "Helmivyö"
+              "id": 54,
+              "name": "Espoon science fiction- ja fantasiaseura"
             },
             "owners": [],
             "wishlisted": [],
-            "id": 10634,
-            "title": "Paholaisen soitto",
-            "subtitle": "ja muita fantastisia novelleja",
-            "pubyear": 2023,
+            "id": 10646,
+            "title": "Hannun basaarissa",
+            "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+            "pubyear": 2007,
             "editionnum": 1,
             "version": 1,
-            "isbn": "978-952-7469-20-0",
+            "isbn": "978-952-92-2477-7",
             "printedin": null,
             "pubseriesnum": null,
             "coll_info": null,
-            "pages": 261,
-            "size": 17,
+            "pages": 145,
+            "size": 25,
             "dustcover": 1,
             "coverimage": 1,
             "misc": null,
@@ -598,13 +582,7 @@
             "verified": false
           }
         ],
-        "genres": [
-          {
-            "id": 1,
-            "name": "Fantasia",
-            "abbr": "F"
-          }
-        ],
+        "genres": [],
         "bookseries": null,
         "tags": [],
         "language_name": {
@@ -612,15 +590,170 @@
           "name": "suomi"
         },
         "type": 2,
-        "subtitle": "ja muita fantastisia novelleja",
+        "subtitle": "Hannu Blommilan 50-vuotisjuhlakirja",
+        "pubyear": 2007,
+        "bookseriesnum": "",
+        "bookseriesorder": null,
+        "misc": "Escape-erikoisjulkaisu",
+        "description": null,
+        "descr_attr": "",
+        "imported_string": null,
+        "kirjasampo_imported": null
+      },
+      {
+        "id": 7354,
+        "title": "Kuun lapsi",
+        "orig_title": "",
+        "author_str": "Snellman, Maami",
+        "contributions": [
+          {
+            "person": {
+              "id": 5179,
+              "name": "Snellman, Maami",
+              "alt_name": "Maami Snellman"
+            },
+            "role": {
+              "id": 1,
+              "name": "Kirjoittaja"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "editions": [
+          {
+            "editors": [],
+            "translators": [],
+            "contributions": [],
+            "images": [
+              {
+                "thumb_src": "/static/images/books/Snellman_Maami_Kuunlapsi_1p.jpg",
+                "id": 10406,
+                "image_src": "/static/images/books/Snellman_Maami_Kuunlapsi_1p.jpg",
+                "image_attr": null
+              }
+            ],
+            "publisher": {
+              "id": 173,
+              "name": "Kvaliti"
+            },
+            "owners": [],
+            "wishlisted": [],
+            "id": 10645,
+            "title": "Kuun lapsi",
+            "subtitle": "",
+            "pubyear": 2023,
+            "editionnum": 1,
+            "version": 1,
+            "isbn": "978-952-394-055-0",
+            "printedin": null,
+            "pubseriesnum": null,
+            "coll_info": null,
+            "pages": 147,
+            "size": 22,
+            "dustcover": 1,
+            "coverimage": 3,
+            "misc": null,
+            "imported_string": null,
+            "verified": false
+          }
+        ],
+        "genres": [
+          {
+            "id": 17,
+            "name": "Lasten fantasia",
+            "abbr": "lF"
+          }
+        ],
+        "bookseries": null,
+        "tags": [
+          {
+            "id": 445,
+            "name": "jännitys",
+            "type": {
+              "id": 3,
+              "name": "Tyyli"
+            }
+          },
+          {
+            "id": 1501,
+            "name": "kesäloma",
+            "type": {
+              "id": 6,
+              "name": "Aika"
+            }
+          },
+          {
+            "id": 696,
+            "name": "matkat",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 3179,
+            "name": "mysteerit",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 706,
+            "name": "kaksoset",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 3434,
+            "name": "saamelaiset",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 839,
+            "name": "tytöt",
+            "type": {
+              "id": 4,
+              "name": "Toimija"
+            }
+          },
+          {
+            "id": 1045,
+            "name": "kylät",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          },
+          {
+            "id": 3489,
+            "name": "sukutilat",
+            "type": {
+              "id": 5,
+              "name": "Paikka"
+            }
+          }
+        ],
+        "language_name": {
+          "id": 7,
+          "name": "suomi"
+        },
+        "type": 1,
+        "subtitle": "",
         "pubyear": 2023,
         "bookseriesnum": "",
         "bookseriesorder": null,
         "misc": "",
-        "description": "<p><em style=\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\">Paholaisen soittoon</em><span style=\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\"> on kerätty Larin-Kyöstin eri novellikokoelmista tarinoita, joissa on fantasiaa, leikittelyä, sadun ja taian tunnelmaa. Osa tarinoista on jopa suoranaista kauhua, vaikka ei koskaan kovin pelottavaa.</span></p><p><span style=\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\">Teoksessa on Juri Nummelinin esipuhe, jossa hän avaa Larin-Kyöstin tuotannon fantastisia vivahteita.</span></p>",
-        "descr_attr": "Books on Demand",
+        "description": "<p>Kesäloma muuttuu todella jännittäväksi, kun kaksoset Otava ja Tylli lähtevät kahdestaan pohjoiseen Tuuliaisenpään kylään. Kaksosten isä lähtee, työmatkalle ja isän ystävä Niila on luvannut huolehtia Otavasta ja Tyllistä. Junamatkalla he kohtaavat saamenpukuun, gáktiin, pukeutuneen tummasilmäisen tytön. Tyttö ei puhu sanaakaan, ja hänen katseessaan on jotakin outoa. Hän myös katoaa merkillisesti junasta.</p><p>Tuuliaisenpään kylässä Otava ja Tylli törmäävät tyttöön jälleen. Tyttö näyttää seuraavan heitä, mutta katoavaa aina, kun Otava ja Tylli puhuttelevat häntä. Niinpä he ryhtyvät selvittämään, kuka tyttö oikein on. Miksi hän ei puhu? Ja mitä varten hän kulkee aivan yksin kesähelteellä paksussa saamenpuvussa? Pian he tutkivat vanhaa hylättyä sukutilaa, jossa tuntuu tapahtuvan jotakin kummallista. Ennen pitkää Otava ja Tylli ovatkin sotkeutuneet erikoiseen tapahtumaan ja joutuvat vaaraan. Kuka on staalo? Entä Kuun tytär Áhčešeatne? Liittyykö tummasilmäinen tyttö sukutilan tapahtumiin? Joka tapauksessa, jotakin hyvin erikoista ja aavemaista on tekeillä pienessä saamelaisessa kylässä.</p>",
+        "descr_attr": "Kvaliti",
         "imported_string": null,
-        "kirjasampo_imported": "2026-11-12T17:05:13.094412+02:00"
+        "kirjasampo_imported": "2026-11-15T22:00:06.984705+02:00"
       }
     ],
     "error": null

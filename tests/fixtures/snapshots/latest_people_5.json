@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/latest/people/5",
@@ -11,9 +11,9 @@
     "status_code": 200,
     "data": [
       {
-        "id": 8151,
-        "name": "Tan, Eevien",
-        "alt_name": "Eevien Tan",
+        "id": 8166,
+        "name": "Stevenson, John",
+        "alt_name": "John Stevenson",
         "fullname": "",
         "image_src": null,
         "dob": null,
@@ -22,56 +22,56 @@
         "workcount": 0,
         "storycount": 0,
         "roles": [
-          "Kansikuva"
+          "Kirjoittaja"
         ],
         "other_names": "",
         "first_name": null,
         "last_name": null,
         "image_attr": null,
-        "qid": "",
+        "qid": null,
         "bio": "",
         "bio_src": "",
         "imported_string": null
       },
       {
-        "id": 8150,
-        "name": "Kask, Eve",
-        "alt_name": "Eve Kask",
-        "fullname": "",
+        "id": 8165,
+        "name": "Vardeman, Robert E.",
+        "alt_name": "Robert E. Vardeman",
+        "fullname": "Robert Edward Vardeman",
         "image_src": null,
-        "dob": 1958,
+        "dob": 1947,
         "dod": null,
         "nationality": {
-          "id": 2,
-          "name": "Viro"
+          "id": 3,
+          "name": "Yhdysvallat"
         },
         "workcount": 0,
         "storycount": 0,
         "roles": [
-          "Kansikuva"
+          "Kirjoittaja"
         ],
         "other_names": "",
         "first_name": null,
         "last_name": null,
         "image_attr": null,
-        "qid": "",
+        "qid": null,
         "bio": "",
         "bio_src": "",
         "imported_string": null
       },
       {
-        "id": 8149,
-        "name": "Torkkola, Johanna",
-        "alt_name": "Johanna Torkkola",
+        "id": 8164,
+        "name": "Browne, Nicholas",
+        "alt_name": "Nicholas Browne",
         "fullname": "",
         "image_src": null,
         "dob": null,
         "dod": null,
         "nationality": {
-          "id": 4,
-          "name": "Suomi"
+          "id": 3,
+          "name": "Yhdysvallat"
         },
-        "workcount": 1,
+        "workcount": 0,
         "storycount": 0,
         "roles": [
           "Kirjoittaja"
@@ -86,19 +86,19 @@
         "imported_string": null
       },
       {
-        "id": 8148,
-        "name": "Halla, Helion",
-        "alt_name": "Helion Halla",
-        "fullname": "",
+        "id": 8163,
+        "name": "Rohde, William",
+        "alt_name": "William Rohde",
+        "fullname": "William Laurence Rohde",
         "image_src": null,
-        "dob": null,
-        "dod": null,
+        "dob": 1918,
+        "dod": 2000,
         "nationality": {
-          "id": 4,
-          "name": "Suomi"
+          "id": 3,
+          "name": "Yhdysvallat"
         },
         "workcount": 0,
-        "storycount": 1,
+        "storycount": 0,
         "roles": [
           "Kirjoittaja"
         ],
@@ -106,25 +106,25 @@
         "first_name": null,
         "last_name": null,
         "image_attr": null,
-        "qid": "",
+        "qid": null,
         "bio": "",
         "bio_src": "",
         "imported_string": null
       },
       {
-        "id": 8147,
-        "name": "Usvasilta, Serafia",
-        "alt_name": "Serafia Usvasilta",
-        "fullname": "",
+        "id": 8162,
+        "name": "Louderback, Lew",
+        "alt_name": "Lew Louderback",
+        "fullname": "Llewellyn Louderback",
         "image_src": null,
         "dob": null,
         "dod": null,
         "nationality": {
-          "id": 4,
-          "name": "Suomi"
+          "id": 3,
+          "name": "Yhdysvallat"
         },
         "workcount": 0,
-        "storycount": 2,
+        "storycount": 0,
         "roles": [
           "Kirjoittaja"
         ],
@@ -132,7 +132,7 @@
         "first_name": null,
         "last_name": null,
         "image_attr": null,
-        "qid": "",
+        "qid": null,
         "bio": "",
         "bio_src": "",
         "imported_string": null

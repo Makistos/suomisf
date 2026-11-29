@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/awards",
@@ -21,14 +21,20 @@
         "id": 39,
         "name": "Andre Norton Award",
         "description": "Yhdysvaltalainen nuorten ja lasten tieteis- ja fantasiakirjallisuuden palkinto (SFWA).",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 4,
+        "first_year": 2008,
+        "last_year": 2019
       },
       {
         "categories": [],
         "id": 27,
         "name": "Apollo",
         "description": "Apollo myönnettiin parhaalle Ranskassa julkaistulle scifi-romaanille vuosina 1972-1990.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 8,
+        "first_year": 1974,
+        "last_year": 1989
       },
       {
         "categories": [
@@ -41,14 +47,20 @@
         "id": 5,
         "name": "Arthur C. Clarke -palkinto",
         "description": "Arthur C. Clarke -palkinto on vuosittain jaettava brittiläinen tieteiskirjallisuuden palkinto.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 6,
+        "first_year": 1987,
+        "last_year": 2017
       },
       {
         "categories": [],
         "id": 41,
         "name": "Arvid Lydecken -palkinto",
         "description": "<p>Arvid Lydecken -palkinto on vuonna 1969 ensimmäisen kerran jaettu, Suomen lasten- ja nuortenkirjailijat ry:n vuosittain myöntämä tunnustus korkeatasoisesta suomen- tai ruotsinkielisestä lastenkirjasta.</p>",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 8,
+        "first_year": 1984,
+        "last_year": 2022
       },
       {
         "categories": [
@@ -61,14 +73,20 @@
         "id": 13,
         "name": "Atorox",
         "description": "Turun Science Fiction Seura ry:n jakama Atorox on maamme vanhin tieteiskirjallisuuspalkinto. Se myönnetään vuosittain edellisen vuoden parhaalle ensimmäistä kertaa julkaistulle kotimaiselle suomen- tai ruotsinkieliselle tieteis- tai fantasianovellille.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 30,
+        "first_year": 1983,
+        "last_year": 2026
       },
       {
         "categories": [],
         "id": 42,
         "name": "Booker-palkinto",
         "description": "<p><span style=\"color: rgb(32, 33, 34); background-color: rgb(255, 255, 255);\">Booker Prize on brittiläinen kirjallisuuspalkinto, joka myönnetään vuosittain englanninkieliselle Britanniassa julkaistulle romaanille. Palkintoa on jaettu vuodesta 1969.</span></p>",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 6,
+        "first_year": 1981,
+        "last_year": 2024
       },
       {
         "categories": [
@@ -91,14 +109,20 @@
         "id": 20,
         "name": "Bram Stoker Award",
         "description": "Bram Stoker Award on Horror Writers Associationin (HWA) myöntämä Bram Stokerin mukaan nimetty kirjallisuuspalkinto, joka myönnetään englanninkieliselle kauhukirjallisuudelle. ",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 42,
+        "first_year": 1987,
+        "last_year": 2019
       },
       {
         "categories": [],
         "id": 26,
         "name": "British Fantasy Award",
         "description": "British Fantasy Award on British Fantasy Societyn (BFS) vuodesta 1976 myöntämä palkinto mm. fantasia- ja kauhukirjallisuudelle.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 16,
+        "first_year": 1976,
+        "last_year": 2014
       },
       {
         "categories": [
@@ -116,7 +140,10 @@
         "id": 6,
         "name": "British Science Fiction Award",
         "description": "British Science Fiction Award eli BSFA-palkinto on vuosittain myönnettävä kirjallisuuspalkinto tieteiskirjallisuudelle. Palkinto on myönnetty vuodesta 1970 lähtien.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 23,
+        "first_year": 1973,
+        "last_year": 2020
       },
       {
         "categories": [
@@ -129,7 +156,10 @@
         "id": 10,
         "name": "Campbell Memorial Award",
         "description": "John W. Campbell Memorial Award for Best Science Fiction Novel myönnetään vuoden parhaasta science fiction-romaanista. Palkinnon myöntää Kansasin yliopiston Center for the Study of Science Fiction.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 5,
+        "first_year": 1974,
+        "last_year": 2000
       },
       {
         "categories": [
@@ -142,7 +172,10 @@
         "id": 24,
         "name": "Carnegie-mitali",
         "description": "Carnegie-mitali (engl. Carnegie Medal) on Yhdistyneen kuningaskunnan vanhin lastenkirjallisuuspalkinto. Englantilaisen kirjastoseuran (Library Association) vuonna 1936 perustama ja skotlantilaissyntyisen Andrew Carnegien mukaan nimetty palkinto on jaettu ansiokkaille lasten- ja nuortenkirjoille vuosittain 1937 lähtien. Vuodesta 2002 lähtien palkinnon on myöntänyt CILIP (Chartered Institute of Library and Information Professionals).",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 14,
+        "first_year": 1944,
+        "last_year": 2012
       },
       {
         "categories": [
@@ -155,14 +188,20 @@
         "id": 1,
         "name": "Damon Knight Memorial Grand Master Award",
         "description": "Damon Knight Memorial Grand Master Award on Science Fiction and Fantasy Writers of America -järjestön (SFWA) jakama palkinto. Se jaetaan elämäntyöstä elossa olevalle tieteis- tai fantasiakirjailijalle. Ehdotuksen palkinnon saajasta tekee järjestön puheenjohtaja. Palkinto ei ole varsinaisesti Nebula-palkinto, mutta se luovutetaan samassa palkintogaalassa.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 31,
+        "first_year": 1975,
+        "last_year": 2019
       },
       {
         "categories": [],
         "id": 38,
         "name": "Ditmar Award",
         "description": "Australialainen tieteis- ja fantasiakirjallisuuden fanipalkinto.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 9,
+        "first_year": 1972,
+        "last_year": 2005
       },
       {
         "categories": [
@@ -175,14 +214,20 @@
         "id": 22,
         "name": "Finlandia-palkinto",
         "description": "Finlandia-palkinto on vuonna 1984 perustettu kirjallisuuspalkinto, jonka jakaa vuosittain Suomen Kirjasäätiö tunnustuksena ansiokkaan romaanin kirjoittajalle. Alun perin palkinto myönnettiin mille tahansa kaunokirjalliselle teokselle, mutta vuodesta 1993 sen on voinut saada vain romaani.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 4,
+        "first_year": 1992,
+        "last_year": 2015
       },
       {
         "categories": [],
         "id": 29,
         "name": "Goodreads Choice Awards",
         "description": "Goodreads-sivuston käyttäjät valitsevat vuosittain suosikkinsa eri kategorioissa.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 37,
+        "first_year": 2009,
+        "last_year": 2024
       },
       {
         "categories": [
@@ -210,14 +255,20 @@
         "id": 2,
         "name": "Hugo",
         "description": "Hugo-palkinto on vuosittain jaettava tieteis- ja fantasiakirjallisuuden palkinto. Palkinto on nimetty Hugo Gernsbackin mukaan. Palkinnot jaetaan useissa eri luokissa. Palkinnon voittajat valitaan vuosittain World Science Fiction Convention -tapahtuman yhteydessä. Palkintojenjakoseremonia on WorldConin päätapahtuma ja sen jäsenet valitsevat sekä voittajan että ehdokkaat Hugo-palkinnon saajaksi. Hugo-palkintoja on jaettu vuodesta 1953 lähtien. ",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 62,
+        "first_year": 1953,
+        "last_year": 2022
       },
       {
         "categories": [],
         "id": 31,
         "name": "Imaginaire",
         "description": "Imaginaire myönnetään vuoden parhaille Ranskassa julkaistulle kirjoille ja novelleille.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 11,
+        "first_year": 1998,
+        "last_year": 2022
       },
       {
         "categories": [
@@ -230,14 +281,20 @@
         "id": 18,
         "name": "Kosmoskynä",
         "description": "Suomen Tieteiskirjoittajat ry myöntää Kosmoskynä-palkinnon henkilölle, jonka on katsottu ansiokkaasti edistäneen suomalaista tieteiskirjallisuutta. ",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 13,
+        "first_year": 1985,
+        "last_year": 2018
       },
       {
         "categories": [],
         "id": 32,
         "name": "Kurd Lasswitz Preis",
         "description": "Kurd Lasswitz -palkinto myönnetään parhaille Saksassa myönnetyille kirjoille ja novelleille.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 9,
+        "first_year": 1984,
+        "last_year": 2020
       },
       {
         "categories": [
@@ -250,21 +307,30 @@
         "id": 15,
         "name": "Kuvastaja",
         "description": "Suomen Tolkien-seura Kontu ry jakaa vuosittain Kuvastaja-palkinnon edellisen vuoden parhaalle suomalaiselle fantasiakirjalle. Ensimmäisen kerran se jaettiin vuonna 2001.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 25,
+        "first_year": 2001,
+        "last_year": 2026
       },
       {
         "categories": [],
         "id": 40,
         "name": "Lasten LukuVarkaus -palkinto",
         "description": "<p>Lasten Luku-Varkaus -palkinto on suomalainen lastenkirjallisuuspalkinto, joka jaetaan vuosittain edellisvuoden parhaalle suomalaiselle ja suomenkieliselle alle 12-vuotiaille suunnatulle lastenkirjalle.</p>",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 13,
+        "first_year": 2001,
+        "last_year": 2026
       },
       {
         "categories": [],
         "id": 35,
         "name": "Lasten- ja nuortenkirjallisuuden Finlandia",
         "description": "<p>Lasten- ja nuortenkirjallisuuden Finlandia-palkinto (ennen vuotta 2016 Finlandia Junior -palkinto) on Suomen Kirjasäätiön vuodesta 1997 jakama kirjallisuuspalkinto, joka myönnetään ansiokkaalle suomalaiselle lasten- tai nuortenkirjalle. Palkinnon arvo on 30 000 euroa.</p>",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 8,
+        "first_year": 1997,
+        "last_year": 2024
       },
       {
         "categories": [
@@ -327,7 +393,10 @@
         "id": 4,
         "name": "Locus",
         "description": "Locus-palkinto on Locus-lehden myöntämä palkinto. Palkinnot jaetaan lehden lukijoiden kyselyn perusteella.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 117,
+        "first_year": 1971,
+        "last_year": 2025
       },
       {
         "categories": [
@@ -345,7 +414,10 @@
         "id": 21,
         "name": "Mythopoeic",
         "description": "Mythopoeic Society on jakanut fantasiaan ja myytteihin liittyviä kirjallisuus- ja kirjallisuuden tutkimuksen palkintoja vuodesta 1971 lähtien. Kirjallisuuspalkinto jaetaan erikseen sekä aikuisten fantasialle, että lasten ja nuorten fantasialle.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 24,
+        "first_year": 1971,
+        "last_year": 2021
       },
       {
         "categories": [
@@ -373,7 +445,10 @@
         "id": 3,
         "name": "Nebula",
         "description": "Nebula-palkinto on Science Fiction and Fantasy Writers of American (SFWA) vuosittain jakama palkinto parhaasta Yhdysvalloissa kahden edellisen vuoden aikana julkaistusta tieteis- tai fantasiakirjasta. Palkinto on läpinäkyvä palkki, jossa on kuvattuna kimaltava spiraalitähtisumu eli nebula. Palkintoon ei sisälly rahaa. Nebula-palkintoa pidetään Hugo-palkinnon ohella merkittävimpänä yhdysvaltalaisen tieteiskirjallisuuden palkintona.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 63,
+        "first_year": 1966,
+        "last_year": 2025
       },
       {
         "categories": [
@@ -386,7 +461,10 @@
         "id": 25,
         "name": "Nobelin kirjallisuuspalkinto",
         "description": "Nobelin kirjallisuuspalkinto on yksi viidestä alkuperäisestä Nobel-palkinnosta ja se on maailman arvostetuin kirjallisuuspalkinto. Ruotsin akatemia on myöntänyt sen ansioituneille kirjailijoille vuodesta 1901 alkaen. Alfred Nobelin testamentin mukaan kirjallisuuspalkinnolla tulee palkita teoksia, joissa on \"ihanteellinen tendenssi\".",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 22,
+        "first_year": 1907,
+        "last_year": 2025
       },
       {
         "categories": [
@@ -399,7 +477,10 @@
         "id": 17,
         "name": "Nova-novellikilpailu",
         "description": "Nova on aloitteleville kirjoittajille suunnattu palautteellinen science fiction- ja fantasianovellien kirjoituskilpailu. Kilpailun tarkoituksena on auttaa osallistujia kehittymään kirjoittajina ja nostaa sf/f-kirjoittajakenttään uusia nimiä. Kisa on tarkoitettu kirjoittajille, jotka eivät ole vielä julkaisseet omaa kaunokirjallista teostaan (julkaisut antologiassa tai omakustanteet eivät ole este osallistumiselle).",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 21,
+        "first_year": 2000,
+        "last_year": 2019
       },
       {
         "categories": [
@@ -412,7 +493,10 @@
         "id": 11,
         "name": "Philip K. Dick Award",
         "description": "Philip K. Dick-palkinto myönnetään parhaalle alunperin pehmeäkantisena Yhdysvalloissa ilmestyneelle kirjalle. Palkinnon myöntää Philadelpia Science Fiction Society.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 9,
+        "first_year": 1983,
+        "last_year": 2007
       },
       {
         "categories": [
@@ -425,35 +509,50 @@
         "id": 16,
         "name": "Portin novellikilpailu",
         "description": "Tampereen Science Fiction Seura ry:n jakama palkinto annetaan vuoden parhaalle kotimaiselle tieteis- tai fantasianovellille.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 42,
+        "first_year": 1986,
+        "last_year": 2025
       },
       {
         "categories": [],
         "id": 33,
         "name": "Premio Ignotus",
         "description": "Premio Ignotus myönnetään parhaille edellisenä vuonna Espanjassa julkaistuille teoksille ja novelleille.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 17,
+        "first_year": 1991,
+        "last_year": 2021
       },
       {
         "categories": [],
         "id": 37,
         "name": "Prometheus Award",
         "description": "Libertaristisen science fictionin kirjallisuuspalkinto (Libertarian Futurist Society).",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 5,
+        "first_year": 1987,
+        "last_year": 2012
       },
       {
         "categories": [],
         "id": 30,
         "name": "Retro Hugo",
         "description": "Retro Hugo-palkinto myönnetään retrospektiivisesti parhaalle sf-romaanille sellaisina vuosina, kun Hugoja ei myönnetty.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 12,
+        "first_year": 1996,
+        "last_year": 2019
       },
       {
         "categories": [],
         "id": 36,
         "name": "Shirley Jackson Award",
         "description": "Yhdysvaltalainen kauhun, psykologisen jännityksen ja synkän fantasian kirjallisuuspalkinto.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 2,
+        "first_year": 2011,
+        "last_year": 2018
       },
       {
         "categories": [
@@ -476,7 +575,10 @@
         "id": 7,
         "name": "Sidewise",
         "description": "Sidewise-palkinto vaihtoehtoiselle historialle on 1995 perustettu palkinto tunnustuksena vuoden parhaille vaihtoehtoisen historian teoksille.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 2,
+        "first_year": 2004,
+        "last_year": 2010
       },
       {
         "categories": [
@@ -489,7 +591,10 @@
         "id": 9,
         "name": "Skylark",
         "description": "Edward E. Smith Memorial Award for Imaginative Fiction tai Skylark-palkinto myönnetään elämäntyöstä science fictionin parissa. Palkinnon myöntää NESFA.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 31,
+        "first_year": 1966,
+        "last_year": 2024
       },
       {
         "categories": [
@@ -502,7 +607,10 @@
         "id": 12,
         "name": "Theodore Sturgeon Award",
         "description": "Theodore Sturgeon-palkinto myönnetään vuoden parhaalle novellille. Palkinnon myöntää Kansasin yliopiston Center for the Study of Science Fiction.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 3,
+        "first_year": 1993,
+        "last_year": 2008
       },
       {
         "categories": [
@@ -515,7 +623,10 @@
         "id": 23,
         "name": "Topelius-palkinto",
         "description": "Topelius-palkinto on suomalainen kirjallisuuspalkinto, jonka perusti vuonna 1946 Nuorten Kirja ry (nykyisin Suomen Nuorisokirjailijat ry). Palkinnon tarkoituksena on lisätä lasten- ja nuortenkirjojen arvostusta. Palkinto myönnetään vuosittain korkeatasoisesta nuortenkirjasta.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 16,
+        "first_year": 1976,
+        "last_year": 2023
       },
       {
         "categories": [
@@ -528,7 +639,10 @@
         "id": 14,
         "name": "Tähtifantasia",
         "description": "Helsingin Science Fiction Seura ry:n jakama palkinto annetaan edellisvuoden parhaalle Suomessa ilmestyneelle fantasiakirjalle.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 20,
+        "first_year": 2007,
+        "last_year": 2026
       },
       {
         "categories": [
@@ -541,14 +655,20 @@
         "id": 8,
         "name": "Tähtivaeltaja",
         "description": "Tähtivaeltaja-palkinto on Tähtivaeltaja-lehteä julkaisevan Helsingin Science Fiction Seuran jakama palkinto vuoden parhaasta suomeksi ilmestyneestä tieteiskirjasta.",
-        "domestic": true
+        "domestic": true,
+        "winner_count": 42,
+        "first_year": 1986,
+        "last_year": 2025
       },
       {
         "categories": [],
         "id": 34,
         "name": "WHC Grand Master",
         "description": "World Horror Convention Grand Master on vuodesta 1991 lähtien myönnetty elämäntyöpalkinto.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 22,
+        "first_year": 1991,
+        "last_year": 2013
       },
       {
         "categories": [
@@ -586,7 +706,10 @@
         "id": 19,
         "name": "World Fantasy Award",
         "description": "World Fantasy Award on kirjallisuuspalkinto, joka jaetaan joka vuosi tunnustuksena huomattavasta aikaansaannoksesta fantasiakirjallisuuden alalla.",
-        "domestic": false
+        "domestic": false,
+        "winner_count": 72,
+        "first_year": 1975,
+        "last_year": 2022
       }
     ],
     "error": null

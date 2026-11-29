@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/storynationalitycounts",
@@ -34,18 +34,18 @@
             "Kirjoittaja": 168
           },
           "Filk-laulu": {
-            "Kirjoittaja": 27,
+            "Kirjoittaja": 29,
             "Esiintyy": 3
           },
           "Artikkeli": {
-            "Kirjoittaja": 787,
+            "Kirjoittaja": 788,
             "Kääntäjä": 45,
-            "Esiintyy": 255
+            "Esiintyy": 256
           },
           "Esipuhe": {
-            "Kirjoittaja": 6,
+            "Kirjoittaja": 7,
             "Kääntäjä": 3,
-            "Esiintyy": 1
+            "Esiintyy": 2
           },
           "Jälkisanat": {
             "Kirjoittaja": 3,
@@ -53,7 +53,7 @@
             "Esiintyy": 1
           }
         },
-        "count": 2191
+        "count": 2192
       },
       {
         "nationality_id": 3,
@@ -69,7 +69,7 @@
             "Kirjoittaja": 19
           },
           "Runo": {
-            "Kirjoittaja": 9
+            "Kirjoittaja": 10
           },
           "Artikkeli": {
             "Kirjoittaja": 32,

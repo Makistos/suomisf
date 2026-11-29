@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/works/shorts/1378",
@@ -4091,7 +4091,7 @@
               "description": "<p>JOHANNA SINISALON PALKITTUJA NOVELLEJA YKSISSÄ KANSISSA!</p><p>Tarinat sijoittuvat pääosin meidän aikaamme ja tuttuihin maisemiin, joissa jokin on häiritsevästi ja pelottavasti toisin. Novelleissaan Sinisalo järjestelmällisesti kääntää tutun ja totutun päälaelleen. Se, mitä luulemme omaksemme, on jonkin muun hallussa. Ihmisen ymmärrys maailmasta on jonkin toisen kuin hänen itsensä kirjoittama, myytit ovat totta ja totena pidetty pelkkää myyttiä.</p><p>Sinisalon novellien maisema pitää sisällään salaisuuksia, jollaisia emme voi edes kuvitella olevan, ja samalla hän avaa uusia viiltäviä valaistuskulmia omaan maailmaamme.</p><p>Näiden novellien lukemisen jälkeen ei mitään - ei edes itseä - voi katsoa enää niin kuin ennen, sillä kaikki mihin uskomme saattaakin olla häiritsevästi toisin.</p>",
               "descr_attr": "Takakansi",
               "imported_string": "",
-              "kirjasampo_imported": null
+              "kirjasampo_imported": "2026-11-21T19:14:10.355466+02:00"
             },
             "editors": [],
             "contributions": [],
@@ -4303,7 +4303,7 @@
               "description": "<p>JOHANNA SINISALON PALKITTUJA NOVELLEJA YKSISSÄ KANSISSA!</p><p>Tarinat sijoittuvat pääosin meidän aikaamme ja tuttuihin maisemiin, joissa jokin on häiritsevästi ja pelottavasti toisin. Novelleissaan Sinisalo järjestelmällisesti kääntää tutun ja totutun päälaelleen. Se, mitä luulemme omaksemme, on jonkin muun hallussa. Ihmisen ymmärrys maailmasta on jonkin toisen kuin hänen itsensä kirjoittama, myytit ovat totta ja totena pidetty pelkkää myyttiä.</p><p>Sinisalon novellien maisema pitää sisällään salaisuuksia, jollaisia emme voi edes kuvitella olevan, ja samalla hän avaa uusia viiltäviä valaistuskulmia omaan maailmaamme.</p><p>Näiden novellien lukemisen jälkeen ei mitään - ei edes itseä - voi katsoa enää niin kuin ennen, sillä kaikki mihin uskomme saattaakin olla häiritsevästi toisin.</p>",
               "descr_attr": "Takakansi",
               "imported_string": "",
-              "kirjasampo_imported": null
+              "kirjasampo_imported": "2026-11-21T19:14:10.355466+02:00"
             },
             "editors": [],
             "contributions": [
@@ -13135,7 +13135,16 @@
                 }
               ],
               "bookseries": null,
-              "tags": [],
+              "tags": [
+                {
+                  "id": 971,
+                  "name": "maailmanloppu",
+                  "type": {
+                    "id": 1,
+                    "name": "Aihe"
+                  }
+                }
+              ],
               "language_name": {
                 "id": 7,
                 "name": "suomi"
@@ -13146,8 +13155,8 @@
               "bookseriesnum": "",
               "bookseriesorder": null,
               "misc": "",
-              "description": null,
-              "descr_attr": null,
+              "description": "<p>Uusia sekä klassisia kaiken lopun kuvauksia kotimaisilta kirjailijoilta. Ihminen on aina pelännyt – tai toivonut – maailmanloppua. Vaikuttavia maailmanlopputarinoita on tehty jo 1700-luvulta alkaen. Kuvaukset maailman tuhoutumisesta ovat nykyisenä maailmanlaajuisten epidemioiden aikana tulleet yhä todentuntuisemmiksi.</p><p><em>Kuolon tähti</em> sisältää 18 novellia. Siihen ovat uusia kotimaisia tuhon ja hävityksen tarinoita kirjoittaneet maan johtavat spefikirjailijat, kuten Tiina Raevaara, Anni Kuu Nupponen ja Vesa Sisättö. Höysteenä on myös muutamia vanhoja novelleja, joista Tove Janssonin ”Shoppaamassa” on erityinen löytö.Sitä ei ole ollut saatavilla kolmeenkymmeneen vuoteen.</p><p>Kirjan on toimittanut Juri Nummelin, joka on kirjoittanut kirjaan myös lyhyen maailmanloppukuvitelmien historiaa kartoittavan esipuheen.</p>",
+              "descr_attr": "Goodreads",
               "imported_string": "",
               "kirjasampo_imported": null
             },
@@ -13164,7 +13173,7 @@
                   "id": 4,
                   "name": "Suomi"
                 },
-                "workcount": 38,
+                "workcount": 39,
                 "storycount": 65,
                 "roles": [
                   "Kirjoittaja",

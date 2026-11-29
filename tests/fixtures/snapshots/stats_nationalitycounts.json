@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/nationalitycounts",
@@ -36,7 +36,7 @@
             "Esiintyy": 5
           },
           "VEH": {
-            "Kirjoittaja": 29,
+            "Kirjoittaja": 30,
             "Toimittaja": 3
           },
           "Utopia": {
@@ -78,14 +78,14 @@
             "Esiintyy": 1
           },
           "lF": {
-            "Kirjoittaja": 95
+            "Kirjoittaja": 97
           },
           "R": {
             "Kirjoittaja": 13,
             "Toimittaja": 5
           }
         },
-        "count": 1163
+        "count": 1165
       },
       {
         "nationality_id": 3,
@@ -97,7 +97,7 @@
             "Esiintyy": 3
           },
           "K": {
-            "Kirjoittaja": 88,
+            "Kirjoittaja": 89,
             "Toimittaja": 14
           },
           "Paleof": {
@@ -107,7 +107,7 @@
             "Kirjoittaja": 30
           },
           "SF": {
-            "Kirjoittaja": 244,
+            "Kirjoittaja": 245,
             "Toimittaja": 6,
             "Esiintyy": 17
           },
@@ -119,7 +119,7 @@
             "Kirjoittaja": 3
           },
           "nF": {
-            "Kirjoittaja": 100
+            "Kirjoittaja": 101
           },
           "nSF": {
             "Kirjoittaja": 53,
@@ -153,7 +153,7 @@
             "Kirjoittaja": 1
           }
         },
-        "count": 666
+        "count": 668
       },
       {
         "nationality_id": 1,
@@ -165,7 +165,7 @@
             "Esiintyy": 4
           },
           "K": {
-            "Kirjoittaja": 55,
+            "Kirjoittaja": 56,
             "Toimittaja": 3
           },
           "Paleof": {
@@ -224,7 +224,7 @@
             "Kirjoittaja": 2
           }
         },
-        "count": 433
+        "count": 434
       },
       {
         "nationality_id": 5,
@@ -481,7 +481,7 @@
             "Kirjoittaja": 2
           },
           "nF": {
-            "Kirjoittaja": 7
+            "Kirjoittaja": 6
           },
           "nSF": {
             "Kirjoittaja": 2,
@@ -492,6 +492,9 @@
           },
           "kok": {
             "Kirjoittaja": 2
+          },
+          "lF": {
+            "Kirjoittaja": 1
           }
         },
         "count": 31

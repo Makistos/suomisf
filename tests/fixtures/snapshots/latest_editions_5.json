@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/latest/editions/5",
@@ -12,648 +12,16 @@
     "data": [
       {
         "work": {
-          "id": 7348,
-          "title": "Dyynin jumalkeisari",
-          "orig_title": "God Emperor of Dune",
-          "author_str": "Herbert, Frank",
-          "contributions": [
-            {
-              "person": {
-                "id": 1960,
-                "name": "Herbert, Frank",
-                "alt_name": "Frank Herbert"
-              },
-              "role": {
-                "id": 1,
-                "name": "Kirjoittaja"
-              },
-              "description": "",
-              "real_person": null
-            }
-          ],
-          "editions": [
-            {
-              "editors": [],
-              "translators": [
-                {
-                  "id": 1190,
-                  "name": "Vilokkinen, Natasha",
-                  "alt_name": "Natasha Vilokkinen"
-                }
-              ],
-              "contributions": [
-                {
-                  "person": {
-                    "id": 1190,
-                    "name": "Vilokkinen, Natasha",
-                    "alt_name": "Natasha Vilokkinen"
-                  },
-                  "role": {
-                    "id": 2,
-                    "name": "Kääntäjä"
-                  },
-                  "description": "",
-                  "real_person": null
-                },
-                {
-                  "person": {
-                    "id": 5721,
-                    "name": "O'Connell, Sean Francis",
-                    "alt_name": "Sean Francis O'Connell"
-                  },
-                  "role": {
-                    "id": 4,
-                    "name": "Kansikuva"
-                  },
-                  "description": "Alkuperäispäällys",
-                  "real_person": null
-                }
-              ],
-              "images": [
-                {
-                  "thumb_src": "/static/images/books/Herbert_DyyninJumalkeisari_p1.jpg",
-                  "id": 10399,
-                  "image_src": "/static/images/books/Herbert_DyyninJumalkeisari_p1.jpg",
-                  "image_attr": null
-                }
-              ],
-              "publisher": {
-                "id": 387,
-                "name": "WSOY"
-              },
-              "owners": [
-                {
-                  "id": 2,
-                  "name": "mep"
-                },
-                {
-                  "id": 11,
-                  "name": "Kirjokerttu"
-                }
-              ],
-              "wishlisted": [],
-              "id": 10638,
-              "title": "Dyynin jumalkeisari",
-              "subtitle": "",
-              "pubyear": 2026,
-              "editionnum": 1,
-              "version": 1,
-              "isbn": " \t 978-951-0-51662-1",
-              "printedin": null,
-              "pubseriesnum": null,
-              "coll_info": null,
-              "pages": 569,
-              "size": 23,
-              "dustcover": 3,
-              "coverimage": 1,
-              "misc": null,
-              "imported_string": null,
-              "verified": true
-            }
-          ],
-          "genres": [
-            {
-              "id": 5,
-              "name": "Science Fiction",
-              "abbr": "SF"
-            }
-          ],
-          "bookseries": {
-            "partof": null,
-            "id": 620,
-            "name": "Dyyni",
-            "orig_name": "Dune",
-            "description": null,
-            "important": false,
-            "image_src": null,
-            "image_attr": null
-          },
-          "tags": [
-            {
-              "id": 255,
-              "name": "avaruusooppera",
-              "type": {
-                "id": 2,
-                "name": "Alagenre"
-              }
-            }
-          ],
-          "language_name": {
-            "id": 1,
-            "name": "englanti"
-          },
-          "type": 1,
-          "subtitle": "",
-          "pubyear": 2021,
-          "bookseriesnum": "4",
-          "bookseriesorder": 4,
-          "misc": "",
-          "description": "<p><em>Dyyni</em>-sarjan filosofisin osa vie Atreides-suvun aikakauden päätökseensä.</p><p>Dyynin lasten tapahtumista on kulunut 3 500 vuotta. Tarunhohtoisesta, aavikoiden peittämästä Dyynistä on jäljellä enää vain Leto Atreides II:n rujo hahmo. Leto on tuhansien vuosien muodonmuutoksen jälkeen enimmäkseen hiekkamato - ja Imperiuminsa lähes kuolematon jumalkeisari. Yksin Leto tuntee tulevaisuuden, ja hänen on ohjattava ihmiskunta pois tuhon tieltä pitkin Kultaista polkua.</p><p>Leton hallinnosta on kuitenkin inhimillisyys kaukana. Hirmuhallitsijan valtaa vastustaa kapinallisjoukko, jota johtaa Atreides-sukuun kuuluva Siona. Leton ja Sionan kohtaaminen sysää liikkeelle jumalkeisarin viimeisen, kohtalokkaan suunnitelman.</p>",
-          "descr_attr": "",
-          "imported_string": null,
-          "kirjasampo_imported": null
-        },
-        "editors": [],
-        "contributions": [
-          {
-            "person": {
-              "id": 1190,
-              "name": "Vilokkinen, Natasha",
-              "alt_name": "Natasha Vilokkinen"
-            },
-            "role": {
-              "id": 2,
-              "name": "Kääntäjä"
-            },
-            "description": "",
-            "real_person": null
-          },
-          {
-            "person": {
-              "id": 5721,
-              "name": "O'Connell, Sean Francis",
-              "alt_name": "Sean Francis O'Connell"
-            },
-            "role": {
-              "id": 4,
-              "name": "Kansikuva"
-            },
-            "description": "Alkuperäispäällys",
-            "real_person": null
-          }
-        ],
-        "images": [
-          {
-            "thumb_src": "/static/images/books/Herbert_DyyninJumalkeisari_p1.jpg",
-            "id": 10399,
-            "image_src": "/static/images/books/Herbert_DyyninJumalkeisari_p1.jpg",
-            "image_attr": null
-          }
-        ],
-        "publisher": {
-          "id": 387,
-          "name": "WSOY"
-        },
-        "owners": [
-          {
-            "id": 2,
-            "name": "mep"
-          },
-          {
-            "id": 11,
-            "name": "Kirjokerttu"
-          }
-        ],
-        "wishlisted": [],
-        "binding": {
-          "id": 3,
-          "name": "Sidottu"
-        },
-        "id": 10638,
-        "title": "Dyynin jumalkeisari",
-        "subtitle": "",
-        "pubyear": 2026,
-        "editionnum": 1,
-        "version": 1,
-        "isbn": " \t 978-951-0-51662-1",
-        "printedin": null,
-        "pubseriesnum": null,
-        "coll_info": null,
-        "pages": 569,
-        "size": 23,
-        "dustcover": 3,
-        "coverimage": 1,
-        "misc": null,
-        "imported_string": null,
-        "verified": true
-      },
-      {
-        "work": {
-          "id": 7347,
-          "title": "Lohikäärmeenvartija",
-          "orig_title": "The Dragon Keeper",
-          "author_str": "Hobb, Robin",
-          "contributions": [
-            {
-              "person": {
-                "id": 1999,
-                "name": "Hobb, Robin",
-                "alt_name": "Robin Hobb"
-              },
-              "role": {
-                "id": 1,
-                "name": "Kirjoittaja"
-              },
-              "description": "",
-              "real_person": null
-            }
-          ],
-          "editions": [
-            {
-              "editors": [],
-              "translators": [
-                {
-                  "id": 156,
-                  "name": "Sappinen, Jorma-Veikko",
-                  "alt_name": "Jorma-Veikko Sappinen"
-                }
-              ],
-              "contributions": [
-                {
-                  "person": {
-                    "id": 156,
-                    "name": "Sappinen, Jorma-Veikko",
-                    "alt_name": "Jorma-Veikko Sappinen"
-                  },
-                  "role": {
-                    "id": 2,
-                    "name": "Kääntäjä"
-                  },
-                  "description": "",
-                  "real_person": null
-                },
-                {
-                  "person": {
-                    "id": 5566,
-                    "name": "Morris, Jackie",
-                    "alt_name": "Jackie Morris"
-                  },
-                  "role": {
-                    "id": 4,
-                    "name": "Kansikuva"
-                  },
-                  "description": "Kannen suunnittelu",
-                  "real_person": null
-                }
-              ],
-              "images": [
-                {
-                  "thumb_src": "/static/images/books/Hobb_Robin_Lohikaarmeenvartija_1p.jpg",
-                  "id": 10398,
-                  "image_src": "/static/images/books/Hobb_Robin_Lohikaarmeenvartija_1p.jpg",
-                  "image_attr": null
-                }
-              ],
-              "publisher": {
-                "id": 227,
-                "name": "Otava"
-              },
-              "owners": [],
-              "wishlisted": [],
-              "id": 10637,
-              "title": "Lohikäärmeenvartija",
-              "subtitle": "",
-              "pubyear": 2026,
-              "editionnum": 1,
-              "version": 1,
-              "isbn": "978-951-1-53755-7",
-              "printedin": null,
-              "pubseriesnum": null,
-              "coll_info": null,
-              "pages": 491,
-              "size": 22,
-              "dustcover": 3,
-              "coverimage": 1,
-              "misc": null,
-              "imported_string": null,
-              "verified": false
-            }
-          ],
-          "genres": [
-            {
-              "id": 1,
-              "name": "Fantasia",
-              "abbr": "F"
-            }
-          ],
-          "bookseries": {
-            "partof": null,
-            "id": 908,
-            "name": "Sadekorven kronikat",
-            "orig_name": "Rain Wild Chronicles",
-            "description": null,
-            "important": false,
-            "image_src": null,
-            "image_attr": null
-          },
-          "tags": [
-            {
-              "id": 232,
-              "name": "lohikäärmeet",
-              "type": {
-                "id": 4,
-                "name": "Toimija"
-              }
-            }
-          ],
-          "language_name": {
-            "id": 1,
-            "name": "englanti"
-          },
-          "type": 1,
-          "subtitle": "",
-          "pubyear": 2009,
-          "bookseriesnum": "1",
-          "bookseriesorder": 1,
-          "misc": "",
-          "description": "<p>Upea fantasiasarjan avaus vie Robin Hobbin rakastettuun maailmaan keskelle tenhoavaa taikuutta ja mieltä kutkuttavia ihmeitä.</p><p>Lohikäärmeet ovat palanneet maailmaan. Mutta mikään ei ole kuin ennen. Sadekymin yläjuoksulla kyllä kuoriutuu uusia poikasia, mutta ne ovat lentokyvyttömiä ja vaaraksi kaikille.</p><p>Sadekorpelainen tyttö, Thymara, on syntymästään saakka ollut suomuinen ja ylenkatsottu. Nyt hän ryhtyy yhdeksi saattajista lohikäärmeiden vaarallisella matkalla kohti muinaisen kaupungin turvaa. Kukaan ei tiedä, onko kaupunki yhä olemassa tai onko matkalta paluuta.</p><p>Neliosainen <em>Sadekorven kronikat</em> kuljettaa eteenpäin hurmaantuneesti vastaanotetun <em>Elolaivat</em>-trilogian tarinaa. Viimein suomeksi!</p>",
-          "descr_attr": "Otava",
-          "imported_string": null,
-          "kirjasampo_imported": null
-        },
-        "editors": [],
-        "contributions": [
-          {
-            "person": {
-              "id": 156,
-              "name": "Sappinen, Jorma-Veikko",
-              "alt_name": "Jorma-Veikko Sappinen"
-            },
-            "role": {
-              "id": 2,
-              "name": "Kääntäjä"
-            },
-            "description": "",
-            "real_person": null
-          },
-          {
-            "person": {
-              "id": 5566,
-              "name": "Morris, Jackie",
-              "alt_name": "Jackie Morris"
-            },
-            "role": {
-              "id": 4,
-              "name": "Kansikuva"
-            },
-            "description": "Kannen suunnittelu",
-            "real_person": null
-          }
-        ],
-        "images": [
-          {
-            "thumb_src": "/static/images/books/Hobb_Robin_Lohikaarmeenvartija_1p.jpg",
-            "id": 10398,
-            "image_src": "/static/images/books/Hobb_Robin_Lohikaarmeenvartija_1p.jpg",
-            "image_attr": null
-          }
-        ],
-        "publisher": {
-          "id": 227,
-          "name": "Otava"
-        },
-        "owners": [],
-        "wishlisted": [],
-        "binding": {
-          "id": 3,
-          "name": "Sidottu"
-        },
-        "id": 10637,
-        "title": "Lohikäärmeenvartija",
-        "subtitle": "",
-        "pubyear": 2026,
-        "editionnum": 1,
-        "version": 1,
-        "isbn": "978-951-1-53755-7",
-        "printedin": null,
-        "pubseriesnum": null,
-        "coll_info": null,
-        "pages": 491,
-        "size": 22,
-        "dustcover": 3,
-        "coverimage": 1,
-        "misc": null,
-        "imported_string": null,
-        "verified": false
-      },
-      {
-        "work": {
-          "id": 7346,
-          "title": "Siltavaltakunta",
-          "orig_title": "The Bridge Kingdom",
-          "author_str": "Jensen, Danielle L.",
-          "contributions": [
-            {
-              "person": {
-                "id": 6874,
-                "name": "Jensen, Danielle L.",
-                "alt_name": "Danielle L. Jensen"
-              },
-              "role": {
-                "id": 1,
-                "name": "Kirjoittaja"
-              },
-              "description": "",
-              "real_person": null
-            }
-          ],
-          "editions": [
-            {
-              "editors": [],
-              "translators": [
-                {
-                  "id": 5304,
-                  "name": "Erkko, Ronja",
-                  "alt_name": "Ronja Erkko"
-                }
-              ],
-              "contributions": [
-                {
-                  "person": {
-                    "id": 5304,
-                    "name": "Erkko, Ronja",
-                    "alt_name": "Ronja Erkko"
-                  },
-                  "role": {
-                    "id": 2,
-                    "name": "Kääntäjä"
-                  },
-                  "description": "",
-                  "real_person": null
-                },
-                {
-                  "person": {
-                    "id": 7973,
-                    "name": "Flath, Regina",
-                    "alt_name": "Regina Flath"
-                  },
-                  "role": {
-                    "id": 4,
-                    "name": "Kansikuva"
-                  },
-                  "description": "Kannen suunnittelu",
-                  "real_person": null
-                },
-                {
-                  "person": {
-                    "id": 8151,
-                    "name": "Tan, Eevien",
-                    "alt_name": "Eevien Tan"
-                  },
-                  "role": {
-                    "id": 4,
-                    "name": "Kansikuva"
-                  },
-                  "description": "Kannen suunnittelu",
-                  "real_person": null
-                }
-              ],
-              "images": [
-                {
-                  "thumb_src": "/static/images/books/Jensen_Danielle_L_Siltavaltakunta_1p.jpg",
-                  "id": 10397,
-                  "image_src": "/static/images/books/Jensen_Danielle_L_Siltavaltakunta_1p.jpg",
-                  "image_attr": null
-                }
-              ],
-              "publisher": {
-                "id": 456,
-                "name": "Docendo"
-              },
-              "owners": [],
-              "wishlisted": [],
-              "id": 10636,
-              "title": "Siltavaltakunta",
-              "subtitle": "",
-              "pubyear": 2019,
-              "editionnum": 1,
-              "version": 1,
-              "isbn": "978-952-85-0777-2",
-              "printedin": null,
-              "pubseriesnum": null,
-              "coll_info": null,
-              "pages": 389,
-              "size": 23,
-              "dustcover": 3,
-              "coverimage": 1,
-              "misc": null,
-              "imported_string": null,
-              "verified": false
-            }
-          ],
-          "genres": [
-            {
-              "id": 1,
-              "name": "Fantasia",
-              "abbr": "F"
-            }
-          ],
-          "bookseries": {
-            "partof": null,
-            "id": 907,
-            "name": "Siltavaltakunta",
-            "orig_name": "The Bridge Kingdom",
-            "description": null,
-            "important": false,
-            "image_src": null,
-            "image_attr": null
-          },
-          "tags": [],
-          "language_name": {
-            "id": 1,
-            "name": "englanti"
-          },
-          "type": 1,
-          "subtitle": "",
-          "pubyear": 2018,
-          "bookseriesnum": "1",
-          "bookseriesorder": 1,
-          "misc": "",
-          "description": "<p><strong>Seuratako määrättyä kohtaloa vai antautuako kuumaksi roihahtavalle himolle?</strong></p><p>Soturiprinsessa Lara on saanut koko ikänsä koulutusta yhtä ainoaa tavoitetta varten – hänen on ensin naitava ja sitten tapettava vihollisvalta­kunnan paholaismainen kuningas. Se on ainoa keino pelastaa hänen oma puutteessa ja kärsimyksessä kärvistellyt kansansa. Samalla hänellä itsellään on mahdollisuus vihdoinkin elää vapaana.</p><p>Kun Lara viimein muuttaa Siltavaltakuntana tunnettuun Ithicanaan ja nai kuningas Arenin, hänelle valkenee, ettei kaikki hänelle kerrottu olekaan ollut totta. Kuningas Aren onkin lojaali ja kunnioittava, aivan päinvastoin kuin hän odotti. Kun hän hiljalleen tutustuu uuteen valta­kuntaansa ja kuninkaaseen, alkaa käydä ilmi, että hänen oman kotimaansa pelastaminen ainoastaan aiheuttaisi tuhoa ­muualla. Onko hänen roolinsa olla sankari vai hirviö? ­Uskoako omaa isää vai uutta aviomiestä – jota kohtaan hän tuntee päivä päivältä pakottavampana sykkivää himoa? Laran on lopulta valittava, kuka ansaitsee tuhon ja kuka pelastuksen.</p><p><em>Siltavaltakunta </em>avaa uuden kuusiosaisen romantasia­sarjan, joka tarjoilee kiellettyä vetovoimaa, järjestettyä avioliittoa, kaksi näkökulmaa, juonittelua, maailman­rakennusta ja hitaasti syttyvää romanssia.</p>",
-          "descr_attr": "Docendo",
-          "imported_string": null,
-          "kirjasampo_imported": null
-        },
-        "editors": [],
-        "contributions": [
-          {
-            "person": {
-              "id": 5304,
-              "name": "Erkko, Ronja",
-              "alt_name": "Ronja Erkko"
-            },
-            "role": {
-              "id": 2,
-              "name": "Kääntäjä"
-            },
-            "description": "",
-            "real_person": null
-          },
-          {
-            "person": {
-              "id": 7973,
-              "name": "Flath, Regina",
-              "alt_name": "Regina Flath"
-            },
-            "role": {
-              "id": 4,
-              "name": "Kansikuva"
-            },
-            "description": "Kannen suunnittelu",
-            "real_person": null
-          },
-          {
-            "person": {
-              "id": 8151,
-              "name": "Tan, Eevien",
-              "alt_name": "Eevien Tan"
-            },
-            "role": {
-              "id": 4,
-              "name": "Kansikuva"
-            },
-            "description": "Kannen suunnittelu",
-            "real_person": null
-          }
-        ],
-        "images": [
-          {
-            "thumb_src": "/static/images/books/Jensen_Danielle_L_Siltavaltakunta_1p.jpg",
-            "id": 10397,
-            "image_src": "/static/images/books/Jensen_Danielle_L_Siltavaltakunta_1p.jpg",
-            "image_attr": null
-          }
-        ],
-        "publisher": {
-          "id": 456,
-          "name": "Docendo"
-        },
-        "owners": [],
-        "wishlisted": [],
-        "binding": {
-          "id": 3,
-          "name": "Sidottu"
-        },
-        "id": 10636,
-        "title": "Siltavaltakunta",
-        "subtitle": "",
-        "pubyear": 2019,
-        "editionnum": 1,
-        "version": 1,
-        "isbn": "978-952-85-0777-2",
-        "printedin": null,
-        "pubseriesnum": null,
-        "coll_info": null,
-        "pages": 389,
-        "size": 23,
-        "dustcover": 3,
-        "coverimage": 1,
-        "misc": null,
-        "imported_string": null,
-        "verified": false
-      },
-      {
-        "work": {
-          "id": 7345,
-          "title": "Verenperintö",
+          "id": 7260,
+          "title": "Terapeuttini on ihmissusi",
           "orig_title": "",
-          "author_str": "Rinneoja, Jasu",
+          "author_str": "Karila, Juhani",
           "contributions": [
             {
               "person": {
-                "id": 3771,
-                "name": "Rinneoja, Jasu",
-                "alt_name": "Jasu Rinneoja"
+                "id": 2220,
+                "name": "Karila, Juhani",
+                "alt_name": "Juhani Karila"
               },
               "role": {
                 "id": 1,
@@ -670,188 +38,67 @@
               "contributions": [],
               "images": [
                 {
-                  "thumb_src": "/static/images/books/Rinneoja_Jasu_Verenperinto_1p.jpg",
-                  "id": 10396,
-                  "image_src": "/static/images/books/Rinneoja_Jasu_Verenperinto_1p.jpg",
+                  "thumb_src": "/static/images/books/Karila_Juhani_Terapeuttinionihmissusi_1p.jpg",
+                  "id": 10421,
+                  "image_src": "/static/images/books/Karila_Juhani_Terapeuttinionihmissusi_1p.jpg",
                   "image_attr": null
                 }
               ],
               "publisher": {
-                "id": 217,
-                "name": "Nysalor-kustannus"
+                "id": 287,
+                "name": "Siltala"
               },
               "owners": [],
               "wishlisted": [],
-              "id": 10635,
-              "title": "Verenperintö",
-              "subtitle": "ja muita kummia kertomuksia",
+              "id": 10655,
+              "title": "Terapeuttini on ihmissusi",
+              "subtitle": "",
               "pubyear": 2026,
               "editionnum": 1,
               "version": 1,
-              "isbn": "978-952-7564-76-9",
+              "isbn": "978-952-388-598-1",
               "printedin": null,
               "pubseriesnum": null,
               "coll_info": null,
-              "pages": 87,
-              "size": 21,
-              "dustcover": 1,
+              "pages": 280,
+              "size": null,
+              "dustcover": 3,
               "coverimage": 1,
               "misc": null,
               "imported_string": null,
               "verified": false
-            }
-          ],
-          "genres": [
-            {
-              "id": 2,
-              "name": "Kauhu",
-              "abbr": "K"
-            }
-          ],
-          "bookseries": null,
-          "tags": [
-            {
-              "id": 3064,
-              "name": "selkokieli",
-              "type": {
-                "id": 7,
-                "name": "Lista"
-              }
-            }
-          ],
-          "language_name": {
-            "id": 7,
-            "name": "suomi"
-          },
-          "type": 2,
-          "subtitle": "ja muita kummia kertomuksia",
-          "pubyear": 2026,
-          "bookseriesnum": "",
-          "bookseriesorder": null,
-          "misc": "",
-          "description": "<p>Mitä taitoja teinityttö on oppinut ulkomailla? Mitä piru pelkää ja millainen on pirun kosto? Miten kuollut mies suhtautuu pilailuun?</p><p><em>Verenperintö ja muita kummia kertomuksia</em> on selkokielellä kirjoitettu novellikokoelma. Teos sisältää tarinoita suvun synkistä salaisuuksista, silmänkääntäjistä ja erilaisista ilkikurisista olennoista.</p><p>Raisiolainen Jasu Rinneoja on kirjoittanut yleiskielisiä rikosromaaneja ja selkokielisiä kirjoja.</p><p>Kuvituksessa on hyödynnetty vastuullisesti koulutettuja Ado-be Firefly- ja Photoshop-tekoälytyökaluja.</p>",
-          "descr_attr": "Nysalor-kustannus",
-          "imported_string": null,
-          "kirjasampo_imported": null
-        },
-        "editors": [],
-        "contributions": [],
-        "images": [
-          {
-            "thumb_src": "/static/images/books/Rinneoja_Jasu_Verenperinto_1p.jpg",
-            "id": 10396,
-            "image_src": "/static/images/books/Rinneoja_Jasu_Verenperinto_1p.jpg",
-            "image_attr": null
-          }
-        ],
-        "publisher": {
-          "id": 217,
-          "name": "Nysalor-kustannus"
-        },
-        "owners": [],
-        "wishlisted": [],
-        "binding": {
-          "id": 2,
-          "name": "Nidottu"
-        },
-        "id": 10635,
-        "title": "Verenperintö",
-        "subtitle": "ja muita kummia kertomuksia",
-        "pubyear": 2026,
-        "editionnum": 1,
-        "version": 1,
-        "isbn": "978-952-7564-76-9",
-        "printedin": null,
-        "pubseriesnum": null,
-        "coll_info": null,
-        "pages": 87,
-        "size": 21,
-        "dustcover": 1,
-        "coverimage": 1,
-        "misc": null,
-        "imported_string": null,
-        "verified": false
-      },
-      {
-        "work": {
-          "id": 7344,
-          "title": "Paholaisen soitto",
-          "orig_title": "",
-          "author_str": "Larin-Kyösti",
-          "contributions": [
-            {
-              "person": {
-                "id": 5058,
-                "name": "Larin-Kyösti",
-                "alt_name": "Larin-Kyösti"
-              },
-              "role": {
-                "id": 1,
-                "name": "Kirjoittaja"
-              },
-              "description": "",
-              "real_person": null
             },
-            {
-              "person": {
-                "id": 939,
-                "name": "Nummelin, Juri",
-                "alt_name": "Juri Nummelin"
-              },
-              "role": {
-                "id": 3,
-                "name": "Toimittaja"
-              },
-              "description": "",
-              "real_person": null
-            }
-          ],
-          "editions": [
             {
               "editors": [],
               "translators": [],
-              "contributions": [
-                {
-                  "person": {
-                    "id": 5918,
-                    "name": "Lindroos, J. T.",
-                    "alt_name": "J. T. Lindroos"
-                  },
-                  "role": {
-                    "id": 4,
-                    "name": "Kansikuva"
-                  },
-                  "description": "Kansi",
-                  "real_person": null
-                }
-              ],
+              "contributions": [],
               "images": [
                 {
-                  "thumb_src": "/static/images/books/Larin-Kyosti_Paholaisensoitto_1p.jpg",
-                  "id": 10395,
-                  "image_src": "/static/images/books/Larin-Kyosti_Paholaisensoitto_1p.jpg",
+                  "thumb_src": "/static/images/books/Karila_Juhani_Terapeuttinionihmissusi_1p.jpg",
+                  "id": 10246,
+                  "image_src": "/static/images/books/Karila_Juhani_Terapeuttinionihmissusi_1p.jpg",
                   "image_attr": null
                 }
               ],
               "publisher": {
-                "id": 169,
-                "name": "Helmivyö"
+                "id": 287,
+                "name": "Siltala"
               },
               "owners": [],
               "wishlisted": [],
-              "id": 10634,
-              "title": "Paholaisen soitto",
-              "subtitle": "ja muita fantastisia novelleja",
-              "pubyear": 2023,
-              "editionnum": 1,
+              "id": 10521,
+              "title": "Terapeuttini on ihmissusi",
+              "subtitle": "",
+              "pubyear": 2026,
+              "editionnum": 2,
               "version": 1,
-              "isbn": "978-952-7469-20-0",
+              "isbn": "978-952-388-598-1",
               "printedin": null,
               "pubseriesnum": null,
               "coll_info": null,
-              "pages": 261,
-              "size": 17,
-              "dustcover": 1,
+              "pages": 280,
+              "size": null,
+              "dustcover": 3,
               "coverimage": 1,
               "misc": null,
               "imported_string": null,
@@ -866,68 +113,1390 @@
             }
           ],
           "bookseries": null,
-          "tags": [],
+          "tags": [
+            {
+              "id": 551,
+              "name": "maaginen realismi",
+              "type": {
+                "id": 2,
+                "name": "Alagenre"
+              }
+            },
+            {
+              "id": 233,
+              "name": "ihmissudet",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 1041,
+              "name": "psykologinen",
+              "type": {
+                "id": 3,
+                "name": "Tyyli"
+              }
+            },
+            {
+              "id": 1211,
+              "name": "uuskumma",
+              "type": {
+                "id": 2,
+                "name": "Alagenre"
+              }
+            },
+            {
+              "id": 1390,
+              "name": "hoitomenetelmät",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 683,
+              "name": "kriisit",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1578,
+              "name": "parisuhde",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1394,
+              "name": "traumat",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 3833,
+              "name": "tunne-elämä",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 2374,
+              "name": "vaikeudet",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 599,
+              "name": "naiset",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 3834,
+              "name": "terapeutit",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 1019,
+              "name": "yliluonnolliset olennot",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 108,
+              "name": "helsinki",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            }
+          ],
           "language_name": {
             "id": 7,
             "name": "suomi"
           },
-          "type": 2,
-          "subtitle": "ja muita fantastisia novelleja",
-          "pubyear": 2023,
+          "type": 1,
+          "subtitle": "",
+          "pubyear": 2026,
           "bookseriesnum": "",
           "bookseriesorder": null,
           "misc": "",
-          "description": "<p><em style=\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\">Paholaisen soittoon</em><span style=\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\"> on kerätty Larin-Kyöstin eri novellikokoelmista tarinoita, joissa on fantasiaa, leikittelyä, sadun ja taian tunnelmaa. Osa tarinoista on jopa suoranaista kauhua, vaikka ei koskaan kovin pelottavaa.</span></p><p><span style=\"background-color: rgb(255, 255, 255); color: rgb(0, 0, 0);\">Teoksessa on Juri Nummelinin esipuhe, jossa hän avaa Larin-Kyöstin tuotannon fantastisia vivahteita.</span></p>",
-          "descr_attr": "Books on Demand",
+          "description": "<p>Even parisuhde on kriisissä ja menneisyydessä muhii käsittelemättömiä traumoja. Hän käy puhumassa ongelmistaan Kruununhaassa päivystävälle terapeutille, suurelle ja terävähampaiselle ihmissudelle.</p><p>Helsinki kuhisee outoja olentoja. Niitä saapuu vuorilta, joiden lumiset huiput kohoavat korkeuksiin kaupungin takana. Even suuri intohimo on pöytätennis, jota hän pelaa kavereineen divarissa. Neuroottisen pelin pyörteissä voi hetkeksi saavuttaa rauhan. Mutta jotain kummallista on tekeillä myös pingissarjassa, kun finaali lähestyy ja panokset kovenevat.</p><p>Karilan loistava uutuusromaani on tarina luonnon ja ihmisen väleistä, kierteisistä palloista ja mielenterveydestä. Terapia ihmissuden johdolla on arvaamatonta, mutta joskushan apu saapuu yllättävässä muodossa.</p>",
+          "descr_attr": "Siltala",
           "imported_string": null,
-          "kirjasampo_imported": "2026-11-12T17:05:13.094412+02:00"
+          "kirjasampo_imported": "2026-11-06T20:03:46.913612+02:00"
+        },
+        "editors": [],
+        "contributions": [],
+        "images": [
+          {
+            "thumb_src": "/static/images/books/Karila_Juhani_Terapeuttinionihmissusi_1p.jpg",
+            "id": 10421,
+            "image_src": "/static/images/books/Karila_Juhani_Terapeuttinionihmissusi_1p.jpg",
+            "image_attr": null
+          }
+        ],
+        "publisher": {
+          "id": 287,
+          "name": "Siltala"
+        },
+        "owners": [],
+        "wishlisted": [],
+        "binding": {
+          "id": 3,
+          "name": "Sidottu"
+        },
+        "id": 10655,
+        "title": "Terapeuttini on ihmissusi",
+        "subtitle": "",
+        "pubyear": 2026,
+        "editionnum": 1,
+        "version": 1,
+        "isbn": "978-952-388-598-1",
+        "printedin": null,
+        "pubseriesnum": null,
+        "coll_info": null,
+        "pages": 280,
+        "size": null,
+        "dustcover": 3,
+        "coverimage": 1,
+        "misc": null,
+        "imported_string": null,
+        "verified": false
+      },
+      {
+        "work": {
+          "id": 7358,
+          "title": "Kohtalon välisoitto",
+          "orig_title": "Pied Piper",
+          "author_str": "Viguié, Debbie",
+          "contributions": [
+            {
+              "person": {
+                "id": 8158,
+                "name": "Viguié, Debbie",
+                "alt_name": "Debbie Viguié"
+              },
+              "role": {
+                "id": 1,
+                "name": "Kirjoittaja"
+              },
+              "description": "",
+              "real_person": null
+            }
+          ],
+          "editions": [
+            {
+              "editors": [],
+              "translators": [
+                {
+                  "id": 541,
+                  "name": "Laitila, Anu",
+                  "alt_name": "Anu Laitila"
+                }
+              ],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 541,
+                    "name": "Laitila, Anu",
+                    "alt_name": "Anu Laitila"
+                  },
+                  "role": {
+                    "id": 2,
+                    "name": "Kääntäjä"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/Viquie_Debbie_Kohtalonvalisoitto_1p.jpg",
+                  "id": 10420,
+                  "image_src": "/static/images/books/Viquie_Debbie_Kohtalonvalisoitto_1p.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 271,
+                "name": "Sanoma Magazines Finland"
+              },
+              "owners": [],
+              "wishlisted": [],
+              "id": 10654,
+              "title": "Kohtalon välisoitto",
+              "subtitle": "",
+              "pubyear": 2007,
+              "editionnum": 1,
+              "version": 1,
+              "isbn": "978-951-32-2072-3",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": null,
+              "pages": 168,
+              "size": 21,
+              "dustcover": 1,
+              "coverimage": 3,
+              "misc": null,
+              "imported_string": null,
+              "verified": false
+            }
+          ],
+          "genres": [
+            {
+              "id": 8,
+              "name": "Nuorten fantasia",
+              "abbr": "nF"
+            }
+          ],
+          "bookseries": {
+            "partof": null,
+            "id": 39,
+            "name": "Charmed - Siskoni on noita -sarja",
+            "orig_name": "Charmed",
+            "description": null,
+            "important": false,
+            "image_src": null,
+            "image_attr": null
+          },
+          "tags": [
+            {
+              "id": 4499,
+              "name": "lumotut olennot",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 725,
+              "name": "onnettomuudet",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 661,
+              "name": "paranormaalit ilmiöt",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 957,
+              "name": "yliluonnolliset voimat",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 347,
+              "name": "noidat",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 669,
+              "name": "siskot",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            }
+          ],
+          "language_name": {
+            "id": 1,
+            "name": "englanti"
+          },
+          "type": 1,
+          "subtitle": "",
+          "pubyear": 2004,
+          "bookseriesnum": "7",
+          "bookseriesorder": 7,
+          "misc": "",
+          "description": "<p><em>He etsivät luotas suojelua, uhmaavat kauheaa pahuutta. Pelasta heidän hymynsä, suojele kaikilta vaaroilta.</em></p><p>Ensin Piperista on pelkkää sattumaa, että hän näkee lapsia kaikkialla. Sitten lapsia alkaa ilmestyä kutsumatta Lumottujen kotiin. Piper lähettää heidät matkoihinsa, mutta he palaavat aina takaisin. Meluisina, musikaalisina ja vaativina.</p><p>Kaupungilla alkaa tapahtua merkillisiä onnettomuuksia. Uhrit ovat olleet ehdolla lasten sinfoniaorkesterin kapellimestariksi. Kuinka Paigen uusi ihastus on onnistunut pysyttelemään näin pitkään hengissä? Ja kuinka musisoivat lapset Halliwellien luona liittyvät tapaukseen? Lumotut haistavat palaneen käryä, mutta onnistuvatko he pelastamaan viattomat ajoissa?</p><p><em>San Francisco on lumouksen vallassa...</em></p><p>Kirja perustuu suosittuun tv-sarjaan.</p>",
+          "descr_attr": "Takakansi",
+          "imported_string": null,
+          "kirjasampo_imported": "2026-11-25T00:11:26.677460+02:00"
         },
         "editors": [],
         "contributions": [
           {
             "person": {
-              "id": 5918,
-              "name": "Lindroos, J. T.",
-              "alt_name": "J. T. Lindroos"
+              "id": 541,
+              "name": "Laitila, Anu",
+              "alt_name": "Anu Laitila"
             },
             "role": {
-              "id": 4,
-              "name": "Kansikuva"
+              "id": 2,
+              "name": "Kääntäjä"
             },
-            "description": "Kansi",
+            "description": "",
             "real_person": null
           }
         ],
         "images": [
           {
-            "thumb_src": "/static/images/books/Larin-Kyosti_Paholaisensoitto_1p.jpg",
-            "id": 10395,
-            "image_src": "/static/images/books/Larin-Kyosti_Paholaisensoitto_1p.jpg",
+            "thumb_src": "/static/images/books/Viquie_Debbie_Kohtalonvalisoitto_1p.jpg",
+            "id": 10420,
+            "image_src": "/static/images/books/Viquie_Debbie_Kohtalonvalisoitto_1p.jpg",
             "image_attr": null
           }
         ],
         "publisher": {
-          "id": 169,
-          "name": "Helmivyö"
+          "id": 271,
+          "name": "Sanoma Magazines Finland"
         },
         "owners": [],
         "wishlisted": [],
         "binding": {
-          "id": 2,
-          "name": "Nidottu"
+          "id": 3,
+          "name": "Sidottu"
         },
-        "id": 10634,
-        "title": "Paholaisen soitto",
-        "subtitle": "ja muita fantastisia novelleja",
-        "pubyear": 2023,
+        "id": 10654,
+        "title": "Kohtalon välisoitto",
+        "subtitle": "",
+        "pubyear": 2007,
         "editionnum": 1,
         "version": 1,
-        "isbn": "978-952-7469-20-0",
+        "isbn": "978-951-32-2072-3",
         "printedin": null,
         "pubseriesnum": null,
         "coll_info": null,
-        "pages": 261,
-        "size": 17,
+        "pages": 168,
+        "size": 21,
+        "dustcover": 1,
+        "coverimage": 3,
+        "misc": null,
+        "imported_string": null,
+        "verified": false
+      },
+      {
+        "work": {
+          "id": 6113,
+          "title": "Uenon asema",
+          "orig_title": "JR Ueno-eki kōen-guchi",
+          "author_str": "Yū, Miri",
+          "contributions": [
+            {
+              "person": {
+                "id": 5979,
+                "name": "Yū, Miri",
+                "alt_name": "Miri Yū"
+              },
+              "role": {
+                "id": 1,
+                "name": "Kirjoittaja"
+              },
+              "description": "",
+              "real_person": null
+            }
+          ],
+          "editions": [
+            {
+              "editors": [],
+              "translators": [
+                {
+                  "id": 1302,
+                  "name": "Porrasmaa, Raisa",
+                  "alt_name": "Raisa Porrasmaa"
+                }
+              ],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 1302,
+                    "name": "Porrasmaa, Raisa",
+                    "alt_name": "Raisa Porrasmaa"
+                  },
+                  "role": {
+                    "id": 2,
+                    "name": "Kääntäjä"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 5980,
+                    "name": "Monchecourt, Eva",
+                    "alt_name": "Eva Monchecourt"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/Yu_Miri_Uenonasema_1p.jpg",
+                  "id": 10418,
+                  "image_src": "/static/images/books/Yu_Miri_Uenonasema_1p.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 267,
+                "name": "Sammakko"
+              },
+              "owners": [],
+              "wishlisted": [],
+              "id": 10653,
+              "title": "Uenon asema",
+              "subtitle": "",
+              "pubyear": 2023,
+              "editionnum": 1,
+              "version": 1,
+              "isbn": "978-952-483-436-0",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": null,
+              "pages": 152,
+              "size": 20,
+              "dustcover": 1,
+              "coverimage": 3,
+              "misc": null,
+              "imported_string": null,
+              "verified": false
+            },
+            {
+              "editors": [],
+              "translators": [
+                {
+                  "id": 1302,
+                  "name": "Porrasmaa, Raisa",
+                  "alt_name": "Raisa Porrasmaa"
+                }
+              ],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 1302,
+                    "name": "Porrasmaa, Raisa",
+                    "alt_name": "Raisa Porrasmaa"
+                  },
+                  "role": {
+                    "id": 2,
+                    "name": "Kääntäjä"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 5980,
+                    "name": "Monchecourt, Eva",
+                    "alt_name": "Eva Monchecourt"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/Yu_Miri_Uenonasema_1p.jpg",
+                  "id": 5905,
+                  "image_src": "/static/images/books/Yu_Miri_Uenonasema_1p.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 267,
+                "name": "Sammakko"
+              },
+              "owners": [
+                {
+                  "id": 11,
+                  "name": "Kirjokerttu"
+                }
+              ],
+              "wishlisted": [],
+              "id": 8086,
+              "title": "Uenon asema",
+              "subtitle": "",
+              "pubyear": 2024,
+              "editionnum": 2,
+              "version": 1,
+              "isbn": "978-952-483-436-0",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": null,
+              "pages": 152,
+              "size": 20,
+              "dustcover": 1,
+              "coverimage": 3,
+              "misc": null,
+              "imported_string": null,
+              "verified": false
+            }
+          ],
+          "genres": [
+            {
+              "id": 1,
+              "name": "Fantasia",
+              "abbr": "F"
+            }
+          ],
+          "bookseries": null,
+          "tags": [
+            {
+              "id": 1041,
+              "name": "psykologinen",
+              "type": {
+                "id": 3,
+                "name": "Tyyli"
+              }
+            },
+            {
+              "id": 60,
+              "name": "historia",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1002,
+              "name": "muistot",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1876,
+              "name": "tarkkailu",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1197,
+              "name": "yhteiskuntaolot",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 615,
+              "name": "kodittomat",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 703,
+              "name": "kummitukset",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 3173,
+              "name": "työväenluokka",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 786,
+              "name": "kaupungit",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            },
+            {
+              "id": 4582,
+              "name": "puistot",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            },
+            {
+              "id": 260,
+              "name": "japani",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            },
+            {
+              "id": 654,
+              "name": "tokio",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            }
+          ],
+          "language_name": {
+            "id": 5,
+            "name": "japani"
+          },
+          "type": 1,
+          "subtitle": "",
+          "pubyear": 2014,
+          "bookseriesnum": "",
+          "bookseriesorder": null,
+          "misc": "",
+          "description": "<p><em>Uenon asema</em> -romaanissa Yū Miri kirjoittaa ihmisistä, jotka Tokion kaupunki haluaisi siivota näkyvistä. Japania katsotaan yhteiskunnan laidalle päätyneen, kuolleen ja kummittelemaan jääneen kodittoman silmin. Karujen kohtaloiden kautta tarkastellaan Japanin kehitystä Tokion olympiavuodesta 1964 nykypäivään asti. Runolliseen romaaniin tiivistyy jotakin olennaista japanilaisuudesta ja ehkä myös ihmisyydestä ylipäätään. </p><p><em>Uenon asema</em> voitti USA:ssa National Book Award -palkinnon, ja New York Times nosti sen vuoden 2020 merkittävimpien kirjojen listalleen. Tekijä on saanut myös Japanin arvostetuimman kirjallisuuspalkinnon Akutagawan. Yū Mirin (s. 1968) juuret ovat Koreassa, mutta hän syntyi Japanissa ja pyörittää kirjakauppaa Fukushimassa. </p>",
+          "descr_attr": "Sammakko",
+          "imported_string": null,
+          "kirjasampo_imported": "2026-11-18T22:11:08.998982+02:00"
+        },
+        "editors": [],
+        "contributions": [
+          {
+            "person": {
+              "id": 1302,
+              "name": "Porrasmaa, Raisa",
+              "alt_name": "Raisa Porrasmaa"
+            },
+            "role": {
+              "id": 2,
+              "name": "Kääntäjä"
+            },
+            "description": "",
+            "real_person": null
+          },
+          {
+            "person": {
+              "id": 5980,
+              "name": "Monchecourt, Eva",
+              "alt_name": "Eva Monchecourt"
+            },
+            "role": {
+              "id": 4,
+              "name": "Kansikuva"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "images": [
+          {
+            "thumb_src": "/static/images/books/Yu_Miri_Uenonasema_1p.jpg",
+            "id": 10418,
+            "image_src": "/static/images/books/Yu_Miri_Uenonasema_1p.jpg",
+            "image_attr": null
+          }
+        ],
+        "publisher": {
+          "id": 267,
+          "name": "Sammakko"
+        },
+        "owners": [],
+        "wishlisted": [],
+        "binding": {
+          "id": 3,
+          "name": "Sidottu"
+        },
+        "id": 10653,
+        "title": "Uenon asema",
+        "subtitle": "",
+        "pubyear": 2023,
+        "editionnum": 1,
+        "version": 1,
+        "isbn": "978-952-483-436-0",
+        "printedin": null,
+        "pubseriesnum": null,
+        "coll_info": null,
+        "pages": 152,
+        "size": 20,
+        "dustcover": 1,
+        "coverimage": 3,
+        "misc": null,
+        "imported_string": null,
+        "verified": false
+      },
+      {
+        "work": {
+          "id": 3517,
+          "title": "Pienen hauen pyydystys",
+          "orig_title": "Pienen hauen pyydystys",
+          "author_str": "Karila, Juhani",
+          "contributions": [
+            {
+              "person": {
+                "id": 2220,
+                "name": "Karila, Juhani",
+                "alt_name": "Juhani Karila"
+              },
+              "role": {
+                "id": 1,
+                "name": "Kirjoittaja"
+              },
+              "description": null,
+              "real_person": null
+            }
+          ],
+          "editions": [
+            {
+              "editors": [],
+              "translators": [],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 6819,
+                    "name": "Kanerva, Arla",
+                    "alt_name": "Arla Kanerva"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 8157,
+                    "name": "Huovinen, Safa",
+                    "alt_name": "Safa Huovinen"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "Graafinen suunnittelu",
+                  "real_person": null
+                }
+              ],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydystys_1p.jpg",
+                  "id": 1725,
+                  "image_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydystys_1p.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 287,
+                "name": "Siltala"
+              },
+              "owners": [],
+              "wishlisted": [],
+              "id": 4014,
+              "title": "Pienen hauen pyydystys",
+              "subtitle": "",
+              "pubyear": 2019,
+              "editionnum": 1,
+              "version": 1,
+              "isbn": "978-952-234-530-1",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": "",
+              "pages": 280,
+              "size": 23,
+              "dustcover": 1,
+              "coverimage": 1,
+              "misc": "",
+              "imported_string": "",
+              "verified": false
+            },
+            {
+              "editors": [],
+              "translators": [],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 6819,
+                    "name": "Kanerva, Arla",
+                    "alt_name": "Arla Kanerva"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 8157,
+                    "name": "Huovinen, Safa",
+                    "alt_name": "Safa Huovinen"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "Graafinen suunnittelu",
+                  "real_person": null
+                }
+              ],
+              "images": [],
+              "publisher": {
+                "id": 287,
+                "name": "Siltala"
+              },
+              "owners": [],
+              "wishlisted": [],
+              "id": 6499,
+              "title": "Pienen hauen pyydystys",
+              "subtitle": "",
+              "pubyear": 2021,
+              "editionnum": 10,
+              "version": 1,
+              "isbn": "978-952-388-048-1",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": null,
+              "pages": 280,
+              "size": 22,
+              "dustcover": 1,
+              "coverimage": 1,
+              "misc": "Pehmeäkantinen",
+              "imported_string": "",
+              "verified": false
+            },
+            {
+              "editors": [],
+              "translators": [],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 6819,
+                    "name": "Kanerva, Arla",
+                    "alt_name": "Arla Kanerva"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 8157,
+                    "name": "Huovinen, Safa",
+                    "alt_name": "Safa Huovinen"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "Graafinen suunnittelu",
+                  "real_person": null
+                }
+              ],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydys_14p.jpg",
+                  "id": 4599,
+                  "image_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydys_14p.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 287,
+                "name": "Siltala"
+              },
+              "owners": [],
+              "wishlisted": [],
+              "id": 7623,
+              "title": "Pienen hauen pyydystys",
+              "subtitle": "",
+              "pubyear": 2023,
+              "editionnum": 14,
+              "version": 1,
+              "isbn": "978-952-234-530-1",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": null,
+              "pages": 280,
+              "size": 22,
+              "dustcover": 3,
+              "coverimage": 1,
+              "misc": "",
+              "imported_string": "",
+              "verified": false
+            },
+            {
+              "editors": [],
+              "translators": [],
+              "contributions": [
+                {
+                  "person": {
+                    "id": 8157,
+                    "name": "Huovinen, Safa",
+                    "alt_name": "Safa Huovinen"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "Graafinen suunnittelu",
+                  "real_person": null
+                },
+                {
+                  "person": {
+                    "id": 6819,
+                    "name": "Kanerva, Arla",
+                    "alt_name": "Arla Kanerva"
+                  },
+                  "role": {
+                    "id": 4,
+                    "name": "Kansikuva"
+                  },
+                  "description": "",
+                  "real_person": null
+                }
+              ],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydystys_20p.jpg",
+                  "id": 10417,
+                  "image_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydystys_20p.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 287,
+                "name": "Siltala"
+              },
+              "owners": [
+                {
+                  "id": 2,
+                  "name": "mep"
+                }
+              ],
+              "wishlisted": [],
+              "id": 10652,
+              "title": "Pienen hauen pyydystys",
+              "subtitle": "",
+              "pubyear": 2026,
+              "editionnum": 20,
+              "version": 1,
+              "isbn": "978-952-234-530-1",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": "",
+              "pages": 280,
+              "size": 23,
+              "dustcover": 3,
+              "coverimage": 2,
+              "misc": "",
+              "imported_string": null,
+              "verified": true
+            }
+          ],
+          "genres": [
+            {
+              "id": 1,
+              "name": "Fantasia",
+              "abbr": "F"
+            }
+          ],
+          "bookseries": null,
+          "tags": [
+            {
+              "id": 599,
+              "name": "naiset",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 813,
+              "name": "poliisit",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 836,
+              "name": "murhat",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1011,
+              "name": "kotiseutu",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            },
+            {
+              "id": 1019,
+              "name": "yliluonnolliset olennot",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 1035,
+              "name": "paluu",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1041,
+              "name": "psykologinen",
+              "type": {
+                "id": 3,
+                "name": "Tyyli"
+              }
+            },
+            {
+              "id": 1068,
+              "name": "kohtaaminen",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1082,
+              "name": "motiivit",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1093,
+              "name": "epäily",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 1211,
+              "name": "uuskumma",
+              "type": {
+                "id": 2,
+                "name": "Alagenre"
+              }
+            },
+            {
+              "id": 1805,
+              "name": "entiset kumppanit",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 2442,
+              "name": "pidättäminen",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 2536,
+              "name": "hauki",
+              "type": {
+                "id": 1,
+                "name": "Aihe"
+              }
+            },
+            {
+              "id": 2537,
+              "name": "lappi",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            }
+          ],
+          "language_name": {
+            "id": 7,
+            "name": "suomi"
+          },
+          "type": 1,
+          "subtitle": "",
+          "pubyear": 2019,
+          "bookseriesnum": "",
+          "bookseriesorder": null,
+          "misc": "Kalevi Jäntin palkinto 2019, Jarkko Laine -palkinto 2020, Lappi-kirjallisuuspalkinto 2021. Kuvastaja-palkintoehdokas 2020, Prix Micheline -palkintoehdokas 2021. ",
+          "description": "<p><strong>Tällaista Lappia et ole ennen kokenut</strong></p><p>Elina Ylijaako palaa kotiseudulleen Itä-Lappiin saattamaan loppuun sen, mikä on pantu alulle vuosia sitten. Hän joutuu hyväksymään erakkomaisen äitinsä perinnön ja selvittämään suhdettaan lahjakkaaseen käsitetaiteilijaan. Lopulta hänelle ei jää muuta vaihtoehtoa kuin kohdata niin ensirakkautensa kuin lampea vartioiva hirmuinen näkki.</p><p>Ylikonstaapeli Janatuinen on tullut pidättämään Elina Ylijaakon murhasta epäiltynä. Ennen epäillyn löytymistä hänen täytyy suoriutua onkireissusta peijoonin kanssa ja väkiyöstä – kuolleiden karnevaalista, josta kovaverisinkin noita ymmärtää pysyä erossa.</p><p>Jängillä vaeltaa tieteelle tuntemattomia olioita kuin ammoin käynnistettyjä koneita, joita kukaan ei osaa sammuttaa. Keittiöön murtautuu peikko, joka syö eilen tehdyn nakkikeiton. Vuosisatoja vanha riivaaja löytää uuden kodin kunnanjohtajasta. Ja lammessa keskellä suota asuu hauki, josta riippuu kaikki.</p><p><em>Pienen hauen pyydystys</em> on kielellisesti virtuoosimainen romaani, yhtä aikaa rakkausdraama ja myyttinen fantasia, kansankomedia ja ympäristötuhoa edistävän elämäntapamme säälimätön kritiikki.</p>",
+          "descr_attr": null,
+          "imported_string": "",
+          "kirjasampo_imported": "2026-11-06T16:00:39.024174+02:00"
+        },
+        "editors": [],
+        "contributions": [
+          {
+            "person": {
+              "id": 8157,
+              "name": "Huovinen, Safa",
+              "alt_name": "Safa Huovinen"
+            },
+            "role": {
+              "id": 4,
+              "name": "Kansikuva"
+            },
+            "description": "Graafinen suunnittelu",
+            "real_person": null
+          },
+          {
+            "person": {
+              "id": 6819,
+              "name": "Kanerva, Arla",
+              "alt_name": "Arla Kanerva"
+            },
+            "role": {
+              "id": 4,
+              "name": "Kansikuva"
+            },
+            "description": "",
+            "real_person": null
+          }
+        ],
+        "images": [
+          {
+            "thumb_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydystys_20p.jpg",
+            "id": 10417,
+            "image_src": "/static/images/books/Karila_Juhani_Pienenhauenpyydystys_20p.jpg",
+            "image_attr": null
+          }
+        ],
+        "publisher": {
+          "id": 287,
+          "name": "Siltala"
+        },
+        "owners": [
+          {
+            "id": 2,
+            "name": "mep"
+          }
+        ],
+        "wishlisted": [],
+        "binding": {
+          "id": 3,
+          "name": "Sidottu"
+        },
+        "id": 10652,
+        "title": "Pienen hauen pyydystys",
+        "subtitle": "",
+        "pubyear": 2026,
+        "editionnum": 20,
+        "version": 1,
+        "isbn": "978-952-234-530-1",
+        "printedin": null,
+        "pubseriesnum": null,
+        "coll_info": "",
+        "pages": 280,
+        "size": 23,
+        "dustcover": 3,
+        "coverimage": 2,
+        "misc": "",
+        "imported_string": null,
+        "verified": true
+      },
+      {
+        "work": {
+          "id": 7357,
+          "title": "Enna ja Paulus kummitusriihessä",
+          "orig_title": "",
+          "author_str": "Huotari, Pauli",
+          "contributions": [
+            {
+              "person": {
+                "id": 8156,
+                "name": "Huotari, Pauli",
+                "alt_name": "Pauli Huotari"
+              },
+              "role": {
+                "id": 1,
+                "name": "Kirjoittaja"
+              },
+              "description": "",
+              "real_person": null
+            }
+          ],
+          "editions": [
+            {
+              "editors": [],
+              "translators": [],
+              "contributions": [],
+              "images": [
+                {
+                  "thumb_src": "/static/images/books/huotari_pauli_enna__ja_paulus_kummitusriihessa_1.jpg",
+                  "id": 10416,
+                  "image_src": "/static/images/books/huotari_pauli_enna__ja_paulus_kummitusriihessa_1.jpg",
+                  "image_attr": null
+                }
+              ],
+              "publisher": {
+                "id": 208,
+                "name": "Myllylahti"
+              },
+              "owners": [],
+              "wishlisted": [],
+              "id": 10651,
+              "title": "Enna ja Paulus kummitusriihessä",
+              "subtitle": "",
+              "pubyear": 2007,
+              "editionnum": 1,
+              "version": 1,
+              "isbn": "978-952-202-075-8",
+              "printedin": null,
+              "pubseriesnum": null,
+              "coll_info": null,
+              "pages": 192,
+              "size": null,
+              "dustcover": 1,
+              "coverimage": 1,
+              "misc": null,
+              "imported_string": null,
+              "verified": false
+            }
+          ],
+          "genres": [
+            {
+              "id": 17,
+              "name": "Lasten fantasia",
+              "abbr": "lF"
+            }
+          ],
+          "bookseries": null,
+          "tags": [
+            {
+              "id": 771,
+              "name": "seikkailu",
+              "type": {
+                "id": 3,
+                "name": "Tyyli"
+              }
+            },
+            {
+              "id": 1501,
+              "name": "kesäloma",
+              "type": {
+                "id": 6,
+                "name": "Aika"
+              }
+            },
+            {
+              "id": 703,
+              "name": "kummitukset",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            },
+            {
+              "id": 750,
+              "name": "maaseutu",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            },
+            {
+              "id": 4747,
+              "name": "riihet",
+              "type": {
+                "id": 5,
+                "name": "Paikka"
+              }
+            },
+            {
+              "id": 146,
+              "name": "lapset",
+              "type": {
+                "id": 4,
+                "name": "Toimija"
+              }
+            }
+          ],
+          "language_name": {
+            "id": 7,
+            "name": "suomi"
+          },
+          "type": 1,
+          "subtitle": "",
+          "pubyear": 2007,
+          "bookseriesnum": "",
+          "bookseriesorder": null,
+          "misc": "",
+          "description": "<p>Kesäloma alkaa olla jo lopullaan, kun Enna ja Paulus päättävät käydä ikivanhassa riihessä. Siitä alkaa seikkailu, jollaista kukaan ei ole aikaisemmin kokenut. On kummituksia, kissoja, noitia ja noitakissoja, joilla on kummalliset nimet, Moumou ja Hapatus. Onhan siellä riihessä vielä kaikkitietävä riihi-ukki ja variksenpelätin! Jännitystä lisää myös varishelikopterien ja kuovihornettien kiivas ilmataistelu. Isä ja äiti luulevat Ennan ja Pauluksen kokemuksia mielikuvitusleikiksi. Mutta entäpä jos kaikki onkin totta! Ylen televisiotoimittajana työskennellyt Pauli Huotari on käsikirjoittanut ja ohjannut suuren määrän lasten ja aikuisten elokuvia sekä tv-dokumentteja.</p>",
+          "descr_attr": "Kansalliskirjasto",
+          "imported_string": null,
+          "kirjasampo_imported": "2026-11-17T13:17:14.805540+02:00"
+        },
+        "editors": [],
+        "contributions": [],
+        "images": [
+          {
+            "thumb_src": "/static/images/books/huotari_pauli_enna__ja_paulus_kummitusriihessa_1.jpg",
+            "id": 10416,
+            "image_src": "/static/images/books/huotari_pauli_enna__ja_paulus_kummitusriihessa_1.jpg",
+            "image_attr": null
+          }
+        ],
+        "publisher": {
+          "id": 208,
+          "name": "Myllylahti"
+        },
+        "owners": [],
+        "wishlisted": [],
+        "binding": {
+          "id": 3,
+          "name": "Sidottu"
+        },
+        "id": 10651,
+        "title": "Enna ja Paulus kummitusriihessä",
+        "subtitle": "",
+        "pubyear": 2007,
+        "editionnum": 1,
+        "version": 1,
+        "isbn": "978-952-202-075-8",
+        "printedin": null,
+        "pubseriesnum": null,
+        "coll_info": null,
+        "pages": 192,
+        "size": null,
         "dustcover": 1,
         "coverimage": 1,
         "misc": null,

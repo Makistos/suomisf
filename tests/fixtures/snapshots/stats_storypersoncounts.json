@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/storypersoncounts",
@@ -24,7 +24,7 @@
             "Kirjoittaja": 1
           },
           "Artikkeli": {
-            "Kirjoittaja": 394,
+            "Kirjoittaja": 395,
             "Kääntäjä": 4,
             "Esiintyy": 7
           },
@@ -32,7 +32,7 @@
             "Kirjoittaja": 2
           }
         },
-        "total": 416
+        "total": 417
       },
       {
         "id": 610,
@@ -114,14 +114,14 @@
             "Kirjoittaja": 1
           },
           "Artikkeli": {
-            "Kirjoittaja": 100,
+            "Kirjoittaja": 101,
             "Esiintyy": 11
           },
           "Esipuhe": {
             "Kirjoittaja": 1
           }
         },
-        "total": 181
+        "total": 182
       },
       {
         "id": 2065,
@@ -235,7 +235,7 @@
         "nationality": null,
         "storytypes": {
           "Novelli": {
-            "Kirjoittaja": 8610,
+            "Kirjoittaja": 8617,
             "Kääntäjä": 1260,
             "Toimittaja": 0,
             "Kansikuva": 0,
@@ -262,7 +262,7 @@
             "Päätoimittaja": 0
           },
           "Runo": {
-            "Kirjoittaja": 186,
+            "Kirjoittaja": 187,
             "Kääntäjä": 9,
             "Toimittaja": 0,
             "Kansikuva": 0,
@@ -280,7 +280,7 @@
             "Päätoimittaja": 0
           },
           "Filk-laulu": {
-            "Kirjoittaja": 79,
+            "Kirjoittaja": 81,
             "Kääntäjä": 0,
             "Toimittaja": 0,
             "Kansikuva": 0,
@@ -289,21 +289,21 @@
             "Päätoimittaja": 0
           },
           "Artikkeli": {
-            "Kirjoittaja": 4418,
+            "Kirjoittaja": 4420,
             "Kääntäjä": 61,
             "Toimittaja": 0,
             "Kansikuva": 0,
             "Kuvittaja": 0,
-            "Esiintyy": 1248,
+            "Esiintyy": 1250,
             "Päätoimittaja": 0
           },
           "Esipuhe": {
-            "Kirjoittaja": 7,
+            "Kirjoittaja": 8,
             "Kääntäjä": 1,
             "Toimittaja": 0,
             "Kansikuva": 0,
             "Kuvittaja": 0,
-            "Esiintyy": 1,
+            "Esiintyy": 2,
             "Päätoimittaja": 0
           },
           "Jälkisanat": {
@@ -316,7 +316,7 @@
             "Päätoimittaja": 0
           }
         },
-        "total": 14135
+        "total": 14148
       }
     ],
     "error": null

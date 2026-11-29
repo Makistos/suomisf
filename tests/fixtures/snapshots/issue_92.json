@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/issues/92",
@@ -2421,7 +2421,7 @@
                 "name": "Suomi"
               },
               "workcount": 7,
-              "storycount": 89,
+              "storycount": 90,
               "roles": [
                 "Kirjoittaja",
                 "Kääntäjä",
@@ -4954,7 +4954,9 @@
       "notes": "<p>Taitto: Jussi Vainikainen.</p>",
       "title": "Brave New world of #42",
       "prev": 91,
-      "next": 93
+      "next": 93,
+      "prev_cover_number": "2/2016",
+      "next_cover_number": "1/2018"
     },
     "error": null
   }

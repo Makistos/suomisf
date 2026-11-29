@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/works/1",
@@ -156,7 +156,72 @@
               }
             ],
             "bookseries": null,
-            "tags": [],
+            "tags": [
+              {
+                "id": 851,
+                "name": "1980-luku",
+                "type": {
+                  "id": 6,
+                  "name": "Aika"
+                }
+              },
+              {
+                "id": 1369,
+                "name": "rakkaussuhde",
+                "type": {
+                  "id": 1,
+                  "name": "Aihe"
+                }
+              },
+              {
+                "id": 1930,
+                "name": "erotiikka",
+                "type": {
+                  "id": 1,
+                  "name": "Aihe"
+                }
+              },
+              {
+                "id": 2294,
+                "name": "historiallinen",
+                "type": {
+                  "id": 3,
+                  "name": "Tyyli"
+                }
+              },
+              {
+                "id": 2993,
+                "name": "menneisyyden salaisuudet",
+                "type": {
+                  "id": 1,
+                  "name": "Aihe"
+                }
+              },
+              {
+                "id": 4867,
+                "name": "naisen murha",
+                "type": {
+                  "id": 1,
+                  "name": "Aihe"
+                }
+              },
+              {
+                "id": 4656,
+                "name": "veistokset",
+                "type": {
+                  "id": 1,
+                  "name": "Aihe"
+                }
+              },
+              {
+                "id": 4301,
+                "name": "1400-luku",
+                "type": {
+                  "id": 6,
+                  "name": "Aika"
+                }
+              }
+            ],
             "language_name": {
               "id": 1,
               "name": "englanti"
@@ -170,7 +235,7 @@
             "description": "<p>Simon Raikes, englantilainen kuvapatsaiden entistäjä, saa tehtäväkseen puhdistaa vuosisatojen liasta Venetsian 1400-luvun veistotaiteen mestariluomuksen, kivisen Madonnan patsaan. Raikes uppoutuu työhön, ja sitä mukaa kuin veistos tulee esiin, Raikes kietoutuu sen jumalallisen, eroottisen lumon valtaan. Hänen mieleensä nousee pakottavia kysymyksiä. Kuka oli Kivineitsyen onneton veistäjä? Kuinka väkevästi häneen vaikutti Madonnan malli, ilotyttö Bianca? Mikä yhteys oli Francescalla, kolmesataa vuotta myöhemmin eläneellä venetsialaiskaunottarella, Kivineitsyen historiaan? Raikesin mielessä menneisyys tunkeutuu nykyisyyteen, sulautuu siihen ja valtaa sen kokonaan. Hänen venetsialainen rakastettunsa Chiara saa hänen silmissään uusia, mystisiä piirteitä. Kun Madonnan kasvot vihdoin paljastuvat vuosisatojen patinan alta, niiden hymyssä on jotakin kuvaamattoman tuttua.</p><p><em>Kivineitsyt </em>on huomattavan englantilaisen kirjailijan, Barry Unsworthin, ensimmäinen suomennettu romaani, hänen kansainvälinen läpimurtonsa.</p><p><br></p>",
             "descr_attr": "Takakansi",
             "imported_string": "\n<b>Kivineitsyt</b>. (Stone Virgin, 1985). Suom Aira Buffa. WSOY 1986. [F].",
-            "kirjasampo_imported": null
+            "kirjasampo_imported": "2026-11-18T22:20:35.458909+02:00"
           },
           "binding": {
             "id": 3,
@@ -238,12 +303,1534 @@
         }
       ],
       "bookseries": null,
-      "tags": [],
+      "tags": [
+        {
+          "type": {
+            "id": 6,
+            "name": "Aika"
+          },
+          "works": [
+            {
+              "id": 142
+            },
+            {
+              "id": 541
+            },
+            {
+              "id": 696
+            },
+            {
+              "id": 1074
+            },
+            {
+              "id": 1150
+            },
+            {
+              "id": 1167
+            },
+            {
+              "id": 4620
+            },
+            {
+              "id": 1351
+            },
+            {
+              "id": 1865
+            },
+            {
+              "id": 1866
+            },
+            {
+              "id": 1922
+            },
+            {
+              "id": 2065
+            },
+            {
+              "id": 2955
+            },
+            {
+              "id": 3189
+            },
+            {
+              "id": 3193
+            },
+            {
+              "id": 3348
+            },
+            {
+              "id": 3654
+            },
+            {
+              "id": 3662
+            },
+            {
+              "id": 3691
+            },
+            {
+              "id": 3700
+            },
+            {
+              "id": 3706
+            },
+            {
+              "id": 3779
+            },
+            {
+              "id": 3787
+            },
+            {
+              "id": 3804
+            },
+            {
+              "id": 3833
+            },
+            {
+              "id": 4272
+            },
+            {
+              "id": 4278
+            },
+            {
+              "id": 4354
+            },
+            {
+              "id": 4526
+            },
+            {
+              "id": 4544
+            },
+            {
+              "id": 4666
+            },
+            {
+              "id": 4941
+            },
+            {
+              "id": 2463
+            },
+            {
+              "id": 4980
+            },
+            {
+              "id": 5005
+            },
+            {
+              "id": 5006
+            },
+            {
+              "id": 5087
+            },
+            {
+              "id": 5124
+            },
+            {
+              "id": 5226
+            },
+            {
+              "id": 5450
+            },
+            {
+              "id": 6107
+            },
+            {
+              "id": 2526
+            },
+            {
+              "id": 2525
+            },
+            {
+              "id": 6653
+            },
+            {
+              "id": 5042
+            },
+            {
+              "id": 4271
+            },
+            {
+              "id": 1232
+            },
+            {
+              "id": 3797
+            },
+            {
+              "id": 1352
+            },
+            {
+              "id": 4807
+            },
+            {
+              "id": 4576
+            },
+            {
+              "id": 4975
+            },
+            {
+              "id": 5326
+            },
+            {
+              "id": 1347
+            },
+            {
+              "id": 4073
+            },
+            {
+              "id": 2098
+            },
+            {
+              "id": 2387
+            },
+            {
+              "id": 5039
+            },
+            {
+              "id": 314
+            },
+            {
+              "id": 2497
+            },
+            {
+              "id": 5082
+            },
+            {
+              "id": 5118
+            },
+            {
+              "id": 4568
+            },
+            {
+              "id": 4637
+            },
+            {
+              "id": 477
+            },
+            {
+              "id": 5503
+            },
+            {
+              "id": 4983
+            },
+            {
+              "id": 2
+            },
+            {
+              "id": 2050
+            },
+            {
+              "id": 2062
+            },
+            {
+              "id": 5325
+            },
+            {
+              "id": 4456
+            },
+            {
+              "id": 4460
+            },
+            {
+              "id": 3763
+            },
+            {
+              "id": 1
+            },
+            {
+              "id": 5122
+            },
+            {
+              "id": 3294
+            },
+            {
+              "id": 3526
+            },
+            {
+              "id": 5034
+            },
+            {
+              "id": 1770
+            },
+            {
+              "id": 982
+            },
+            {
+              "id": 3298
+            },
+            {
+              "id": 7126
+            },
+            {
+              "id": 3811
+            },
+            {
+              "id": 3297
+            },
+            {
+              "id": 5037
+            },
+            {
+              "id": 3788
+            },
+            {
+              "id": 1406
+            },
+            {
+              "id": 2466
+            },
+            {
+              "id": 5036
+            },
+            {
+              "id": 4986
+            },
+            {
+              "id": 2548
+            },
+            {
+              "id": 1805
+            },
+            {
+              "id": 1255
+            },
+            {
+              "id": 3370
+            },
+            {
+              "id": 2664
+            },
+            {
+              "id": 1946
+            },
+            {
+              "id": 5117
+            },
+            {
+              "id": 4455
+            },
+            {
+              "id": 1716
+            },
+            {
+              "id": 4459
+            },
+            {
+              "id": 3802
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 851,
+          "name": "1980-luku",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 1,
+            "name": "Aihe"
+          },
+          "works": [
+            {
+              "id": 1125
+            },
+            {
+              "id": 2800
+            },
+            {
+              "id": 2801
+            },
+            {
+              "id": 2803
+            },
+            {
+              "id": 2808
+            },
+            {
+              "id": 3436
+            },
+            {
+              "id": 3645
+            },
+            {
+              "id": 5131
+            },
+            {
+              "id": 5455
+            },
+            {
+              "id": 5933
+            },
+            {
+              "id": 6609
+            },
+            {
+              "id": 3224
+            },
+            {
+              "id": 630
+            },
+            {
+              "id": 2511
+            },
+            {
+              "id": 4861
+            },
+            {
+              "id": 5945
+            },
+            {
+              "id": 6372
+            },
+            {
+              "id": 4280
+            },
+            {
+              "id": 5571
+            },
+            {
+              "id": 5570
+            },
+            {
+              "id": 4202
+            },
+            {
+              "id": 24
+            },
+            {
+              "id": 4338
+            },
+            {
+              "id": 1265
+            },
+            {
+              "id": 1266
+            },
+            {
+              "id": 1264
+            },
+            {
+              "id": 2025
+            },
+            {
+              "id": 6986
+            },
+            {
+              "id": 1
+            },
+            {
+              "id": 5611
+            },
+            {
+              "id": 5516
+            },
+            {
+              "id": 7126
+            },
+            {
+              "id": 210
+            },
+            {
+              "id": 216
+            },
+            {
+              "id": 218
+            },
+            {
+              "id": 225
+            },
+            {
+              "id": 228
+            },
+            {
+              "id": 221
+            },
+            {
+              "id": 212
+            },
+            {
+              "id": 1103
+            },
+            {
+              "id": 2023
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 1369,
+          "name": "rakkaussuhde",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 1,
+            "name": "Aihe"
+          },
+          "works": [
+            {
+              "id": 395
+            },
+            {
+              "id": 578
+            },
+            {
+              "id": 579
+            },
+            {
+              "id": 770
+            },
+            {
+              "id": 1458
+            },
+            {
+              "id": 2724
+            },
+            {
+              "id": 4398
+            },
+            {
+              "id": 4535
+            },
+            {
+              "id": 5006
+            },
+            {
+              "id": 5131
+            },
+            {
+              "id": 5148
+            },
+            {
+              "id": 5178
+            },
+            {
+              "id": 5782
+            },
+            {
+              "id": 2027
+            },
+            {
+              "id": 3531
+            },
+            {
+              "id": 2009
+            },
+            {
+              "id": 4463
+            },
+            {
+              "id": 2025
+            },
+            {
+              "id": 6718
+            },
+            {
+              "id": 712
+            },
+            {
+              "id": 1
+            },
+            {
+              "id": 4870
+            },
+            {
+              "id": 230
+            },
+            {
+              "id": 3370
+            }
+          ],
+          "articles": [],
+          "stories": [
+            {
+              "id": 12330
+            },
+            {
+              "id": 13807
+            },
+            {
+              "id": 13808
+            },
+            {
+              "id": 10660
+            },
+            {
+              "id": 14339
+            }
+          ],
+          "id": 1930,
+          "name": "erotiikka",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 3,
+            "name": "Tyyli"
+          },
+          "works": [
+            {
+              "id": 350
+            },
+            {
+              "id": 448
+            },
+            {
+              "id": 608
+            },
+            {
+              "id": 609
+            },
+            {
+              "id": 613
+            },
+            {
+              "id": 623
+            },
+            {
+              "id": 1384
+            },
+            {
+              "id": 1414
+            },
+            {
+              "id": 516
+            },
+            {
+              "id": 3971
+            },
+            {
+              "id": 3979
+            },
+            {
+              "id": 5946
+            },
+            {
+              "id": 6178
+            },
+            {
+              "id": 6329
+            },
+            {
+              "id": 6384
+            },
+            {
+              "id": 6500
+            },
+            {
+              "id": 6501
+            },
+            {
+              "id": 4571
+            },
+            {
+              "id": 4850
+            },
+            {
+              "id": 987
+            },
+            {
+              "id": 1788
+            },
+            {
+              "id": 6421
+            },
+            {
+              "id": 908
+            },
+            {
+              "id": 907
+            },
+            {
+              "id": 906
+            },
+            {
+              "id": 905
+            },
+            {
+              "id": 904
+            },
+            {
+              "id": 903
+            },
+            {
+              "id": 902
+            },
+            {
+              "id": 901
+            },
+            {
+              "id": 900
+            },
+            {
+              "id": 909
+            },
+            {
+              "id": 3197
+            },
+            {
+              "id": 6688
+            },
+            {
+              "id": 942
+            },
+            {
+              "id": 2559
+            },
+            {
+              "id": 2565
+            },
+            {
+              "id": 2538
+            },
+            {
+              "id": 2727
+            },
+            {
+              "id": 5522
+            },
+            {
+              "id": 3904
+            },
+            {
+              "id": 7111
+            },
+            {
+              "id": 4328
+            },
+            {
+              "id": 971
+            },
+            {
+              "id": 5969
+            },
+            {
+              "id": 953
+            },
+            {
+              "id": 1776
+            },
+            {
+              "id": 5750
+            },
+            {
+              "id": 7
+            },
+            {
+              "id": 7110
+            },
+            {
+              "id": 6475
+            },
+            {
+              "id": 2371
+            },
+            {
+              "id": 5093
+            },
+            {
+              "id": 2692
+            },
+            {
+              "id": 6784
+            },
+            {
+              "id": 6388
+            },
+            {
+              "id": 2972
+            },
+            {
+              "id": 3234
+            },
+            {
+              "id": 980
+            },
+            {
+              "id": 349
+            },
+            {
+              "id": 207
+            },
+            {
+              "id": 3954
+            },
+            {
+              "id": 5092
+            },
+            {
+              "id": 750
+            },
+            {
+              "id": 5412
+            },
+            {
+              "id": 4679
+            },
+            {
+              "id": 1777
+            },
+            {
+              "id": 488
+            },
+            {
+              "id": 4598
+            },
+            {
+              "id": 6199
+            },
+            {
+              "id": 6048
+            },
+            {
+              "id": 1775
+            },
+            {
+              "id": 4271
+            },
+            {
+              "id": 6024
+            },
+            {
+              "id": 233
+            },
+            {
+              "id": 6774
+            },
+            {
+              "id": 2386
+            },
+            {
+              "id": 1994
+            },
+            {
+              "id": 1943
+            },
+            {
+              "id": 976
+            },
+            {
+              "id": 4
+            },
+            {
+              "id": 3233
+            },
+            {
+              "id": 3232
+            },
+            {
+              "id": 2835
+            },
+            {
+              "id": 4869
+            },
+            {
+              "id": 975
+            },
+            {
+              "id": 3
+            },
+            {
+              "id": 6
+            },
+            {
+              "id": 2152
+            },
+            {
+              "id": 5433
+            },
+            {
+              "id": 5
+            },
+            {
+              "id": 2387
+            },
+            {
+              "id": 2147
+            },
+            {
+              "id": 1625
+            },
+            {
+              "id": 2884
+            },
+            {
+              "id": 7037
+            },
+            {
+              "id": 4820
+            },
+            {
+              "id": 6084
+            },
+            {
+              "id": 2971
+            },
+            {
+              "id": 1144
+            },
+            {
+              "id": 235
+            },
+            {
+              "id": 234
+            },
+            {
+              "id": 5571
+            },
+            {
+              "id": 5570
+            },
+            {
+              "id": 1583
+            },
+            {
+              "id": 5238
+            },
+            {
+              "id": 2179
+            },
+            {
+              "id": 3721
+            },
+            {
+              "id": 3720
+            },
+            {
+              "id": 2660
+            },
+            {
+              "id": 2691
+            },
+            {
+              "id": 2694
+            },
+            {
+              "id": 1099
+            },
+            {
+              "id": 4327
+            },
+            {
+              "id": 624
+            },
+            {
+              "id": 610
+            },
+            {
+              "id": 5615
+            },
+            {
+              "id": 625
+            },
+            {
+              "id": 621
+            },
+            {
+              "id": 617
+            },
+            {
+              "id": 24
+            },
+            {
+              "id": 4464
+            },
+            {
+              "id": 5767
+            },
+            {
+              "id": 205
+            },
+            {
+              "id": 1944
+            },
+            {
+              "id": 3273
+            },
+            {
+              "id": 1832
+            },
+            {
+              "id": 3255
+            },
+            {
+              "id": 2233
+            },
+            {
+              "id": 2234
+            },
+            {
+              "id": 2850
+            },
+            {
+              "id": 1850
+            },
+            {
+              "id": 6552
+            },
+            {
+              "id": 5397
+            },
+            {
+              "id": 3499
+            },
+            {
+              "id": 3498
+            },
+            {
+              "id": 3497
+            },
+            {
+              "id": 2871
+            },
+            {
+              "id": 3881
+            },
+            {
+              "id": 2564
+            },
+            {
+              "id": 2560
+            },
+            {
+              "id": 2562
+            },
+            {
+              "id": 2561
+            },
+            {
+              "id": 2558
+            },
+            {
+              "id": 2563
+            },
+            {
+              "id": 5980
+            },
+            {
+              "id": 910
+            },
+            {
+              "id": 911
+            },
+            {
+              "id": 912
+            },
+            {
+              "id": 913
+            },
+            {
+              "id": 914
+            },
+            {
+              "id": 915
+            },
+            {
+              "id": 916
+            },
+            {
+              "id": 917
+            },
+            {
+              "id": 918
+            },
+            {
+              "id": 919
+            },
+            {
+              "id": 920
+            },
+            {
+              "id": 921
+            },
+            {
+              "id": 922
+            },
+            {
+              "id": 923
+            },
+            {
+              "id": 924
+            },
+            {
+              "id": 3524
+            },
+            {
+              "id": 7164
+            },
+            {
+              "id": 3022
+            },
+            {
+              "id": 3024
+            },
+            {
+              "id": 3019
+            },
+            {
+              "id": 4399
+            },
+            {
+              "id": 1573
+            },
+            {
+              "id": 929
+            },
+            {
+              "id": 2146
+            },
+            {
+              "id": 2148
+            },
+            {
+              "id": 2145
+            },
+            {
+              "id": 5422
+            },
+            {
+              "id": 1528
+            },
+            {
+              "id": 2534
+            },
+            {
+              "id": 935
+            },
+            {
+              "id": 1618
+            },
+            {
+              "id": 939
+            },
+            {
+              "id": 2849
+            },
+            {
+              "id": 2851
+            },
+            {
+              "id": 2852
+            },
+            {
+              "id": 5669
+            },
+            {
+              "id": 2995
+            },
+            {
+              "id": 6982
+            },
+            {
+              "id": 3953
+            },
+            {
+              "id": 2657
+            },
+            {
+              "id": 1624
+            },
+            {
+              "id": 6138
+            },
+            {
+              "id": 6852
+            },
+            {
+              "id": 6718
+            },
+            {
+              "id": 5844
+            },
+            {
+              "id": 398
+            },
+            {
+              "id": 615
+            },
+            {
+              "id": 606
+            },
+            {
+              "id": 605
+            },
+            {
+              "id": 607
+            },
+            {
+              "id": 616
+            },
+            {
+              "id": 3880
+            },
+            {
+              "id": 2885
+            },
+            {
+              "id": 2886
+            },
+            {
+              "id": 6750
+            },
+            {
+              "id": 178
+            },
+            {
+              "id": 6664
+            },
+            {
+              "id": 6934
+            },
+            {
+              "id": 7254
+            },
+            {
+              "id": 1
+            },
+            {
+              "id": 1875
+            },
+            {
+              "id": 1849
+            },
+            {
+              "id": 4678
+            },
+            {
+              "id": 3952
+            },
+            {
+              "id": 1459
+            },
+            {
+              "id": 4402
+            },
+            {
+              "id": 5899
+            },
+            {
+              "id": 5244
+            },
+            {
+              "id": 5245
+            },
+            {
+              "id": 4909
+            },
+            {
+              "id": 1437
+            },
+            {
+              "id": 5942
+            },
+            {
+              "id": 399
+            },
+            {
+              "id": 2774
+            },
+            {
+              "id": 892
+            },
+            {
+              "id": 3282
+            },
+            {
+              "id": 938
+            },
+            {
+              "id": 940
+            },
+            {
+              "id": 941
+            },
+            {
+              "id": 943
+            },
+            {
+              "id": 5208
+            },
+            {
+              "id": 5209
+            },
+            {
+              "id": 5425
+            },
+            {
+              "id": 2854
+            },
+            {
+              "id": 1582
+            },
+            {
+              "id": 3286
+            },
+            {
+              "id": 6651
+            },
+            {
+              "id": 1251
+            },
+            {
+              "id": 1402
+            },
+            {
+              "id": 3757
+            },
+            {
+              "id": 2237
+            },
+            {
+              "id": 6940
+            },
+            {
+              "id": 2151
+            },
+            {
+              "id": 925
+            },
+            {
+              "id": 926
+            },
+            {
+              "id": 927
+            },
+            {
+              "id": 928
+            },
+            {
+              "id": 930
+            },
+            {
+              "id": 7259
+            },
+            {
+              "id": 3346
+            },
+            {
+              "id": 7189
+            },
+            {
+              "id": 496
+            },
+            {
+              "id": 1807
+            },
+            {
+              "id": 1808
+            },
+            {
+              "id": 6936
+            },
+            {
+              "id": 2150
+            },
+            {
+              "id": 2149
+            },
+            {
+              "id": 2153
+            },
+            {
+              "id": 937
+            },
+            {
+              "id": 2379
+            },
+            {
+              "id": 5311
+            },
+            {
+              "id": 5313
+            },
+            {
+              "id": 2468
+            },
+            {
+              "id": 2328
+            },
+            {
+              "id": 2659
+            },
+            {
+              "id": 6600
+            },
+            {
+              "id": 5723
+            },
+            {
+              "id": 5666
+            },
+            {
+              "id": 763
+            },
+            {
+              "id": 956
+            },
+            {
+              "id": 957
+            },
+            {
+              "id": 958
+            },
+            {
+              "id": 959
+            },
+            {
+              "id": 961
+            },
+            {
+              "id": 6976
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 2294,
+          "name": "historiallinen",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 1,
+            "name": "Aihe"
+          },
+          "works": [
+            {
+              "id": 632
+            },
+            {
+              "id": 4545
+            },
+            {
+              "id": 828
+            },
+            {
+              "id": 3699
+            },
+            {
+              "id": 3304
+            },
+            {
+              "id": 445
+            },
+            {
+              "id": 661
+            },
+            {
+              "id": 2488
+            },
+            {
+              "id": 1347
+            },
+            {
+              "id": 2869
+            },
+            {
+              "id": 4632
+            },
+            {
+              "id": 3815
+            },
+            {
+              "id": 2509
+            },
+            {
+              "id": 1944
+            },
+            {
+              "id": 1884
+            },
+            {
+              "id": 7051
+            },
+            {
+              "id": 1
+            },
+            {
+              "id": 3568
+            },
+            {
+              "id": 4625
+            },
+            {
+              "id": 211
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 2993,
+          "name": "menneisyyden salaisuudet",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 1,
+            "name": "Aihe"
+          },
+          "works": [
+            {
+              "id": 1
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 4867,
+          "name": "naisen murha",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 1,
+            "name": "Aihe"
+          },
+          "works": [
+            {
+              "id": 6452
+            },
+            {
+              "id": 1
+            },
+            {
+              "id": 5533
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 4656,
+          "name": "veistokset",
+          "description": null
+        },
+        {
+          "type": {
+            "id": 6,
+            "name": "Aika"
+          },
+          "works": [
+            {
+              "id": 3498
+            },
+            {
+              "id": 3497
+            },
+            {
+              "id": 1
+            }
+          ],
+          "articles": [],
+          "stories": [],
+          "id": 4301,
+          "name": "1400-luku",
+          "description": null
+        }
+      ],
       "language_name": {
         "id": 1,
         "name": "englanti"
       },
-      "links": [],
+      "links": [
+        {
+          "id": 12732,
+          "link": "https://www.kirjasampo.fi/fi/kulsa/kauno%253Aateos_8520",
+          "description": "Kirjasampo"
+        }
+      ],
       "stories": [],
       "awards": [],
       "contributions": [
@@ -268,6 +1855,7 @@
       },
       "part_of": [],
       "consists_of": [],
+      "cover_image_id": null,
       "id": 1,
       "title": "Kivineitsyt",
       "subtitle": "",
@@ -279,7 +1867,7 @@
       "description": "<p>Simon Raikes, englantilainen kuvapatsaiden entistäjä, saa tehtäväkseen puhdistaa vuosisatojen liasta Venetsian 1400-luvun veistotaiteen mestariluomuksen, kivisen Madonnan patsaan. Raikes uppoutuu työhön, ja sitä mukaa kuin veistos tulee esiin, Raikes kietoutuu sen jumalallisen, eroottisen lumon valtaan. Hänen mieleensä nousee pakottavia kysymyksiä. Kuka oli Kivineitsyen onneton veistäjä? Kuinka väkevästi häneen vaikutti Madonnan malli, ilotyttö Bianca? Mikä yhteys oli Francescalla, kolmesataa vuotta myöhemmin eläneellä venetsialaiskaunottarella, Kivineitsyen historiaan? Raikesin mielessä menneisyys tunkeutuu nykyisyyteen, sulautuu siihen ja valtaa sen kokonaan. Hänen venetsialainen rakastettunsa Chiara saa hänen silmissään uusia, mystisiä piirteitä. Kun Madonnan kasvot vihdoin paljastuvat vuosisatojen patinan alta, niiden hymyssä on jotakin kuvaamattoman tuttua.</p><p><em>Kivineitsyt </em>on huomattavan englantilaisen kirjailijan, Barry Unsworthin, ensimmäinen suomennettu romaani, hänen kansainvälinen läpimurtonsa.</p><p><br></p>",
       "descr_attr": "Takakansi",
       "imported_string": "\n<b>Kivineitsyt</b>. (Stone Virgin, 1985). Suom Aira Buffa. WSOY 1986. [F].",
-      "kirjasampo_imported": null,
+      "kirjasampo_imported": "2026-11-18T22:20:35.458909+02:00",
       "author_str": "Unsworth, Barry"
     },
     "error": null

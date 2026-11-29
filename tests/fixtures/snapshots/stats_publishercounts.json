@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/stats/publishercounts",
@@ -15,14 +15,14 @@
         "name": "WSOY",
         "fullname": "Werner Söderström Oy",
         "genres": {
-          "F": 546,
+          "F": 548,
           "K": 94,
           "Paleof": 41,
           "PF": 46,
-          "SF": 427,
+          "SF": 428,
           "VEH": 17,
           "Utopia": 5,
-          "nF": 461,
+          "nF": 460,
           "nSF": 190,
           "nK": 66,
           "lSF": 12,
@@ -31,10 +31,10 @@
           "rajatap": 54,
           "lasten kuvakirja": 42,
           "kok": 125,
-          "lF": 418,
+          "lF": 419,
           "R": 8
         },
-        "total": 2260
+        "total": 2263
       },
       {
         "id": 318,
@@ -47,14 +47,14 @@
           "PF": 14,
           "SF": 246,
           "VEH": 10,
-          "nF": 325,
+          "nF": 324,
           "nSF": 62,
           "nK": 15,
           "lSF": 17,
           "eiSF": 35,
           "rajatap": 21,
           "kok": 61,
-          "lF": 70
+          "lF": 71
         },
         "total": 1148
       },
@@ -64,7 +64,7 @@
         "fullname": "Otava",
         "genres": {
           "F": 338,
-          "K": 47,
+          "K": 48,
           "Paleof": 3,
           "PF": 42,
           "SF": 192,
@@ -80,15 +80,15 @@
           "lF": 91,
           "R": 1
         },
-        "total": 1066
+        "total": 1067
       },
       {
         "id": 133,
         "name": "Karisto",
         "fullname": "Karisto Oy",
         "genres": {
-          "F": 365,
-          "K": 19,
+          "F": 366,
+          "K": 20,
           "Paleof": 2,
           "PF": 4,
           "SF": 119,
@@ -102,7 +102,7 @@
           "kok": 24,
           "lF": 32
         },
-        "total": 695
+        "total": 697
       },
       {
         "id": 76,
@@ -142,6 +142,23 @@
         "total": 359
       },
       {
+        "id": 39,
+        "name": "Books on Demand",
+        "fullname": "Books on Demand",
+        "genres": {
+          "F": 124,
+          "K": 24,
+          "SF": 92,
+          "VEH": 1,
+          "nF": 50,
+          "nSF": 3,
+          "lSF": 2,
+          "kok": 9,
+          "lF": 3
+        },
+        "total": 296
+      },
+      {
         "id": 177,
         "name": "LIKE",
         "fullname": "Like Kustannus Oy",
@@ -156,23 +173,6 @@
           "eiSF": 1,
           "rajatap": 1,
           "kok": 8
-        },
-        "total": 295
-      },
-      {
-        "id": 39,
-        "name": "Books on Demand",
-        "fullname": "Books on Demand",
-        "genres": {
-          "F": 123,
-          "K": 24,
-          "SF": 92,
-          "VEH": 1,
-          "nF": 50,
-          "nSF": 3,
-          "lSF": 2,
-          "kok": 9,
-          "lF": 3
         },
         "total": 295
       },
@@ -216,14 +216,14 @@
         "name": "Muut",
         "fullname": null,
         "genres": {
-          "F": 1180,
+          "F": 1183,
           "K": 511,
           "Paleof": 28,
           "PF": 41,
           "SF": 1077,
-          "VEH": 48,
+          "VEH": 49,
           "Utopia": 22,
-          "nF": 378,
+          "nF": 380,
           "nSF": 92,
           "nK": 88,
           "lSF": 10,
@@ -231,11 +231,11 @@
           "rajatap": 58,
           "lasten kuvakirja": 9,
           "kok": 473,
-          "lF": 184,
+          "lF": 188,
           "R": 31,
           "eiSF": 44
         },
-        "total": 3478
+        "total": 3488
       }
     ],
     "error": null

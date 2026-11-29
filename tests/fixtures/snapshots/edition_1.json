@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at": "2026-11-22T12:04:33.337064+00:00",
+    "generated_at": "2026-11-29T18:00:47.424616+00:00",
     "generator": "update_snapshots.py",
     "total_endpoints": 47,
     "endpoint": "/api/editions/1",
@@ -154,7 +154,72 @@
           }
         ],
         "bookseries": null,
-        "tags": [],
+        "tags": [
+          {
+            "id": 851,
+            "name": "1980-luku",
+            "type": {
+              "id": 6,
+              "name": "Aika"
+            }
+          },
+          {
+            "id": 1369,
+            "name": "rakkaussuhde",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 1930,
+            "name": "erotiikka",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 2294,
+            "name": "historiallinen",
+            "type": {
+              "id": 3,
+              "name": "Tyyli"
+            }
+          },
+          {
+            "id": 2993,
+            "name": "menneisyyden salaisuudet",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 4867,
+            "name": "naisen murha",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 4656,
+            "name": "veistokset",
+            "type": {
+              "id": 1,
+              "name": "Aihe"
+            }
+          },
+          {
+            "id": 4301,
+            "name": "1400-luku",
+            "type": {
+              "id": 6,
+              "name": "Aika"
+            }
+          }
+        ],
         "language_name": {
           "id": 1,
           "name": "englanti"
@@ -168,7 +233,7 @@
         "description": "<p>Simon Raikes, englantilainen kuvapatsaiden entistäjä, saa tehtäväkseen puhdistaa vuosisatojen liasta Venetsian 1400-luvun veistotaiteen mestariluomuksen, kivisen Madonnan patsaan. Raikes uppoutuu työhön, ja sitä mukaa kuin veistos tulee esiin, Raikes kietoutuu sen jumalallisen, eroottisen lumon valtaan. Hänen mieleensä nousee pakottavia kysymyksiä. Kuka oli Kivineitsyen onneton veistäjä? Kuinka väkevästi häneen vaikutti Madonnan malli, ilotyttö Bianca? Mikä yhteys oli Francescalla, kolmesataa vuotta myöhemmin eläneellä venetsialaiskaunottarella, Kivineitsyen historiaan? Raikesin mielessä menneisyys tunkeutuu nykyisyyteen, sulautuu siihen ja valtaa sen kokonaan. Hänen venetsialainen rakastettunsa Chiara saa hänen silmissään uusia, mystisiä piirteitä. Kun Madonnan kasvot vihdoin paljastuvat vuosisatojen patinan alta, niiden hymyssä on jotakin kuvaamattoman tuttua.</p><p><em>Kivineitsyt </em>on huomattavan englantilaisen kirjailijan, Barry Unsworthin, ensimmäinen suomennettu romaani, hänen kansainvälinen läpimurtonsa.</p><p><br></p>",
         "descr_attr": "Takakansi",
         "imported_string": "\n<b>Kivineitsyt</b>. (Stone Virgin, 1985). Suom Aira Buffa. WSOY 1986. [F].",
-        "kirjasampo_imported": null
+        "kirjasampo_imported": "2026-11-18T22:20:35.458909+02:00"
       },
       "binding": {
         "id": 3,
