@@ -140,6 +140,8 @@ def apply_test_migrations():
     _apply_migration_028()
     # Apply migration 053 (work cover choice)
     _apply_migration_053()
+    # Apply migration 054 (Palaute: feedback tables)
+    _apply_migration_054()
 
 
 MIGRATIONS_DIR = os.path.join(
@@ -200,6 +202,9 @@ MIGRATION_028_SQL = os.path.join(
 MIGRATION_053_SQL = os.path.join(
     MIGRATIONS_DIR, '053_work_cover_image.sql'
 )
+MIGRATION_054_SQL = os.path.join(
+    MIGRATIONS_DIR, '054_feedback.sql'
+)
 
 
 def _apply_migration_028():
@@ -233,6 +238,21 @@ def _apply_migration_053():
             f"Migration 053 failed: {result.stderr[:400]}"
         )
     print("[setup] Migration 053 applied")
+
+
+def _apply_migration_054():
+    """Apply migration 054 SQL (Palaute) to the test database."""
+    print("[setup] Applying migration 054...")
+    result = subprocess.run(
+        ['psql', '-U', DB_USER, '-d', TEST_DB_NAME,
+         '-f', MIGRATION_054_SQL],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"Migration 054 failed: {result.stderr[:400]}"
+        )
+    print("[setup] Migration 054 applied")
 
 
 def _apply_migration_001():
@@ -563,6 +583,7 @@ def app(setup_test_database, tmp_path_factory):
         'BOOKCOVER_SAVELOC',
         'PERSONIMG_SAVELOC',
         'MAGAZINECOVER_SAVELOC',
+        'FEEDBACK_IMG_SAVELOC',
     ):
         folder = uploads / key.split('_')[0].lower()
         folder.mkdir()

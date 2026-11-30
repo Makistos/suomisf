@@ -16,6 +16,8 @@ class Config(object):
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     BOOKCOVER_DIR = '/static/images/books/'
     MAGAZINECOVER_DIR = '/static/images/magazines/'
+    # Palaute pictures: next to the covers, random names (feedback.md)
+    FEEDBACK_IMG_DIR = '/static/images/feedback/'
     PERSONIMG_DIR = '/static/images/people/'
     MAGAZINECOVER_IMG = '/static/images/magazines/'
     ENV = os.environ.get('FLASK_ENV') or 'debug'
@@ -48,6 +50,7 @@ class DevConfig(Config):  # pylint: disable=too-few-public-methods
     BOOKCOVER_SAVELOC = os.path.join(imagedir, 'books', '')
     PERSONIMG_SAVELOC = os.path.join(imagedir, 'people', '')
     MAGAZINECOVER_SAVELOC = os.path.join(imagedir, 'magazines', '')
+    FEEDBACK_IMG_SAVELOC = os.path.join(imagedir, 'feedback', '')
 
 
 class ProdConfig(Config):  # pylint: disable=too-few-public-methods
@@ -62,6 +65,7 @@ class ProdConfig(Config):  # pylint: disable=too-few-public-methods
     BOOKCOVER_SAVELOC = '/home/mep/suomisf/app/static/images/books/'
     PERSONIMG_SAVELOC = '/home/mep/suomisf/app/static/images/people/'
     MAGAZINECOVER_SAVELOC = '/home/mep/suomisf/app/static/images/magazines/'
+    FEEDBACK_IMG_SAVELOC = '/home/mep/suomisf/app/static/images/feedback/'
 
 
 class StagingConfig(Config):  # pylint: disable=too-few-public-methods
@@ -75,6 +79,7 @@ class StagingConfig(Config):  # pylint: disable=too-few-public-methods
     BOOKCOVER_SAVELOC = os.path.join(imagedir, 'books', '')
     PERSONIMG_SAVELOC = os.path.join(imagedir, 'people', '')
     MAGAZINECOVER_SAVELOC = os.path.join(imagedir, 'magazines', '')
+    FEEDBACK_IMG_SAVELOC = os.path.join(imagedir, 'feedback', '')
 
 
 class TestingConfig(Config):  # pylint: disable=too-few-public-methods
@@ -88,3 +93,4 @@ class TestingConfig(Config):  # pylint: disable=too-few-public-methods
     BOOKCOVER_SAVELOC = os.path.join(imagedir, 'books', '')
     PERSONIMG_SAVELOC = os.path.join(imagedir, 'people', '')
     MAGAZINECOVER_SAVELOC = os.path.join(imagedir, 'magazines', '')
+    FEEDBACK_IMG_SAVELOC = os.path.join(imagedir, 'feedback', '')

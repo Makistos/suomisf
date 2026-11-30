@@ -1799,6 +1799,57 @@ class WorkLink(Base):
     description = Column(Text())
 
 
+class Feedback(Base):
+    """ A message to the admins (Palaute, migration 054). """
+    __tablename__ = 'feedback'
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(10), nullable=False)
+    status = Column(String(10), nullable=False, default='unread')
+    user_id = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    email = Column(String(254))
+    ip_hash = Column(String(64))
+    page_kind = Column(String(20))
+    page_id = Column(Integer)
+    page_title = Column(String(300))
+    page_url = Column(String(500))
+    # sha256 of the visitor's one-time picture upload token
+    upload_token = Column(String(64))
+    upload_token_expires = Column(DateTime)
+    admin_notes = Column(Text())
+    admin_notes_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    admin_notes_at = Column(DateTime)
+    status_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    status_at = Column(DateTime)
+    user_seen_at = Column(DateTime)
+    personal_data_removed_at = Column(DateTime)
+    personal_data_removed_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    created = Column(DateTime, nullable=False, default=datetime.datetime.now)
+    entries = relationship('FeedbackEntry', order_by='FeedbackEntry.created',
+                           cascade='all, delete-orphan', passive_deletes=True)
+
+
+class FeedbackEntry(Base):
+    """ One message in a Palaute conversation; the first is the sender's. """
+    __tablename__ = 'feedback_entry'
+    id = Column(Integer, primary_key=True)
+    feedback_id = Column(Integer, ForeignKey('feedback.id', ondelete='CASCADE'), nullable=False)
+    author_user_id = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    from_admin = Column(Boolean, nullable=False, default=False)
+    text = Column(Text(), nullable=False)
+    created = Column(DateTime, nullable=False, default=datetime.datetime.now)
+    images = relationship('FeedbackImage', order_by='FeedbackImage.id',
+                          cascade='all, delete-orphan', passive_deletes=True)
+
+
+class FeedbackImage(Base):
+    """ A picture attached to a Palaute entry (file in FEEDBACK_IMG_SAVELOC). """
+    __tablename__ = 'feedback_image'
+    id = Column(Integer, primary_key=True)
+    entry_id = Column(Integer, ForeignKey('feedback_entry.id', ondelete='CASCADE'), nullable=False)
+    image_src = Column(String(200), nullable=False)
+    created = Column(DateTime, nullable=False, default=datetime.datetime.now)
+
+
 class WorkReview(Base):
     """ Links Works with articles that contain a review. """
     __tablename__ = 'workreview'
