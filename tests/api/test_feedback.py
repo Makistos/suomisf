@@ -488,7 +488,7 @@ def test_counts_for_an_admin(client, admin_h):
 ADMIN_ROUTES = [
     ('get', '/api/feedback'),
     ('get', '/api/feedback/{id}'),
-    ('patch', '/api/feedback/{id}'),
+    ('put', '/api/feedback/{id}'),
     ('post', '/api/feedback/{id}/remove-personal-data'),
     ('delete', '/api/feedback/{id}'),
 ]
@@ -506,7 +506,7 @@ def test_admin_routes_refuse_others(client, user_h, method, path):
 def test_the_list_filters_and_counts(client, admin_h):
     a = _send(client, kind='data').get_json()['id']
     b = _send(client, kind='bug', ip=OTHER_IP).get_json()['id']
-    client.patch(f'/api/feedback/{b}', json={'status': 'done'},
+    client.put(f'/api/feedback/{b}', json={'status': 'done'},
                  headers=admin_h)
     body = client.get('/api/feedback', headers=admin_h).get_json()
     ids = [r['id'] for r in body['rows']]
@@ -524,7 +524,7 @@ def test_opening_marks_read_once(client, admin_h):
     body = client.get(f'/api/feedback/{fid}', headers=admin_h).get_json()
     assert body['status'] == 'read' and body['email'] == 'vieras@example.fi'
     assert _feedback(fid).status == 'read'
-    client.patch(f'/api/feedback/{fid}', json={'status': 'done'},
+    client.put(f'/api/feedback/{fid}', json={'status': 'done'},
                  headers=admin_h)
     client.get(f'/api/feedback/{fid}', headers=admin_h)
     assert _feedback(fid).status == 'done'
@@ -532,12 +532,12 @@ def test_opening_marks_read_once(client, admin_h):
 
 def test_replied_needs_a_way_to_answer(client, admin_h):
     fid = _send(client).get_json()['id']
-    resp = client.patch(f'/api/feedback/{fid}', json={'status': 'replied'},
+    resp = client.put(f'/api/feedback/{fid}', json={'status': 'replied'},
                         headers=admin_h)
     assert resp.status_code == 400
     assert resp.get_json()['msg'] == 'Ei sähköpostia, johon vastata.'
     fid = _send(client, email='a@example.fi', ip=OTHER_IP).get_json()['id']
-    assert client.patch(f'/api/feedback/{fid}', json={'status': 'replied'},
+    assert client.put(f'/api/feedback/{fid}', json={'status': 'replied'},
                         headers=admin_h).status_code == 200
 
 
@@ -545,7 +545,7 @@ def test_admin_notes_are_sanitised(client, admin_h):
     fid = _send(client).get_json()['id']
     dirty = ('<script>x</script><p onclick="y"><b>ok</b></p>'
              '<a href="javascript:z">l</a><a href="https://a.fi">m</a>')
-    resp = client.patch(f'/api/feedback/{fid}', json={'admin_notes': dirty},
+    resp = client.put(f'/api/feedback/{fid}', json={'admin_notes': dirty},
                         headers=admin_h)
     assert resp.status_code == 200
     notes = _feedback(fid).admin_notes
@@ -581,3 +581,93 @@ def test_deleting_removes_everything(client, admin_h):
                          headers=admin_h).status_code == 200
     assert _feedback(fid) is None
     assert not os.path.exists(_stored_path(src))
+
+
+# --- Task 6: Discord --------------------------------------------------------
+
+import app.discord as discord  # noqa: E402
+
+
+class _Posts:
+    def __init__(self, fail=False):
+        self.calls = []
+        self.fail = fail
+
+    def __call__(self, url, json=None, timeout=None):
+        self.calls.append({'url': url, 'json': json, 'timeout': timeout})
+        if self.fail:
+            raise discord.requests.ConnectionError('down')
+
+        class _Resp:
+            ok = True
+            status_code = 204
+        return _Resp()
+
+
+@pytest.fixture
+def hook(monkeypatch):
+    posts = _Posts()
+    monkeypatch.setitem(flask_app.config, 'DISCORD_FEEDBACK_WEBHOOK',
+                        'https://discord.test/api/webhooks/1/abc')
+    monkeypatch.setattr(discord.requests, 'post', posts)
+    return posts
+
+
+def test_a_new_message_is_posted_without_personal_data(client, hook):
+    fid = _send(client, email='salainen@example.fi',
+                text='Kansi on väärä [x](http://y) @everyone',
+                page_title='Pimeyden vasen käsi',
+                page_url='/works/3984').get_json()['id']
+    assert len(hook.calls) == 1
+    call = hook.calls[0]
+    body = call['json']
+    content = body['content']
+    assert body['allowed_mentions'] == {'parse': []}
+    assert call['timeout'] == 5
+    assert 'Virhe tai puute tiedoissa' in content
+    assert 'Pimeyden vasen käsi' in content and '/works/3984' in content
+    assert 'vieras' in content
+    assert f'/admin?tyokalu=palaute&viesti={fid}' in content
+    assert '\\[x\\]\\(http://y\\)' in content
+    assert 'salainen@example.fi' not in content and IP not in content
+
+
+def test_the_excerpt_is_200_characters(client, hook):
+    _send(client, text='a' * 300)
+    assert 'a' * 200 in hook.calls[0]['json']['content']
+    assert 'a' * 201 not in hook.calls[0]['json']['content']
+
+
+def test_no_webhook_no_post(client, monkeypatch):
+    posts = _Posts()
+    monkeypatch.setitem(flask_app.config, 'DISCORD_FEEDBACK_WEBHOOK', '')
+    monkeypatch.setattr(discord.requests, 'post', posts)
+    assert _send(client).status_code == 201
+    assert posts.calls == []
+
+
+def test_discord_down_still_saves(client, monkeypatch, caplog):
+    posts = _Posts(fail=True)
+    monkeypatch.setitem(flask_app.config, 'DISCORD_FEEDBACK_WEBHOOK',
+                        'https://discord.test/api/webhooks/1/abc')
+    monkeypatch.setattr(discord.requests, 'post', posts)
+    resp = _send(client)
+    assert resp.status_code == 201
+    assert _feedback(resp.get_json()['id']) is not None
+    assert 'discord.test/api/webhooks' not in caplog.text
+
+
+def test_a_followup_is_posted_but_an_admin_reply_is_not(
+        client, hook, user_h, admin_h):
+    fid = _send(client, headers=user_h).get_json()['id']
+    hook.calls.clear()
+    _entry(client, fid, 'Kiitos, korjattu on.', admin_h)
+    assert hook.calls == []
+    _entry(client, fid, 'Vielä yksi asia tästä.', user_h)
+    assert len(hook.calls) == 1
+    assert f'Uusi vastaus viestiin #{fid}' in hook.calls[0]['json']['content']
+
+
+def test_the_bot_trap_posts_nothing(client, hook):
+    _send(client, website='x')
+    assert hook.calls == []

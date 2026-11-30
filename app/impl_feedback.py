@@ -22,6 +22,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import app
 from app.impl import ResponseType
+from app.discord import (
+    feedback_discord_followup,
+    feedback_discord_new,
+    post_to_discord,
+)
 from app.feedback_images import delete_feedback_image, store_feedback_image
 from app.orm_decl import Feedback, FeedbackEntry, FeedbackImage, User
 from app.route_helpers import new_session
@@ -173,6 +178,7 @@ def feedback_create(
         session.add(fb)
         session.commit()
         fid = fb.id
+        note = feedback_discord_new(fb, text)
     except SQLAlchemyError as exp:
         session.rollback()
         app.logger.error('feedback_create: %s', exp.__class__.__name__)
@@ -182,6 +188,8 @@ def feedback_create(
         )
     finally:
         session.close()
+    # after saving: Discord being down never loses a message
+    post_to_discord(note)
     return ResponseType(
         {'id': fid, 'upload_token': token}, HttpResponseCode.CREATED.value
     )
@@ -369,7 +377,7 @@ def feedback_add_entry(feedback_id: int, data: Any, user_id: int,
         fb.status = 'replied' if from_admin else 'unread'
         fb.status_by, fb.status_at = user_id, now
         session.commit()
-        return ResponseType({'id': entry.id}, HttpResponseCode.CREATED.value)
+        entry_id = entry.id
     except SQLAlchemyError as exp:
         session.rollback()
         app.logger.error('feedback_add_entry: %s', exp.__class__.__name__)
@@ -377,6 +385,9 @@ def feedback_add_entry(feedback_id: int, data: Any, user_id: int,
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
     finally:
         session.close()
+    if not from_admin:
+        post_to_discord(feedback_discord_followup(feedback_id))
+    return ResponseType({'id': entry_id}, HttpResponseCode.CREATED.value)
 
 
 def feedback_counts(user_id: int, is_admin: bool) -> ResponseType:

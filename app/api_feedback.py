@@ -184,13 +184,13 @@ def api_feedback_get(feedbackid: int) -> Response:
     return make_api_response(feedback_get(feedbackid, _me()))
 
 
-@app.route('/api/feedback/<int:feedbackid>', methods=['patch'])
+@app.route('/api/feedback/<int:feedbackid>', methods=['put'])
 @jwt_admin_required()  # type: ignore
 def api_feedback_update(feedbackid: int) -> Response:
     """
     Set the status or save the admins' discussion (sanitised HTML).
 
-    URL: PATCH /api/feedback/<id> (admin). Body: {"status": ...} or
+    URL: PUT /api/feedback/<id> (admin). Body: {"status": ...} or
     {"admin_notes": html}. 400 "Ei sähköpostia, johon vastata." for
     replied without a way to answer.
     """

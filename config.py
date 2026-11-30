@@ -34,6 +34,8 @@ class Config(object):
     MAIL_FROM = os.environ.get('MAIL_FROM', 'noreply@sofistes.net')
     # Base URL of the frontend, used to build the reset link in the email.
     FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
+    # Palaute: Discord webhook for new messages; empty = off (secret, .env)
+    DISCORD_FEEDBACK_WEBHOOK = os.environ.get('DISCORD_FEEDBACK_WEBHOOK', '')
     # How long a password-reset link stays valid (seconds).
     PASSWORD_RESET_MAX_AGE = int(
         os.environ.get('PASSWORD_RESET_MAX_AGE', '3600'))
