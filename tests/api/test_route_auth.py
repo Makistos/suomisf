@@ -27,6 +27,7 @@ PUBLIC_WRITE_ROUTES = {
     'api_random_incomplete_work',  # read-only, filters in the body
     'api_pageview',                # anonymous page-view beacon
     'api_editionshorts',           # GET public; PUT checks admin inline
+    'api_feedback_create',         # Palaute: anyone can send (limits, trap)
 }
 
 WRITE_METHODS = ("'put'", "'post'", "'delete'", "'patch'")

@@ -1816,13 +1816,17 @@ class Feedback(Base):
     upload_token = Column(String(64))
     upload_token_expires = Column(DateTime)
     admin_notes = Column(Text())
-    admin_notes_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    admin_notes_by = Column(
+        Integer,
+        ForeignKey('user.id', ondelete='SET NULL'))
     admin_notes_at = Column(DateTime)
     status_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
     status_at = Column(DateTime)
     user_seen_at = Column(DateTime)
     personal_data_removed_at = Column(DateTime)
-    personal_data_removed_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    personal_data_removed_by = Column(
+        Integer,
+        ForeignKey('user.id', ondelete='SET NULL'))
     created = Column(DateTime, nullable=False, default=datetime.datetime.now)
     entries = relationship('FeedbackEntry', order_by='FeedbackEntry.created',
                            cascade='all, delete-orphan', passive_deletes=True)
@@ -1832,8 +1836,13 @@ class FeedbackEntry(Base):
     """ One message in a Palaute conversation; the first is the sender's. """
     __tablename__ = 'feedback_entry'
     id = Column(Integer, primary_key=True)
-    feedback_id = Column(Integer, ForeignKey('feedback.id', ondelete='CASCADE'), nullable=False)
-    author_user_id = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    feedback_id = Column(
+        Integer,
+        ForeignKey('feedback.id', ondelete='CASCADE'),
+        nullable=False)
+    author_user_id = Column(
+        Integer,
+        ForeignKey('user.id', ondelete='SET NULL'))
     from_admin = Column(Boolean, nullable=False, default=False)
     text = Column(Text(), nullable=False)
     created = Column(DateTime, nullable=False, default=datetime.datetime.now)
@@ -1842,10 +1851,13 @@ class FeedbackEntry(Base):
 
 
 class FeedbackImage(Base):
-    """ A picture attached to a Palaute entry (file in FEEDBACK_IMG_SAVELOC). """
+    """ A picture of a Palaute entry (a file in FEEDBACK_IMG_SAVELOC). """
     __tablename__ = 'feedback_image'
     id = Column(Integer, primary_key=True)
-    entry_id = Column(Integer, ForeignKey('feedback_entry.id', ondelete='CASCADE'), nullable=False)
+    entry_id = Column(
+        Integer,
+        ForeignKey('feedback_entry.id', ondelete='CASCADE'),
+        nullable=False)
     image_src = Column(String(200), nullable=False)
     created = Column(DateTime, nullable=False, default=datetime.datetime.now)
 
