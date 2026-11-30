@@ -27,7 +27,8 @@ WEBP_QUALITY = 80
 
 # (URL prefix setting, folder setting) for each kind of cover.
 COVER_LOCATIONS = (('BOOKCOVER_DIR', 'BOOKCOVER_SAVELOC'),
-                   ('MAGAZINECOVER_IMG', 'MAGAZINECOVER_SAVELOC'))
+                   ('MAGAZINECOVER_IMG', 'MAGAZINECOVER_SAVELOC'),
+                   ('FEEDBACK_IMG_DIR', 'FEEDBACK_IMG_SAVELOC'))
 
 
 def _locate(image_src: Optional[str]) -> Optional[Tuple[str, str, str]]:

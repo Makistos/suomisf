@@ -10,6 +10,7 @@ Never log a message's text or email (S8).
 
 import datetime
 import hashlib
+import hmac
 import re
 import secrets
 from typing import Any, Dict, Optional
@@ -19,7 +20,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import app
 from app.impl import ResponseType
-from app.orm_decl import Feedback, FeedbackEntry
+from app.feedback_images import store_feedback_image
+from app.orm_decl import Feedback, FeedbackEntry, FeedbackImage
 from app.route_helpers import new_session
 from app.types import HttpResponseCode
 
@@ -180,3 +182,71 @@ def feedback_create(
     return ResponseType(
         {'id': fid, 'upload_token': token}, HttpResponseCode.CREATED.value
     )
+
+
+MAX_IMAGES = 3
+
+
+def _may_add_images(fb: Any, user_id: Optional[int], token: Optional[str],
+                    is_admin: bool) -> bool:
+    """ An admin, the signed-in sender, or a visitor with the message's
+    unexpired upload token (S6, S7). """
+    if is_admin:
+        return True
+    if user_id is not None and fb.user_id == user_id:
+        return True
+    if not token or not fb.upload_token or fb.upload_token_expires is None:
+        return False
+    if fb.upload_token_expires < datetime.datetime.now():
+        return False
+    return hmac.compare_digest(token_hash(token), fb.upload_token)
+
+
+def _target_entry(fb: Any, entry_id: Optional[int], user_id: Optional[int],
+                  is_admin: bool) -> Optional[Any]:
+    """ The entry the picture belongs to: the one named, else the newest
+    by the uploader (an admin's newest reply; a visitor's first message). """
+    if entry_id is not None:
+        return next((e for e in fb.entries if e.id == entry_id), None)
+    for entry in reversed(fb.entries):
+        if is_admin and entry.from_admin:
+            return entry
+        if not is_admin and not entry.from_admin and (
+                user_id is None or entry.author_user_id == user_id):
+            return entry
+    return None
+
+
+def feedback_image_upload(feedback_id: int, entry_id: Optional[int],
+                          file: Any, user_id: Optional[int],
+                          token: Optional[str],
+                          is_admin: bool) -> ResponseType:
+    """ Add one picture to a message's entry (at most MAX_IMAGES each). """
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        if fb is None or not _may_add_images(fb, user_id, token, is_admin):
+            return ResponseType('Ei oikeutta.',
+                                HttpResponseCode.FORBIDDEN.value)
+        entry = _target_entry(fb, entry_id, user_id, is_admin)
+        if entry is None:
+            return _bad('Viestiä ei löydy.')
+        if len(entry.images) >= MAX_IMAGES:
+            return _bad('Enintään 3 kuvaa.')
+        try:
+            image_src = store_feedback_image(file.read())
+        except ValueError as exp:
+            return _bad(str(exp))
+        image = FeedbackImage(image_src=image_src)
+        entry.images.append(image)
+        session.commit()
+        return ResponseType({'id': image.id, 'image_src': image_src},
+                            HttpResponseCode.CREATED.value)
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error('feedback_image_upload: %s',
+                         exp.__class__.__name__)
+        return ResponseType('Kuvan tallennus epäonnistui.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    finally:
+        session.close()

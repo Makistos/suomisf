@@ -28,6 +28,7 @@ PUBLIC_WRITE_ROUTES = {
     'api_pageview',                # anonymous page-view beacon
     'api_editionshorts',           # GET public; PUT checks admin inline
     'api_feedback_create',         # Palaute: anyone can send (limits, trap)
+    'api_feedback_image_upload',   # Palaute: sender's token or login
 }
 
 WRITE_METHODS = ("'put'", "'post'", "'delete'", "'patch'")

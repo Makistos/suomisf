@@ -247,3 +247,157 @@ def test_creating_logs_neither_email_nor_text(client, caplog):
     _send(client, text='Salainen viesti tekstinä', email='piilo@example.fi')
     assert 'piilo@example.fi' not in caplog.text
     assert 'Salainen viesti tekstinä' not in caplog.text
+
+
+# --- Task 3: pictures -------------------------------------------------------
+
+import datetime  # noqa: E402
+import io  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
+
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
+
+from app import app as flask_app  # noqa: E402
+
+
+def _png(width=300, height=200):
+    image = np.full((height, width, 3), 180, dtype=np.uint8)
+    return cv2.imencode('.png', image)[1].tobytes()
+
+
+def _jpeg_with_exif(marker=b'GPS-TEST-MARKER-60.1699N'):
+    jpeg = cv2.imencode('.jpg', np.full((120, 160, 3), 90, np.uint8))[1]
+    jpeg = jpeg.tobytes()
+    payload = b'Exif\x00\x00' + marker
+    app1 = b'\xff\xe1' + (len(payload) + 2).to_bytes(2, 'big') + payload
+    return jpeg[:2] + app1 + jpeg[2:]
+
+
+def _upload(client, fid, data, name='kuva.png', token=None, headers=None,
+            entry_id=None):
+    h = dict(headers or {})
+    if token:
+        h['X-Upload-Token'] = token
+    form = {'file': (io.BytesIO(data), name)}
+    if entry_id is not None:
+        form['entry_id'] = str(entry_id)
+    return client.post(f'/api/feedback/{fid}/images', data=form,
+                       headers=h, content_type='multipart/form-data')
+
+
+def _stored_path(image_src):
+    name = image_src.rsplit('/', 1)[1]
+    return os.path.join(flask_app.config['FEEDBACK_IMG_SAVELOC'], name)
+
+
+def _visitor_message(client, ip=IP):
+    body = _send(client, ip=ip).get_json()
+    return body['id'], body['upload_token']
+
+
+def test_a_picture_is_stored_with_a_random_name_and_a_thumbnail(client):
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, _png(), token=token)
+    assert resp.status_code == 201, resp.get_data(as_text=True)
+    src = resp.get_json()['image_src']
+    assert re.fullmatch(r'/static/images/feedback/[0-9a-f]{32}\.png', src)
+    path = _stored_path(src)
+    assert os.path.exists(path)
+    thumbs = os.path.join(os.path.dirname(path), 'thumbs')
+    assert os.path.exists(os.path.join(
+        thumbs, os.path.basename(path).rsplit('.', 1)[0] + '.webp'))
+
+
+def test_a_non_image_is_refused(client):
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, b'<script>alert(1)</script>', 'x.jpg', token)
+    assert resp.status_code == 400
+    assert resp.get_json()['msg'] == 'Kuva ei kelpaa.'
+
+
+def _blank_png(width, height):
+    # built by hand: OpenCV refuses to encode past its own pixel cap
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        body = kind + data
+        crc = zlib.crc32(body) & 0xFFFFFFFF
+        return struct.pack('>I', len(data)) + body + struct.pack('>I', crc)
+
+    comp = zlib.compressobj(9)
+    row = b'\x00' * (width + 1)
+    idat = b''.join(comp.compress(row) for _ in range(height))
+    idat += comp.flush()
+    ihdr = struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr)
+            + chunk(b'IDAT', idat) + chunk(b'IEND', b''))
+
+
+def test_a_decompression_bomb_is_refused(client):
+    # 7000 x 7000 = 49 MP > the 40 MP cap (S3); about 50 kB as PNG
+    bomb = _blank_png(7000, 7000)
+    assert len(bomb) < 1024 * 1024
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, bomb, 'iso.png', token)
+    assert resp.status_code == 400
+    assert resp.get_json()['msg'] == 'Kuva ei kelpaa.'
+
+
+def test_a_big_picture_is_scaled_down(client):
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, _png(3000, 1500), token=token)
+    stored = cv2.imread(_stored_path(resp.get_json()['image_src']))
+    assert stored.shape[1] == 2000 and stored.shape[0] == 1000
+
+
+def test_metadata_is_dropped(client):
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, _jpeg_with_exif(), 'kuva.jpg', token)
+    assert resp.status_code == 201
+    with open(_stored_path(resp.get_json()['image_src']), 'rb') as f:
+        assert b'GPS-TEST-MARKER' not in f.read()
+
+
+def test_a_too_large_request_is_refused(client):
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, b'\x00' * (7 * 1024 * 1024), 'iso.jpg', token)
+    assert resp.status_code == 413
+
+
+def test_upload_token_is_bound_to_its_message_time_and_count(client):
+    fid, token = _visitor_message(client)
+    other, _ = _visitor_message(client, ip=OTHER_IP)
+    assert _upload(client, other, _png(), token=token).status_code == 403
+    assert _upload(client, fid, _png(), token='arvaus').status_code == 403
+    for _ in range(3):
+        assert _upload(client, fid, _png(), token=token).status_code == 201
+    resp = _upload(client, fid, _png(), token=token)
+    assert resp.status_code == 400
+    assert resp.get_json()['msg'] == 'Enintään 3 kuvaa.'
+
+
+def test_an_expired_token_is_refused(client):
+    fid, token = _visitor_message(client)
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(fid)
+        fb.upload_token_expires = (datetime.datetime.now()
+                                   - datetime.timedelta(minutes=1))
+        session.commit()
+    finally:
+        session.close()
+    assert _upload(client, fid, _png(), token=token).status_code == 403
+
+
+def test_a_signed_in_sender_and_an_admin_upload_with_login(
+        client, user_h, admin_h):
+    fid = _send(client, headers=user_h).get_json()['id']
+    assert _upload(client, fid, _png(), headers=user_h).status_code == 201
+    first = _feedback(fid).entries[0].id
+    resp = _upload(client, fid, _png(), headers=admin_h, entry_id=first)
+    assert resp.status_code == 201
+    vid, _ = _visitor_message(client, ip=OTHER_IP)
+    assert _upload(client, vid, _png(), headers=user_h).status_code == 403

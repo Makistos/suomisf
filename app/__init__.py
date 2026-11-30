@@ -2,6 +2,10 @@ import logging
 # from flask_debugtoolbar import DebugToolbarExtension
 import os
 
+# OpenCV reads its decode limit once, when it loads: set it before any module
+# imports cv2. 40 MP refuses decompression bombs in uploaded pictures (S3).
+os.environ.setdefault('OPENCV_IO_MAX_IMAGE_PIXELS', '40000000')
+
 from dotenv import load_dotenv
 from flask import Flask
 from flask_login import LoginManager
