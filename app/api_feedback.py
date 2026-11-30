@@ -7,7 +7,7 @@ from flask import Response, request
 
 from app import app
 from app.api_helpers import make_api_response
-from app.api_jwt import optional_user_id
+from app.api_jwt import jwt_admin_required, optional_user_id
 from flask_jwt_extended import (
     get_jwt,
     get_jwt_identity,
@@ -20,9 +20,14 @@ from app.impl_feedback import (
     feedback_add_entry,
     feedback_counts,
     feedback_create,
+    feedback_delete,
+    feedback_get,
     feedback_image_upload,
+    feedback_list,
     feedback_mine,
     feedback_mine_one,
+    feedback_remove_personal_data,
+    feedback_update,
 )
 from app.impl import ResponseType
 
@@ -151,3 +156,67 @@ def api_feedback_counts() -> Response:
     for admins also {unread, by_status: {unread, read, replied, done}}.
     """
     return make_api_response(feedback_counts(_me(), _is_admin()))
+
+
+@app.route('/api/feedback', methods=['get'])
+@jwt_admin_required()  # type: ignore
+def api_feedback_list() -> Response:
+    """
+    The admin list, newest first, 50 a page.
+
+    URL: GET /api/feedback?status=open|unread|read|replied|done|all
+    &kind=data|bug|other&page=1 (admin). Response 200: {total, page, rows:
+    [{id, kind, status, created, page_title, first_line, sender: {user:
+    {id, name} | null, has_email}}], counts: {open, unread, read, replied,
+    done, all}}.
+    """
+    return make_api_response(feedback_list(request.args.to_dict()))
+
+
+@app.route('/api/feedback/<int:feedbackid>', methods=['get'])
+@jwt_admin_required()  # type: ignore
+def api_feedback_get(feedbackid: int) -> Response:
+    """
+    Everything about a message (admin); an unread message becomes read.
+
+    URL: GET /api/feedback/<id> (admin).
+    """
+    return make_api_response(feedback_get(feedbackid, _me()))
+
+
+@app.route('/api/feedback/<int:feedbackid>', methods=['patch'])
+@jwt_admin_required()  # type: ignore
+def api_feedback_update(feedbackid: int) -> Response:
+    """
+    Set the status or save the admins' discussion (sanitised HTML).
+
+    URL: PATCH /api/feedback/<id> (admin). Body: {"status": ...} or
+    {"admin_notes": html}. 400 "Ei sähköpostia, johon vastata." for
+    replied without a way to answer.
+    """
+    return make_api_response(
+        feedback_update(feedbackid, request.get_json(silent=True), _me()))
+
+
+@app.route('/api/feedback/<int:feedbackid>/remove-personal-data',
+           methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_feedback_remove_personal_data(feedbackid: int) -> Response:
+    """
+    Remove the email, IP hash and pictures (files too); keep the rest.
+
+    URL: POST /api/feedback/<id>/remove-personal-data (admin).
+    """
+    return make_api_response(
+        feedback_remove_personal_data(feedbackid, _me()))
+
+
+@app.route('/api/feedback/<int:feedbackid>', methods=['delete'])
+@jwt_admin_required()  # type: ignore
+def api_feedback_delete(feedbackid: int) -> Response:
+    """
+    Delete a message with its conversation and picture files.
+
+    URL: DELETE /api/feedback/<id> (admin).
+    """
+    return make_api_response(feedback_delete(feedbackid))

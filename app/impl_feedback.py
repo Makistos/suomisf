@@ -15,13 +15,14 @@ import re
 import secrets
 from typing import Any, Dict, Optional
 
+import bleach
 from flask import request
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import app
 from app.impl import ResponseType
-from app.feedback_images import store_feedback_image
+from app.feedback_images import delete_feedback_image, store_feedback_image
 from app.orm_decl import Feedback, FeedbackEntry, FeedbackImage, User
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
@@ -394,5 +395,174 @@ def feedback_counts(user_id: int, is_admin: bool) -> ResponseType:
             body['unread'] = by_status['unread']
             body['by_status'] = by_status
         return ResponseType(body, HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+PAGE_ROWS = 50
+OPEN = ('unread', 'read', 'replied')
+NOTE_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li', 'a']
+NOTE_ATTRS = {'a': ['href']}
+NOTE_PROTOCOLS = ['http', 'https', 'mailto']
+
+
+def clean_notes(html: str) -> str:
+    """ The admins' discussion, limited to the editor's toolbar (S5). """
+    return bleach.clean(html or '', tags=NOTE_TAGS, attributes=NOTE_ATTRS,
+                        protocols=NOTE_PROTOCOLS, strip=True)
+
+
+def feedback_list(args: Dict[str, str]) -> ResponseType:
+    """ The admin list: status (open | unread | read | replied | done |
+    all; default open), kind, page (50 a page), newest first. """
+    status = args.get('status') or 'open'
+    kind = args.get('kind') or ''
+    try:
+        page = max(1, int(args.get('page') or 1))
+    except ValueError:
+        page = 1
+    allowed = (*STATUSES, 'open', 'all')
+    if status not in allowed or (kind and kind not in KINDS):
+        return _bad('Virheellinen rajaus.')
+    session = new_session()
+    try:
+        query = session.query(Feedback)
+        if status == 'open':
+            query = query.filter(Feedback.status.in_(OPEN))
+        elif status != 'all':
+            query = query.filter(Feedback.status == status)
+        if kind:
+            query = query.filter(Feedback.kind == kind)
+        total = query.count()
+        rows = query.order_by(Feedback.created.desc(), Feedback.id.desc())\
+            .offset((page - 1) * PAGE_ROWS).limit(PAGE_ROWS).all()
+        names = _names(session, {fb.user_id for fb in rows})
+        counted = dict(session.query(Feedback.status, func.count(Feedback.id))
+                       .group_by(Feedback.status).all())
+        counts = {s: counted.get(s, 0) for s in STATUSES}
+        counts['open'] = sum(counts[s] for s in OPEN)
+        counts['all'] = sum(counted.values())
+        out = [{
+            'id': fb.id, 'kind': fb.kind, 'status': fb.status,
+            'created': _iso(fb.created), 'page_title': fb.page_title,
+            'first_line': _first_line(fb),
+            'sender': {
+                'user': ({'id': fb.user_id, 'name': names.get(fb.user_id)}
+                         if fb.user_id else None),
+                'has_email': bool(fb.email)},
+        } for fb in rows]
+        return ResponseType({'total': total, 'page': page, 'rows': out,
+                             'counts': counts}, HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+def _not_found() -> ResponseType:
+    return ResponseType('Viestiä ei löydy.', HttpResponseCode.NOT_FOUND.value)
+
+
+def feedback_get(feedback_id: int, admin_id: int) -> ResponseType:
+    """ Everything about a message, for admins; Unread becomes Read. """
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        if fb is None:
+            return _not_found()
+        if fb.status == 'unread':
+            fb.status = 'read'
+            fb.status_by, fb.status_at = admin_id, datetime.datetime.now()
+            session.commit()
+        names = _names(session, {
+            fb.user_id, fb.admin_notes_by, fb.status_by,
+            fb.personal_data_removed_by,
+            *(e.author_user_id for e in fb.entries)})
+        body = {
+            'id': fb.id, 'kind': fb.kind, 'status': fb.status,
+            'created': _iso(fb.created), **_page(fb), 'email': fb.email,
+            'user': ({'id': fb.user_id, 'name': names.get(fb.user_id)}
+                     if fb.user_id else None),
+            'entries': [entry_json(e, names, True) for e in fb.entries],
+            'admin_notes': fb.admin_notes,
+            'admin_notes_by': names.get(fb.admin_notes_by),
+            'admin_notes_at': _iso(fb.admin_notes_at),
+            'status_by': names.get(fb.status_by),
+            'status_at': _iso(fb.status_at),
+            'personal_data_removed_at': _iso(fb.personal_data_removed_at),
+            'personal_data_removed_by': names.get(fb.personal_data_removed_by),
+        }
+        return ResponseType(body, HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+def feedback_update(feedback_id: int, data: Any,
+                    admin_id: int) -> ResponseType:
+    """ An admin sets the status or saves the discussion (sanitised). """
+    if not isinstance(data, dict) or not (
+            'status' in data or 'admin_notes' in data):
+        return _bad('Virheellinen pyyntö.')
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        if fb is None:
+            return _not_found()
+        now = datetime.datetime.now()
+        if 'status' in data:
+            status = data['status']
+            if status not in STATUSES:
+                return _bad('Virheellinen tila.')
+            if status == 'replied' and fb.user_id is None and not fb.email:
+                return _bad('Ei sähköpostia, johon vastata.')
+            fb.status, fb.status_by, fb.status_at = status, admin_id, now
+        if 'admin_notes' in data:
+            notes = data['admin_notes']
+            fb.admin_notes = clean_notes(notes if isinstance(notes, str)
+                                         else '')
+            fb.admin_notes_by, fb.admin_notes_at = admin_id, now
+        session.commit()
+        return ResponseType({'id': fb.id, 'status': fb.status},
+                            HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+def _drop_images(fb: Any) -> None:
+    for entry in fb.entries:
+        for image in list(entry.images):
+            delete_feedback_image(image.image_src)
+            entry.images.remove(image)
+
+
+def feedback_remove_personal_data(feedback_id: int,
+                                  admin_id: int) -> ResponseType:
+    """ Remove the email, the IP hash, the token and the pictures (files
+    too); keep the text, page, statuses, discussion and account link. """
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        if fb is None:
+            return _not_found()
+        _drop_images(fb)
+        fb.email = fb.ip_hash = fb.upload_token = None
+        fb.upload_token_expires = None
+        fb.personal_data_removed_at = datetime.datetime.now()
+        fb.personal_data_removed_by = admin_id
+        session.commit()
+        return ResponseType({'id': fb.id}, HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+def feedback_delete(feedback_id: int) -> ResponseType:
+    """ Delete a message, its conversation and its picture files. """
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        if fb is None:
+            return _not_found()
+        _drop_images(fb)
+        session.delete(fb)
+        session.commit()
+        return ResponseType({'id': feedback_id}, HttpResponseCode.OK.value)
     finally:
         session.close()

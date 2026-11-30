@@ -481,3 +481,103 @@ def test_counts_for_an_admin(client, admin_h):
     counts = client.get('/api/feedback/counts', headers=admin_h).get_json()
     assert counts['unread'] >= 1
     assert set(counts['by_status']) == {'unread', 'read', 'replied', 'done'}
+
+
+# --- Task 5: the admin's side ----------------------------------------------
+
+ADMIN_ROUTES = [
+    ('get', '/api/feedback'),
+    ('get', '/api/feedback/{id}'),
+    ('patch', '/api/feedback/{id}'),
+    ('post', '/api/feedback/{id}/remove-personal-data'),
+    ('delete', '/api/feedback/{id}'),
+]
+
+
+@pytest.mark.parametrize('method,path', ADMIN_ROUTES)
+def test_admin_routes_refuse_others(client, user_h, method, path):
+    fid = _send(client).get_json()['id']
+    url = path.format(id=fid)
+    call = getattr(client, method)
+    assert call(url).status_code in (401, 403)
+    assert call(url, headers=user_h, json={}).status_code in (401, 403)
+
+
+def test_the_list_filters_and_counts(client, admin_h):
+    a = _send(client, kind='data').get_json()['id']
+    b = _send(client, kind='bug', ip=OTHER_IP).get_json()['id']
+    client.patch(f'/api/feedback/{b}', json={'status': 'done'},
+                 headers=admin_h)
+    body = client.get('/api/feedback', headers=admin_h).get_json()
+    ids = [r['id'] for r in body['rows']]
+    assert a in ids and b not in ids          # default: open ones
+    assert body['counts']['done'] >= 1 and body['counts']['open'] >= 1
+    row = next(r for r in body['rows'] if r['id'] == a)
+    assert row['sender'] == {'user': None, 'has_email': False}
+    done = client.get('/api/feedback?status=done&kind=bug',
+                      headers=admin_h).get_json()
+    assert [r['id'] for r in done['rows']] == [b]
+
+
+def test_opening_marks_read_once(client, admin_h):
+    fid = _send(client, email='vieras@example.fi').get_json()['id']
+    body = client.get(f'/api/feedback/{fid}', headers=admin_h).get_json()
+    assert body['status'] == 'read' and body['email'] == 'vieras@example.fi'
+    assert _feedback(fid).status == 'read'
+    client.patch(f'/api/feedback/{fid}', json={'status': 'done'},
+                 headers=admin_h)
+    client.get(f'/api/feedback/{fid}', headers=admin_h)
+    assert _feedback(fid).status == 'done'
+
+
+def test_replied_needs_a_way_to_answer(client, admin_h):
+    fid = _send(client).get_json()['id']
+    resp = client.patch(f'/api/feedback/{fid}', json={'status': 'replied'},
+                        headers=admin_h)
+    assert resp.status_code == 400
+    assert resp.get_json()['msg'] == 'Ei sähköpostia, johon vastata.'
+    fid = _send(client, email='a@example.fi', ip=OTHER_IP).get_json()['id']
+    assert client.patch(f'/api/feedback/{fid}', json={'status': 'replied'},
+                        headers=admin_h).status_code == 200
+
+
+def test_admin_notes_are_sanitised(client, admin_h):
+    fid = _send(client).get_json()['id']
+    dirty = ('<script>x</script><p onclick="y"><b>ok</b></p>'
+             '<a href="javascript:z">l</a><a href="https://a.fi">m</a>')
+    resp = client.patch(f'/api/feedback/{fid}', json={'admin_notes': dirty},
+                        headers=admin_h)
+    assert resp.status_code == 200
+    notes = _feedback(fid).admin_notes
+    assert '<script' not in notes and 'onclick' not in notes
+    assert 'javascript:' not in notes
+    assert '<b>ok</b>' in notes and 'href="https://a.fi"' in notes
+    body = client.get(f'/api/feedback/{fid}', headers=admin_h).get_json()
+    assert body['admin_notes_by'] == TEST_ADMIN[0] and body['admin_notes_at']
+
+
+def test_removing_personal_data_keeps_the_rest(client, user_h, admin_h):
+    fid = _send(client, headers=user_h, email='poisto@example.fi')\
+        .get_json()['id']
+    src = _upload(client, fid, _png(), headers=user_h).get_json()['image_src']
+    assert os.path.exists(_stored_path(src))
+    resp = client.post(f'/api/feedback/{fid}/remove-personal-data',
+                       headers=admin_h)
+    assert resp.status_code == 200
+    fb = _feedback(fid)
+    assert fb.email is None and fb.ip_hash is None
+    assert fb.user_id is not None  # the account link stays
+    assert fb.personal_data_removed_at is not None
+    assert not os.path.exists(_stored_path(src))
+    body = client.get(f'/api/feedback/{fid}', headers=admin_h).get_json()
+    assert body['entries'][0]['images'] == []
+    assert body['entries'][0]['text'].startswith('WSOY:n')
+
+
+def test_deleting_removes_everything(client, admin_h):
+    fid, token = _visitor_message(client)
+    src = _upload(client, fid, _png(), token=token).get_json()['image_src']
+    assert client.delete(f'/api/feedback/{fid}',
+                         headers=admin_h).status_code == 200
+    assert _feedback(fid) is None
+    assert not os.path.exists(_stored_path(src))
