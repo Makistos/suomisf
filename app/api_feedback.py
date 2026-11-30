@@ -8,12 +8,21 @@ from flask import Response, request
 from app import app
 from app.api_helpers import make_api_response
 from app.api_jwt import optional_user_id
-from flask_jwt_extended import get_jwt, verify_jwt_in_request
+from flask_jwt_extended import (
+    get_jwt,
+    get_jwt_identity,
+    jwt_required,
+    verify_jwt_in_request,
+)
 
 from app.impl_feedback import (
     client_ip,
+    feedback_add_entry,
+    feedback_counts,
     feedback_create,
     feedback_image_upload,
+    feedback_mine,
+    feedback_mine_one,
 )
 from app.impl import ResponseType
 
@@ -87,3 +96,58 @@ def api_feedback_image_upload(feedbackid: int) -> Response:
             _is_admin(),
         )
     )
+
+
+def _me() -> int:
+    return int(get_jwt_identity())
+
+
+@app.route('/api/feedback/mine', methods=['get'])
+@jwt_required()  # type: ignore
+def api_feedback_mine() -> Response:
+    """
+    The signed-in user's messages, newest activity first.
+
+    URL: GET /api/feedback/mine (login). Response 200: [{id, kind, status,
+    page_title, page_url, created, last_activity, first_line,
+    unseen_replies}].
+    """
+    return make_api_response(feedback_mine(_me()))
+
+
+@app.route('/api/feedback/mine/<int:feedbackid>', methods=['get'])
+@jwt_required()  # type: ignore
+def api_feedback_mine_one(feedbackid: int) -> Response:
+    """
+    One of the user's own messages with its conversation; marks the admins'
+    replies seen. Someone else's message: 404.
+
+    URL: GET /api/feedback/mine/<id> (login).
+    """
+    return make_api_response(feedback_mine_one(_me(), feedbackid))
+
+
+@app.route('/api/feedback/<int:feedbackid>/entries', methods=['post'])
+@jwt_required()  # type: ignore
+def api_feedback_add_entry(feedbackid: int) -> Response:
+    """
+    A reply in the site: the signed-in sender's (status -> unread) or an
+    admin's to a signed-in sender (status -> replied).
+
+    URL: POST /api/feedback/<id>/entries (login). Body: {"text": str}.
+    Response 201: {"id": int}; 400 for a visitor's message ("Vierailijalle
+    vastataan sähköpostilla."); 404 for someone else's.
+    """
+    return make_api_response(
+        feedback_add_entry(feedbackid, request.get_json(silent=True), _me(),
+                           _is_admin()))
+
+
+@app.route('/api/feedback/counts', methods=['get'])
+@jwt_required()  # type: ignore
+def api_feedback_counts() -> Response:
+    """
+    URL: GET /api/feedback/counts (login). Response 200: {unseen_replies};
+    for admins also {unread, by_status: {unread, read, replied, done}}.
+    """
+    return make_api_response(feedback_counts(_me(), _is_admin()))

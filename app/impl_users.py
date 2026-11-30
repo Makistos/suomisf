@@ -442,8 +442,18 @@ def get_current_user() -> ResponseType:
     claims = get_jwt()
     name = claims.get('name', '')
     is_admin = claims.get('is_administrator', False)
+    # the caller's own email, for prefilling forms (Palaute)
+    email = None
+    session = new_session()
+    try:
+        user = session.query(User).get(int(get_jwt_identity()))
+        email = user.email if user else None
+    except (ValueError, TypeError, SQLAlchemyError):
+        email = None
+    finally:
+        session.close()
     return ResponseType(
-        {'name': name, 'is_admin': is_admin},
+        {'name': name, 'is_admin': is_admin, 'email': email},
         HttpResponseCode.OK.value
     )
 

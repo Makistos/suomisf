@@ -401,3 +401,83 @@ def test_a_signed_in_sender_and_an_admin_upload_with_login(
     assert resp.status_code == 201
     vid, _ = _visitor_message(client, ip=OTHER_IP)
     assert _upload(client, vid, _png(), headers=user_h).status_code == 403
+
+
+# --- Task 4: the sender's side ---------------------------------------------
+
+
+def _entry(client, fid, text, headers):
+    return client.post(f'/api/feedback/{fid}/entries', json={'text': text},
+                       headers=headers)
+
+
+def test_api_me_returns_the_callers_email(client, user_h):
+    body = client.get('/api/me', headers=user_h).get_json()
+    session = new_session()
+    try:
+        expected = session.query(User.email).filter(
+            User.name == TEST_USER[0]).scalar()
+    finally:
+        session.close()
+    assert 'email' in body and body['email'] == expected
+
+
+def test_the_sender_sees_their_messages_but_no_admin_notes_or_email(
+        client, user_h):
+    fid = _send(client, headers=user_h, email='oma@example.fi')\
+        .get_json()['id']
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(fid)
+        fb.admin_notes = '<p>sisäinen</p>'
+        session.commit()
+    finally:
+        session.close()
+    rows = client.get('/api/feedback/mine', headers=user_h).get_json()
+    row = next(r for r in rows if r['id'] == fid)
+    assert row['status'] == 'unread' and row['unseen_replies'] == 0
+    assert row['first_line'].startswith('WSOY:n 1976')
+    one = client.get(f'/api/feedback/mine/{fid}', headers=user_h).get_json()
+    assert [e['text'] for e in one['entries']] == [
+        'WSOY:n 1976 painoksen kansi on väärä.']
+    assert one['entries'][0]['author'] is None
+    for key in ('admin_notes', 'email', 'ip_hash', 'upload_token'):
+        assert key not in one and key not in row
+
+
+def test_another_user_cannot_open_or_answer(client, user_h, admin_h):
+    fid = _send(client, ip=OTHER_IP).get_json()['id']   # a visitor's
+    assert client.get(f'/api/feedback/mine/{fid}',
+                      headers=user_h).status_code == 404
+    assert _entry(client, fid, 'Minäkin huomasin.', user_h).status_code == 404
+    assert client.get('/api/feedback/mine').status_code == 401
+
+
+def test_replies_move_the_status_and_the_unseen_count(client, user_h, admin_h):
+    fid = _send(client, headers=user_h).get_json()['id']
+    resp = _entry(client, fid, 'Kiitos, korjattu on.', admin_h)
+    assert resp.status_code == 201
+    assert _feedback(fid).status == 'replied'
+    counts = client.get('/api/feedback/counts', headers=user_h).get_json()
+    assert counts['unseen_replies'] == 1 and 'unread' not in counts
+    one = client.get(f'/api/feedback/mine/{fid}', headers=user_h).get_json()
+    assert one['entries'][-1]['from_admin'] is True
+    assert one['entries'][-1]['author'] == TEST_ADMIN[0]
+    counts = client.get('/api/feedback/counts', headers=user_h).get_json()
+    assert counts['unseen_replies'] == 0
+    assert _entry(client, fid, 'Hienoa, kiitos!', user_h).status_code == 201
+    assert _feedback(fid).status == 'unread'
+
+
+def test_an_admin_cannot_reply_to_a_visitor_in_the_site(client, admin_h):
+    fid = _send(client, email='vieras@example.fi').get_json()['id']
+    resp = _entry(client, fid, 'Vastaus sivustolla.', admin_h)
+    assert resp.status_code == 400
+    assert resp.get_json()['msg'] == 'Vierailijalle vastataan sähköpostilla.'
+
+
+def test_counts_for_an_admin(client, admin_h):
+    _send(client)
+    counts = client.get('/api/feedback/counts', headers=admin_h).get_json()
+    assert counts['unread'] >= 1
+    assert set(counts['by_status']) == {'unread', 'read', 'replied', 'done'}

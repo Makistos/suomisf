@@ -16,13 +16,15 @@ import secrets
 from typing import Any, Dict, Optional
 
 from flask import request
+from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import app
 from app.impl import ResponseType
 from app.feedback_images import store_feedback_image
-from app.orm_decl import Feedback, FeedbackEntry, FeedbackImage
+from app.orm_decl import Feedback, FeedbackEntry, FeedbackImage, User
 from app.route_helpers import new_session
+from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
 
 KINDS = ('data', 'bug', 'other')
@@ -248,5 +250,149 @@ def feedback_image_upload(feedback_id: int, entry_id: Optional[int],
                          exp.__class__.__name__)
         return ResponseType('Kuvan tallennus epäonnistui.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    finally:
+        session.close()
+
+
+def _iso(value: Optional[datetime.datetime]) -> Optional[str]:
+    return value.isoformat(timespec='seconds') if value else None
+
+
+def _first_line(fb: Any) -> str:
+    text = fb.entries[0].text if fb.entries else ''
+    return text.strip().splitlines()[0][:120] if text.strip() else ''
+
+
+def _unseen(fb: Any) -> int:
+    return sum(1 for e in fb.entries if e.from_admin and (
+        fb.user_seen_at is None or e.created > fb.user_seen_at))
+
+
+def _names(session: Any, ids: set) -> Dict[int, str]:
+    ids = {i for i in ids if i is not None}
+    if not ids:
+        return {}
+    rows = session.query(User.id, User.name).filter(User.id.in_(ids)).all()
+    return dict(rows)
+
+
+def entry_json(entry: Any, names: Dict[int, str],
+               show_own_author: bool) -> Dict[str, Any]:
+    """ One conversation entry. An admin's entries name the admin; the
+    sender's own entries have author null unless show_own_author. """
+    author = None
+    if entry.from_admin or show_own_author:
+        author = names.get(entry.author_user_id)
+    return {
+        'id': entry.id,
+        'from_admin': entry.from_admin,
+        'author': author,
+        'text': entry.text,
+        'created': _iso(entry.created),
+        'images': [{'id': i.id, 'image_src': i.image_src,
+                    'thumb_src': thumb_src(i.image_src)}
+                   for i in entry.images],
+    }
+
+
+def _page(fb: Any) -> Dict[str, Any]:
+    return {'page_kind': fb.page_kind, 'page_id': fb.page_id,
+            'page_title': fb.page_title, 'page_url': fb.page_url}
+
+
+def feedback_mine(user_id: int) -> ResponseType:
+    """ The signed-in user's messages, newest activity first; never the
+    admins' notes, the email or the IP hash (S8). """
+    session = new_session()
+    try:
+        rows = session.query(Feedback).filter(
+            Feedback.user_id == user_id).all()
+        out = [{
+            'id': fb.id, 'kind': fb.kind, 'status': fb.status,
+            'page_title': fb.page_title, 'page_url': fb.page_url,
+            'created': _iso(fb.created),
+            'last_activity': _iso(max(e.created for e in fb.entries)
+                                  if fb.entries else fb.created),
+            'first_line': _first_line(fb), 'unseen_replies': _unseen(fb),
+        } for fb in rows]
+        out.sort(key=lambda r: r['last_activity'] or '', reverse=True)
+        return ResponseType(out, HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+def feedback_mine_one(user_id: int, feedback_id: int) -> ResponseType:
+    """ One of the user's own messages with its conversation; marks the
+    admins' replies seen. Someone else's message is 404 (S6). """
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        if fb is None or fb.user_id is None or fb.user_id != user_id:
+            return ResponseType('Viestiä ei löydy.',
+                                HttpResponseCode.NOT_FOUND.value)
+        names = _names(session, {e.author_user_id for e in fb.entries})
+        body = {'id': fb.id, 'kind': fb.kind, 'status': fb.status,
+                'created': _iso(fb.created), **_page(fb),
+                'entries': [entry_json(e, names, False)
+                            for e in fb.entries]}
+        fb.user_seen_at = datetime.datetime.now()
+        session.commit()
+        return ResponseType(body, HttpResponseCode.OK.value)
+    finally:
+        session.close()
+
+
+def feedback_add_entry(feedback_id: int, data: Any, user_id: int,
+                       is_admin: bool) -> ResponseType:
+    """ A reply in the site: the sender's (status back to Unread) or an
+    admin's to a signed-in sender (Replied). A visitor is answered by
+    email outside the site. """
+    text, error = _text(data if isinstance(data, dict) else {})
+    if error:
+        return error
+    session = new_session()
+    try:
+        fb = session.query(Feedback).get(feedback_id)
+        is_sender = fb is not None and fb.user_id is not None \
+            and fb.user_id == user_id
+        if fb is None or not (is_sender or is_admin):
+            return ResponseType('Viestiä ei löydy.',
+                                HttpResponseCode.NOT_FOUND.value)
+        from_admin = is_admin and not is_sender
+        if from_admin and fb.user_id is None:
+            return _bad('Vierailijalle vastataan sähköpostilla.')
+        entry = FeedbackEntry(text=text, from_admin=from_admin,
+                              author_user_id=user_id)
+        fb.entries.append(entry)
+        now = datetime.datetime.now()
+        fb.status = 'replied' if from_admin else 'unread'
+        fb.status_by, fb.status_at = user_id, now
+        session.commit()
+        return ResponseType({'id': entry.id}, HttpResponseCode.CREATED.value)
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error('feedback_add_entry: %s', exp.__class__.__name__)
+        return ResponseType('Viestin tallennus epäonnistui.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    finally:
+        session.close()
+
+
+def feedback_counts(user_id: int, is_admin: bool) -> ResponseType:
+    """ The user's unseen admin replies; for admins also the statuses. """
+    session = new_session()
+    try:
+        mine = session.query(Feedback).filter(
+            Feedback.user_id == user_id).all()
+        body: Dict[str, Any] = {
+            'unseen_replies': sum(_unseen(fb) for fb in mine)}
+        if is_admin:
+            rows = session.query(Feedback.status, func.count(Feedback.id))\
+                .group_by(Feedback.status).all()
+            by_status = dict.fromkeys(STATUSES, 0)
+            by_status.update(dict(rows))
+            body['unread'] = by_status['unread']
+            body['by_status'] = by_status
+        return ResponseType(body, HttpResponseCode.OK.value)
     finally:
         session.close()
