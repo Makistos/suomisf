@@ -25,6 +25,10 @@ def escape_markdown(text: str) -> str:
     return _MARKDOWN.sub(r'\\\1', text)
 
 
+def _one_line(text: str) -> str:
+    return ' '.join(text.split())
+
+
 def post_to_discord(content: str) -> bool:
     """ Post to the feedback webhook; False when off or failed. """
     url = app.config.get('DISCORD_FEEDBACK_WEBHOOK') or ''
@@ -55,8 +59,11 @@ def feedback_discord_new(feedback: Any, text: str) -> str:
     lines = [f'**Uusi palaute #{feedback.id}**: '
              f'{KIND_LABELS.get(feedback.kind, feedback.kind)} ({sender})']
     if feedback.page_title or feedback.page_url:
-        title = escape_markdown(feedback.page_title or '')
-        lines.append(f'Sivu: {title} {feedback.page_url or ""}'.rstrip())
+        # one line each, escaped; the address as inline code, so no part of
+        # it can become a masked link (S9)
+        title = escape_markdown(_one_line(feedback.page_title or ''))
+        url = _one_line(feedback.page_url or '').replace('`', '')
+        lines.append(f'Sivu: {title} `{url}`' if url else f'Sivu: {title}')
     excerpt = escape_markdown(text[:EXCERPT].replace('\n', ' '))
     lines.append(f'> {excerpt}')
     lines.append(_admin_link(feedback.id))

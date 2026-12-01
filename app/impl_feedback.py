@@ -72,7 +72,9 @@ def token_hash(token: str) -> str:
 
 def clean_page_url(url: Any) -> Optional[str]:
     """A site path ("/works/1?x=2") or None: no scheme, host,
-    protocol-relative "//" or backslash (S10)."""
+    protocol-relative "//", backslash or control character or space
+    anywhere (browsers drop tab/CR/LF, so "/\t/evil" would become
+    "//evil", S10)."""
     if not isinstance(url, str):
         return None
     url = url.strip()
@@ -80,6 +82,7 @@ def clean_page_url(url: Any) -> Optional[str]:
         not url.startswith('/')
         or url.startswith('//')
         or '\\' in url
+        or any(ord(c) < 0x21 or ord(c) == 0x7F for c in url)
         or len(url) > 500
     ):
         return None
@@ -105,6 +108,19 @@ def _over_limit(session: Any, hashed: str) -> bool:
     in_hour = sum(1 for (created,) in recent if created > hour_ago)
     return in_hour >= LIMIT_HOUR or len(recent) >= LIMIT_DAY
 
+
+
+def _user_over_limit(session: Any, user_id: int) -> bool:
+    """ A signed-in sender's own entries (first messages and replies)
+    under the same limit as sending: 5 an hour, 20 a day (S1). """
+    now = datetime.datetime.now()
+    recent = session.query(FeedbackEntry.created).filter(
+        FeedbackEntry.author_user_id == user_id,
+        FeedbackEntry.from_admin.is_(False),
+        FeedbackEntry.created > now - datetime.timedelta(days=1)).all()
+    hour_ago = now - datetime.timedelta(hours=1)
+    in_hour = sum(1 for (created,) in recent if created > hour_ago)
+    return in_hour >= LIMIT_HOUR or len(recent) >= LIMIT_DAY
 
 def _text(
     data: Dict[str, Any],
@@ -216,14 +232,15 @@ def _may_add_images(fb: Any, user_id: Optional[int], token: Optional[str],
 def _target_entry(fb: Any, entry_id: Optional[int], user_id: Optional[int],
                   is_admin: bool) -> Optional[Any]:
     """ The entry the picture belongs to: the one named, else the newest
-    by the uploader (an admin's newest reply; a visitor's first message). """
+    by the uploader (a signed-in user or admin by their account, also an
+    admin's own message; a token visitor's message). """
     if entry_id is not None:
         return next((e for e in fb.entries if e.id == entry_id), None)
     for entry in reversed(fb.entries):
-        if is_admin and entry.from_admin:
+        if user_id is not None and entry.author_user_id == user_id:
             return entry
-        if not is_admin and not entry.from_admin and (
-                user_id is None or entry.author_user_id == user_id):
+        if user_id is None and not entry.from_admin \
+                and entry.author_user_id is None:
             return entry
     return None
 
@@ -370,6 +387,8 @@ def feedback_add_entry(feedback_id: int, data: Any, user_id: int,
         from_admin = is_admin and not is_sender
         if from_admin and fb.user_id is None:
             return _bad('Vierailijalle vastataan sähköpostilla.')
+        if not from_admin and _user_over_limit(session, user_id):
+            return ResponseType(MSG_TOO_MANY, TOO_MANY)
         entry = FeedbackEntry(text=text, from_admin=from_admin,
                               author_user_id=user_id)
         fb.entries.append(entry)

@@ -671,3 +671,58 @@ def test_a_followup_is_posted_but_an_admin_reply_is_not(
 def test_the_bot_trap_posts_nothing(client, hook):
     _send(client, website='x')
     assert hook.calls == []
+
+
+# --- Final review fixes -----------------------------------------------------
+
+
+def test_an_admin_adds_pictures_to_their_own_message(client, admin_h):
+    # I-1: an admin who sends a message (as its sender) uploads without
+    # entry_id, as the dialog does
+    fid = _send(client, headers=admin_h).get_json()['id']
+    assert _upload(client, fid, _png(), headers=admin_h).status_code == 201
+
+
+@pytest.mark.parametrize('url', ['/\t/evil.example/x', '/\n/evil.example/x',
+                                 '/\r/evil.example/x', '/works/1 x'])
+def test_control_characters_in_a_page_url_drop_it(client, url):
+    # I-2: browsers drop tab/CR/LF, so '/\t/evil' would become '//evil'
+    resp = _send(client, page_url=url)
+    assert resp.status_code == 201
+    assert _feedback(resp.get_json()['id']).page_url is None
+
+
+def test_discord_gets_the_page_escaped_on_one_line(client, hook):
+    # I-3: a page address can't make a masked link; a title can't add lines
+    _send(client, page_url='/works/1[x](https://evil.example/login)',
+          page_title='x\nhttps://evil.example/admin?tyokalu=palaute&viesti=5')
+    content = hook.calls[0]['json']['content']
+    assert '`/works/1[x](https://evil.example/login)`' in content
+    assert '\nhttps://evil.example' not in content
+
+
+def test_replies_have_the_send_limit_too(client, user_h):
+    # I-4: the first message and 4 replies are 5 in an hour; the 6th is 429
+    fid = _send(client, headers=user_h).get_json()['id']
+    for i in range(4):
+        assert _entry(client, fid, f'Vastaus numero {i} tähän.',
+                      user_h).status_code == 201
+    resp = _entry(client, fid, 'Kuudes viesti tunnissa.', user_h)
+    assert resp.status_code == 429
+
+
+@pytest.mark.parametrize('ext', ['.bmp', '.tiff', '.ppm'])
+def test_only_jpeg_png_and_webp_are_accepted(client, ext):
+    # I-5: other formats OpenCV decodes are refused before decoding
+    data = cv2.imencode(ext, np.full((40, 40, 3), 120, np.uint8))[1]
+    fid, token = _visitor_message(client)
+    resp = _upload(client, fid, data.tobytes(), 'kuva' + ext, token)
+    assert resp.status_code == 400
+    assert resp.get_json()['msg'] == 'Kuva ei kelpaa.'
+
+
+def test_webp_is_accepted(client):
+    data = cv2.imencode('.webp', np.full((40, 40, 3), 120, np.uint8))[1]
+    fid, token = _visitor_message(client)
+    assert _upload(client, fid, data.tobytes(), 'k.webp', token)\
+        .status_code == 201

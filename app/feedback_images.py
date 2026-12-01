@@ -18,13 +18,21 @@ MAX_SIDE = 2000
 JPEG_QUALITY = 85
 
 
+def _allowed_format(data: bytes) -> bool:
+    """ JPEG, PNG or WebP by their opening bytes: no other OpenCV decoder
+    (TIFF, JPEG 2000, HDR, PxM...) is reachable from the upload (S3). """
+    return (data[:3] == b'\xff\xd8\xff'
+            or data[:8] == b'\x89PNG\r\n\x1a\n'
+            or (data[:4] == b'RIFF' and data[8:12] == b'WEBP'))
+
+
 def store_feedback_image(data: bytes) -> str:
     """ Check, scale (at most MAX_SIDE px) and save a picture.
 
     Returns its URL (FEEDBACK_IMG_DIR + random name). Raises
     ValueError('Kuva ei kelpaa.') for anything that isn't a picture.
     """
-    if not data:
+    if not data or not _allowed_format(data):
         raise ValueError('Kuva ei kelpaa.')
     buffer = np.frombuffer(data, dtype=np.uint8)
     try:
