@@ -36,6 +36,10 @@ class Config(object):
     FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
     # Palaute: Discord webhook for new messages; empty = off (secret, .env)
     DISCORD_FEEDBACK_WEBHOOK = os.environ.get('DISCORD_FEEDBACK_WEBHOOK', '')
+    # Palaute send limit per sender (S1); the E2E backend raises it, since
+    # a test run sends many messages as the same Test User
+    FEEDBACK_LIMIT_HOUR = int(os.environ.get('FEEDBACK_LIMIT_HOUR', '5'))
+    FEEDBACK_LIMIT_DAY = int(os.environ.get('FEEDBACK_LIMIT_DAY', '20'))
     # How long a password-reset link stays valid (seconds).
     PASSWORD_RESET_MAX_AGE = int(
         os.environ.get('PASSWORD_RESET_MAX_AGE', '3600'))

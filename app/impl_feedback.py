@@ -94,6 +94,11 @@ def valid_email(email: str) -> bool:
     return len(email) <= 254 and _EMAIL.match(email) is not None
 
 
+def _limit(period: str) -> int:
+    default = LIMIT_HOUR if period == 'HOUR' else LIMIT_DAY
+    return int(app.config.get(f'FEEDBACK_LIMIT_{period}', default))
+
+
 def _over_limit(session: Any, hashed: str) -> bool:
     now = datetime.datetime.now()
     recent = (
@@ -106,7 +111,7 @@ def _over_limit(session: Any, hashed: str) -> bool:
     )
     hour_ago = now - datetime.timedelta(hours=1)
     in_hour = sum(1 for (created,) in recent if created > hour_ago)
-    return in_hour >= LIMIT_HOUR or len(recent) >= LIMIT_DAY
+    return in_hour >= _limit('HOUR') or len(recent) >= _limit('DAY')
 
 
 
@@ -120,7 +125,7 @@ def _user_over_limit(session: Any, user_id: int) -> bool:
         FeedbackEntry.created > now - datetime.timedelta(days=1)).all()
     hour_ago = now - datetime.timedelta(hours=1)
     in_hour = sum(1 for (created,) in recent if created > hour_ago)
-    return in_hour >= LIMIT_HOUR or len(recent) >= LIMIT_DAY
+    return in_hour >= _limit('HOUR') or len(recent) >= _limit('DAY')
 
 def _text(
     data: Dict[str, Any],
