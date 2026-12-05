@@ -26,6 +26,16 @@ Dragon 2022–` or `failed tmdb:movie/841: …`) and a summary
 (`suomisf (production): 2 read, 0 failed.`). A run with nothing to do takes
 a few seconds. A failed read is not a failed run: it is retried the next day.
 
+## Deploying a change with a migration
+
+Run the migration **before** starting the new backend. The backend runs
+`create_all()` when it starts: a table it cannot see yet is created in the
+first schema of the search path (`public` on the server), and that empty copy
+then hides the real `suomisf` table. That happened with 055 (2026-12-05):
+the rows were moved into `suomisf.adaptation` and `public.adaptation` was
+dropped. The `Adaptation` model now names its schema, so this table can't be
+created in `public` again; other models still follow the search path.
+
 ## Setup
 
 1. **The TMDb token** in the workstation's `.env` (and the server's, for the

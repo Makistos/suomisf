@@ -58,3 +58,12 @@ def test_canonical_elonet_and_archive():
         'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
     assert canonical_url({'source': 'archive', 'source_id': 'lost_world'}) == \
         'https://archive.org/details/lost_world'
+
+
+def test_adaptation_table_is_in_the_suomisf_schema():
+    # without it, the unqualified name follows the search path ('public, suomisf' on the server): a backend
+    # started before migration 055 had create_all() make a second, empty table in public, which the app then used
+    from sqlalchemy import select
+    from app.orm_decl import Adaptation
+    assert Adaptation.__table__.schema == 'suomisf'
+    assert 'suomisf.adaptation' in str(select(Adaptation.id))

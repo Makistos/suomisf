@@ -1807,6 +1807,9 @@ class Adaptation(Base):
     worked out from worklink and the tags, so this only caches the source.
     """
     __tablename__ = 'adaptation'
+    # Named, not left to the search path: a backend started before migration 055 otherwise had
+    # create_all() make its own empty table in public, which then hid the real one.
+    __table_args__ = {'schema': 'suomisf'}
     id = Column(Integer, primary_key=True)
     source = Column(String(10), nullable=False)
     source_id = Column(String(40), nullable=False)
