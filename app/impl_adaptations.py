@@ -103,6 +103,49 @@ def read_new_adaptations(work_id: int, *, readers: Optional[Readers] = None) -> 
         app.logger.error(f'read_new_adaptations({work_id}): {exp}')
 
 
+REFRESH_AFTER = datetime.timedelta(days=30)
+
+
+def due_for_refresh(session: Any, now: datetime.datetime) -> List[Any]:
+    """ Rows the daily job reads again: running series over 30 days old, and failed reads.
+
+    A Wikidata item rejected as not a film or series is never read again.
+    """
+    rows = session.query(Adaptation).filter(
+        ((Adaptation.running.is_(True)) & (Adaptation.error.is_(None))
+         & (Adaptation.fetched_at < now - REFRESH_AFTER))
+        | ((Adaptation.error.isnot(None))
+           & (~Adaptation.error.startswith(NOT_AN_ADAPTATION)))).all()
+    return rows
+
+
+def unread_links(session: Any) -> List[Tuple[str, str]]:
+    """ TMDb and Wikidata items linked from tagged works that have no row yet. """
+    known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
+    works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).all()
+    found = [(p['source'], p['source_id']) for w in works for p, _ in _parsed_links(w)
+             if p['source'] != 'imdb']
+    return [item for item in dict.fromkeys(found) if item not in known]
+
+
+def refresh(session: Any, now: datetime.datetime, readers: Optional[Readers] = None) -> List[str]:
+    """ The daily job's work: re-read due rows, read unread links; one report line each. """
+    readers = readers or default_readers()
+    todo = [(r.source, r.source_id) for r in due_for_refresh(session, now)] + unread_links(session)
+    report = []
+    for source, source_id in dict.fromkeys(todo):
+        _store(session, source, source_id, readers[source])
+        session.commit()
+        row = session.query(Adaptation).filter_by(source=source, source_id=source_id).one()
+        if row.error:
+            report.append(f'failed {source}:{source_id}: {row.error}')
+        else:
+            years = f'{row.year_start or ""}' + (
+                f'–{row.year_end}' if row.year_end else ('–' if row.running else ''))
+            report.append(f'read {source}:{source_id}: {row.title_fi or row.orig_title} {years}'.rstrip())
+    return report
+
+
 def _line(key: str, kind: Optional[str] = None) -> Dict[str, Any]:
     return {'key': key, 'kind': kind, 'title_fi': None, 'orig_title': None, 'year_start': None,
             'year_end': None, 'running': False, 'directors': [], 'channels': [], 'links': [],

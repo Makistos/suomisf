@@ -1,0 +1,56 @@
+# Sovitukset: the daily refresh job
+
+Adaptation details (films and TV series of works tagged *elokuva* or
+*tv-sarja*) are read from TMDb or Wikidata right after an admin's save
+(`app/impl_adaptations.py`). This job, run daily on the workstation, does
+the rest:
+
+- re-reads **series still running** whose reading is over 30 days old, until
+  they get an end year;
+- re-reads items whose **last read failed** (TMDb down or slow during a save);
+- reads links of tagged works that were **never read**.
+
+A Wikidata item that is not a film or series (the book's own item) is never
+read again. Design: suomisf-ui `docs/ui-redesign/pages/sovitukset.md`.
+
+| File | What |
+|---|---|
+| `scripts/adaptations_refresh.py` | the job (`--prod` for production); advisory lock 7301003 |
+| `scripts/adaptations_job.sh` | opens the tunnel (the similarity jobs' settings), runs the job, closes it |
+| `scripts/systemd/suomisf-adaptations.service` | runs the script |
+| `scripts/systemd/suomisf-adaptations.timer` | daily, catching up after the machine was off |
+| `scripts/systemd/suomisf-adaptations-failed.service` | a desktop notification when a run fails |
+
+**What a run prints:** one line per item (`read tmdb:tv/94997: House of the
+Dragon 2022–` or `failed tmdb:movie/841: …`) and a summary
+(`suomisf (production): 2 read, 0 failed.`). A run with nothing to do takes
+a few seconds. A failed read is not a failed run: it is retried the next day.
+
+## Setup
+
+1. **The TMDb key** in the workstation's `.env` (and the server's, for the
+   reads on save): `TMDB_API_KEY=` with a TMDb API key (read access).
+2. **The tunnel** is the similarity jobs' (`docs/similarity-timer.md`, steps 1–2):
+   `~/.config/suomisf/similarity.env` and `DATABASE_URL_TAG_SIMILARITY_PROD`
+   in `.env`.
+3. **Grants on production** for the role in `DATABASE_URL_TAG_SIMILARITY_PROD` (`tag_similarity`, `docs/tag-similarity-running.md`)
+   (after migration 055), as the database owner:
+
+   ```sql
+   GRANT SELECT ON suomisf.work, suomisf.worktag, suomisf.worklink, suomisf.tag TO tag_similarity;
+   GRANT SELECT, INSERT, UPDATE ON suomisf.adaptation TO tag_similarity;
+   GRANT USAGE ON SEQUENCE suomisf.adaptation_id_seq TO tag_similarity;
+   ```
+
+4. **A first run by hand:** `scripts/adaptations_job.sh` (or `--dev` for the
+   dev database).
+5. **The timer:**
+
+   ```sh
+   cp scripts/systemd/suomisf-adaptations*.{service,timer} ~/.config/systemd/user/
+   systemctl --user daemon-reload
+   systemctl --user enable --now suomisf-adaptations.timer
+   systemctl --user list-timers suomisf-adaptations.timer
+   ```
+
+   The log: `journalctl --user -u suomisf-adaptations`.
