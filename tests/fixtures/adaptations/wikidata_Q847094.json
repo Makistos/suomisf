@@ -1,0 +1,690 @@
+{
+ "entities": {
+  "Q847094": {
+   "id": "Q847094",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "The Hitchhiker's Guide to the Galaxy"
+    }
+   },
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P31",
+       "hash": "40a93c25a36e6a07478de6eca4ba68f5b9aaa85f",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 5398426,
+         "id": "Q5398426"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q847094$112f5201-4423-0ae1-8970-40dace66bb90",
+      "rank": "normal"
+     }
+    ],
+    "P57": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P57",
+       "hash": "8443f269594bbeba973ed4cf6f3789b69b83630d",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 4706955,
+         "id": "Q4706955"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q847094$5372A805-DFA2-4CC6-9781-ABFC4CE05C21",
+      "rank": "normal"
+     }
+    ],
+    "P449": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P449",
+       "hash": "ff6e00cc77ff16619395a5877a335de88165515a",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 216108,
+         "id": "Q216108"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q847094$A4E9D4DE-239E-409C-A001-E8A192A2FC38",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "fa278ebfc458360e5aed63d5058cca83c46134f1",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "e4f6d9441d0600513c4533c672b5ab472dc73694",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 328,
+             "id": "Q328"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143"
+        ]
+       }
+      ]
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P449",
+       "hash": "27417b1ac7efe55e663201390e4060cb1e382438",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 215616,
+         "id": "Q215616"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q847094$E0A64358-1E81-4B33-87B5-DE435356EB2B",
+      "rank": "normal"
+     }
+    ],
+    "P580": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P580",
+       "hash": "c1db204f5583f3a5406600745e48753490b882ab",
+       "datavalue": {
+        "value": {
+         "time": "+1981-01-05T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 11,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "id": "Q847094$A0F54CA5-1C04-443E-BFE8-86D704F8B50F",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "700ce2a82225eb8fe18707831eb1cd35c32f5a07",
+        "snaks": {
+         "P6467": [
+          {
+           "snaktype": "value",
+           "property": "P6467",
+           "hash": "318f6a19b1b79afd8cedfc6110e9d5c8400f048c",
+           "datavalue": {
+            "value": "c094f2c8-9db0-4e55-a5b9-797872bfdf40",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "55783fe8968e5c601d11c58635e30cd10a21e0e1",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 1630304,
+             "id": "Q1630304"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "d78b41e6e38956f96b9eca20b6fa9b2a1b566263",
+           "datavalue": {
+            "value": {
+             "time": "+2020-05-13T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P6467",
+         "P248",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ],
+    "P582": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P582",
+       "hash": "5c5563abd3eacabefc6de740d5e57d78b9c3def2",
+       "datavalue": {
+        "value": {
+         "time": "+1981-02-09T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 11,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "id": "Q847094$E8E5074E-3EE0-4F77-A060-741B28512F25",
+      "rank": "normal"
+     }
+    ],
+    "P345": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P345",
+       "hash": "0799ce784162c6272d42fa3651a7c9b1396f4840",
+       "datavalue": {
+        "value": "tt0081874",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "q847094$81AB63F2-1551-4504-B531-DC3E9B58C43B",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "9a24f7c0208b05d6be97077d855671d1dfdbc0dd",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "d38375ffe6fe142663ff55cd783aa4df4301d83d",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 48183,
+             "id": "Q48183"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143"
+        ]
+       },
+       {
+        "hash": "dfdd9f78acbfe3c1486c9b30168e3aba65966095",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "d1ea2fcaf082de1d8a61c2ac04afbd3ea814f0de",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 18709181,
+             "id": "Q18709181"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P6127": [
+          {
+           "snaktype": "value",
+           "property": "P6127",
+           "hash": "900ec3c0824cc77c5befa9849b428594686bca54",
+           "datavalue": {
+            "value": "the-hitch-hikers-guide-to-the-galaxy",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "14a1cfb67d8eaa600d890dcfcdc29cf3800a517e",
+           "datavalue": {
+            "value": {
+             "time": "+2019-06-23T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P6127",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ],
+    "P1476": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1476",
+       "hash": "b2ac34bc9b0117aaa9b666ca1c2723b7466aeff6",
+       "datavalue": {
+        "value": {
+         "text": "The Hitchhiker's Guide to the Galaxy",
+         "language": "en"
+        },
+        "type": "monolingualtext"
+       },
+       "datatype": "monolingualtext"
+      },
+      "type": "statement",
+      "id": "Q847094$fc888b75-4bb0-97a6-68c4-becae5919eb5",
+      "rank": "normal"
+     }
+    ],
+    "P4947": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P4947",
+       "hash": "72def8160efaab80898dea46232458e37b8f35fd",
+       "datavalue": {
+        "value": "64353",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "Q847094$DA04EBE7-A238-494B-A2B4-DF7DB3B23342",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "dfdd9f78acbfe3c1486c9b30168e3aba65966095",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "d1ea2fcaf082de1d8a61c2ac04afbd3ea814f0de",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 18709181,
+             "id": "Q18709181"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P6127": [
+          {
+           "snaktype": "value",
+           "property": "P6127",
+           "hash": "900ec3c0824cc77c5befa9849b428594686bca54",
+           "datavalue": {
+            "value": "the-hitch-hikers-guide-to-the-galaxy",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "14a1cfb67d8eaa600d890dcfcdc29cf3800a517e",
+           "datavalue": {
+            "value": {
+             "time": "+2019-06-23T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P6127",
+         "P813"
+        ]
+       },
+       {
+        "hash": "35f4ed3cc3376c37b48b32e59672a5af2938274d",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "01c5ccdb20291acf36831371f5891341513dc666",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 20828898,
+             "id": "Q20828898"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P11797": [
+          {
+           "snaktype": "value",
+           "property": "P11797",
+           "hash": "201760a29ff588d59f692d581849a13bfbaea92f",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 37312,
+             "id": "Q37312"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P345": [
+          {
+           "snaktype": "value",
+           "property": "P345",
+           "hash": "0799ce784162c6272d42fa3651a7c9b1396f4840",
+           "datavalue": {
+            "value": "tt0081874",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "f794e0939e62568f014684eaf8b328fd49ddd187",
+           "datavalue": {
+            "value": {
+             "time": "+2021-05-28T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P11797",
+         "P345",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ],
+    "P4983": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P4983",
+       "hash": "2a7aac184877fce12fc5731909a10dca2ef7b1c5",
+       "datavalue": {
+        "value": "2048",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "Q847094$7FA5903F-1A52-493A-A784-F85C4FFC2B4C",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "dc50adefba8607bfcda18dcce9844bbc3d764a55",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "01c5ccdb20291acf36831371f5891341513dc666",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 20828898,
+             "id": "Q20828898"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P646": [
+          {
+           "snaktype": "value",
+           "property": "P646",
+           "hash": "10c5702d70e4ed1ec4d2523ed55b6fc393a8f74e",
+           "datavalue": {
+            "value": "/m/0637tk",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "f794e0939e62568f014684eaf8b328fd49ddd187",
+           "datavalue": {
+            "value": {
+             "time": "+2021-05-28T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P646",
+         "P813"
+        ]
+       },
+       {
+        "hash": "2fca6cb680ef0ef47777b9607cbdbf682ac07bb7",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "01c5ccdb20291acf36831371f5891341513dc666",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 20828898,
+             "id": "Q20828898"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P345": [
+          {
+           "snaktype": "value",
+           "property": "P345",
+           "hash": "0799ce784162c6272d42fa3651a7c9b1396f4840",
+           "datavalue": {
+            "value": "tt0081874",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "f794e0939e62568f014684eaf8b328fd49ddd187",
+           "datavalue": {
+            "value": {
+             "time": "+2021-05-28T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P345",
+         "P813"
+        ]
+       },
+       {
+        "hash": "9899fdf9d898a4e7e5e67e4de7eb7a21f5ee978d",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "01c5ccdb20291acf36831371f5891341513dc666",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 20828898,
+             "id": "Q20828898"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P4835": [
+          {
+           "snaktype": "value",
+           "property": "P4835",
+           "hash": "e9cc4419465fa642ae438332a6eaf156641c8f50",
+           "datavalue": {
+            "value": "78142",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "f794e0939e62568f014684eaf8b328fd49ddd187",
+           "datavalue": {
+            "value": {
+             "time": "+2021-05-28T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P4835",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

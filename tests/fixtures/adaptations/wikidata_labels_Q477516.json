@@ -1,0 +1,19 @@
+{
+ "entities": {
+  "Q1997305": {
+   "type": "item",
+   "id": "Q1997305",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "CITV"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "CITV"
+    }
+   }
+  }
+ },
+ "success": 1
+}

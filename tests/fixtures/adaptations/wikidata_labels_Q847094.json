@@ -1,0 +1,43 @@
+{
+ "entities": {
+  "Q215616": {
+   "type": "item",
+   "id": "Q215616",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "PBS"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "Public Broadcasting Service"
+    }
+   }
+  },
+  "Q216108": {
+   "type": "item",
+   "id": "Q216108",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "BBC Two"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "BBC Two"
+    }
+   }
+  },
+  "Q4706955": {
+   "type": "item",
+   "id": "Q4706955",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "Alan J. W. Bell"
+    }
+   }
+  }
+ },
+ "success": 1
+}

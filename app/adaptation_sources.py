@@ -27,6 +27,7 @@ WIKIDATA_FILM = {
 WIKIDATA_TV = {
     'Q5398426', 'Q1259759', 'Q581714',  # television series, miniseries, animated series
     'Q526877', 'Q15416', 'Q63952888',  # web series, television program, anime television series
+    'Q117467246',  # animated television series
 }
 
 Get = Callable[..., Any]
@@ -180,7 +181,12 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         running = start is not None and end is None
     imdb = _values(claims, 'P345')
     tmdb_movie, tmdb_tv = _values(claims, 'P4947'), _values(claims, 'P4983')
-    tmdb_id = f'movie/{tmdb_movie[0]}' if tmdb_movie else (f'tv/{tmdb_tv[0]}' if tmdb_tv else None)
+    # an item may carry both ids (a series also listed as a TMDb movie):
+    # the id of the item's own kind wins
+    by_kind = [('movie', tmdb_movie), ('tv', tmdb_tv)]
+    if kind == 'tv':
+        by_kind.reverse()
+    tmdb_id = next((f'{path}/{ids[0]}' for path, ids in by_kind if ids), None)
     # '_v': read by the reader that collects these ids (migration 056); older rows are re-read once
     ext_ids: dict[str, str] = {'_v': '1'}
     elonet = _values(claims, 'P2346')

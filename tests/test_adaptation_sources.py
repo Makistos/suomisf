@@ -68,6 +68,24 @@ def test_wikidata_ended_series():
     assert data.imdb_id == 'tt0944947'
 
 
+def test_wikidata_series_with_a_tmdb_movie_id_joins_the_tmdb_series():
+    """ Hitchhiker's Guide 1981 is a TV series on Wikidata but carries both
+    a TMDb movie id and a TMDb series id: the series id is the one that
+    matches. """
+    data = read_wikidata('Q847094', get=wikidata_get('Q847094'))
+    assert data.kind == 'tv'
+    assert data.tmdb_id == 'tv/2048'
+
+
+def test_wikidata_animated_television_series_class():
+    """ Watership Down 1999: Q117467246 'animated television series' only. """
+    data = read_wikidata('Q477516', get=wikidata_get('Q477516'))
+    assert data.kind == 'tv'
+    assert data.title_fi == 'Ruohometsän kansa'
+    assert (data.year_start, data.year_end) == (1999, 2001)
+    assert data.tmdb_id == 'tv/11690'
+
+
 def test_wikidata_novel_rejected():
     with pytest.raises(NotAnAdaptation) as e:
         read_wikidata('Q190192', get=wikidata_get('Q190192'))
