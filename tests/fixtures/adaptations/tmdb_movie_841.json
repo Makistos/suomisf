@@ -1,0 +1,39 @@
+{
+ "id": 841,
+ "title": "Dune",
+ "original_title": "Dune",
+ "release_date": "1984-12-14",
+ "status": "Released",
+ "networks": [],
+ "external_ids": {
+  "imdb_id": "tt0087182"
+ },
+ "translations": {
+  "translations": [
+   {
+    "iso_3166_1": "FI",
+    "iso_639_1": "fi",
+    "name": "suomi",
+    "english_name": "Finnish",
+    "data": {
+     "homepage": "",
+     "overview": "On vuosi 10191. Aavikkoplaneetta Arrakis on uhkaava ja epäystävällinen planeetta - jättiläismäiset, kilometrejä pitkät hirviöt käyttävät ihmisiä ravinnokseen, kuin hyönteisiä ja raivokkaat hiekkamyrskyt muuttavat ihmislihan pölyksi muutamassa sekunnissa. Se on myös on ainoa paikka, josta saa Melange-maustetta, universumin arvokkainta ainetta, joka on avain kuolemattomuuteen ja kosmiseen voimaan, sen avulla liikutaan paitsi ajassa myös maailmankaikkeudessa. Sillä, jolla on kasvi on myös universumin valta. Kaksi suurta sukua taistelee oikeudesta maustetuotantoon, mutta kun petos tuhoaa suvuista toisen, nuoren miehen on kohdattava kohtalonsa ja saatava planeetta hallintaansa. Elokuva pohjautuu Frank Hebertin samannimiseen menestysromaaniin, jota on myyty jo  yli 30 miljoonaa kappaletta.",
+     "runtime": 140,
+     "tagline": "Paikka, josta et ole osannut edes uneksia.",
+     "title": "Dyyni"
+    }
+   }
+  ]
+ },
+ "alternative_titles": {
+  "titles": []
+ },
+ "credits": {
+  "crew": [
+   {
+    "job": "Director",
+    "name": "David Lynch"
+   }
+  ]
+ }
+}

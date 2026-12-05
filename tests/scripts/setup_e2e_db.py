@@ -59,22 +59,23 @@ E2E_LINKS = [
     (2949, 'https://www.imdb.com/title/tt0087182/'),
     (2950, 'https://www.themoviedb.org/movie/841'),
     (5332, 'https://www.themoviedb.org/movie/841'),
-    (5332, 'https://www.themoviedb.org/tv/6006'),
+    (5332, 'https://www.themoviedb.org/tv/19566'),
     (3653, 'https://www.themoviedb.org/movie/694'),
     (3653, 'https://www.imdb.com/title/tt0081505/'),
     (3653, 'https://www.imdb.com/title/tt0118460/'),
-    (4275, 'https://www.themoviedb.org/tv/1918'),
+    (4275, 'https://www.themoviedb.org/tv/2048'),
     (4275, 'https://www.themoviedb.org/movie/7453'),
-    (3272, 'https://www.themoviedb.org/movie/800001'),
+    (3272, 'https://www.themoviedb.org/movie/608236'),
 ]
 E2E_ADAPTATIONS = [
     dict(source_id='movie/841', kind='film', orig_title='Dune', title_fi='Dyyni', year_start=1984,
          directors=['David Lynch'], imdb_id='tt0087182'),
-    dict(source_id='tv/6006', kind='tv', orig_title="Frank Herbert's Dune", year_start=2000,
-         year_end=2000, channels=['Sci Fi Channel']),
+    dict(source_id='tv/19566', kind='tv', orig_title="Frank Herbert's Dune",
+         title_fi='Frank Herbertin Dyyni', year_start=2000, year_end=2000, channels=['Syfy'],
+         imdb_id='tt0142032'),
     dict(source_id='movie/694', kind='film', orig_title='The Shining', title_fi='Hohto',
          year_start=1980, directors=['Stanley Kubrick'], imdb_id='tt0081505'),
-    dict(source_id='tv/1918', kind='tv', orig_title="The Hitchhiker's Guide to the Galaxy",
+    dict(source_id='tv/2048', kind='tv', orig_title="The Hitchhiker's Guide to the Galaxy",
          title_fi='Linnunradan käsikirja liftareille', year_start=1981, year_end=1981,
          channels=['BBC Two']),
     dict(source_id='movie/7453', kind='film', orig_title="The Hitchhiker's Guide to the Galaxy",
@@ -84,13 +85,13 @@ E2E_ADAPTATIONS = [
 
 
 def seed_e2e_adaptations():
-    """ Replaces the Sovitukset E2E links and rows (movie/800001 stays unread). """
+    """ Replaces the Sovitukset E2E links and rows (movie/608236 stays unread). """
     import datetime
     from app import app, db
     from app.orm_decl import Adaptation, WorkLink
     with app.app_context():
         db.session.query(WorkLink).filter_by(description=E2E_LINK_NOTE).delete()
-        ids = [a['source_id'] for a in E2E_ADAPTATIONS] + ['movie/800001']
+        ids = [a['source_id'] for a in E2E_ADAPTATIONS] + ['movie/608236']
         db.session.query(Adaptation).filter(
             Adaptation.source == 'tmdb', Adaptation.source_id.in_(ids)).delete(
                 synchronize_session=False)

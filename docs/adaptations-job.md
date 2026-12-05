@@ -28,8 +28,10 @@ a few seconds. A failed read is not a failed run: it is retried the next day.
 
 ## Setup
 
-1. **The TMDb key** in the workstation's `.env` (and the server's, for the
-   reads on save): `TMDB_API_KEY=` with a TMDb API key (read access).
+1. **The TMDb token** in the workstation's `.env` (and the server's, for the
+   reads on save): `TMDB_API_KEY=` with TMDb's **API read access token** (the
+   long `eyJ…` one, not the short API key). It is sent as a bearer header, so
+   it never appears in an address, a stored error or a log.
 2. **The tunnel** is the similarity jobs' (`docs/similarity-timer.md`, steps 1–2):
    `~/.config/suomisf/similarity.env` and `DATABASE_URL_TAG_SIMILARITY_PROD`
    in `.env`.

@@ -150,13 +150,58 @@ def wikidata_fi_label(qid: str, *, timeout: float = TIMEOUT, get: Get = requests
     return ((_entity(qid, get, timeout).get('labels', {}).get('fi')) or {}).get('value')
 
 
+TMDB_RUNNING = {'Returning Series', 'In Production', 'Planned'}
+TMDB_APPEND = {'movie': 'credits,external_ids,translations,alternative_titles',
+               'tv': 'external_ids,translations,alternative_titles'}
+
+
+def _tmdb_year(date: Optional[str]) -> Optional[int]:
+    try:
+        return int((date or '')[:4]) or None
+    except ValueError:
+        return None
+
+
 def read_tmdb(source_id: str, *, api_key: str, timeout: float = TIMEOUT, get: Get = requests.get) -> AdaptationData:
     """ A TMDb movie or series ('movie/841', 'tv/1399').
 
-    Without a key nothing is requested and the error says so; the field
-    mapping is added with the captured TMDb fixtures (plan Task 2b).
+    api_key is TMDb's API read access token, sent as a bearer header: never in
+    the address, so never in an error message or a log. Without one nothing
+    is requested.
     """
-    del timeout, get
     if not api_key:
         raise AdaptationReadError('TMDB_API_KEY puuttuu')
-    raise AdaptationReadError(f'TMDb-lukija ei ole vielä käytössä: {source_id}')
+    kind_path = source_id.split('/', 1)[0]
+    if kind_path not in TMDB_APPEND:
+        raise AdaptationReadError(f'tuntematon TMDb-tunniste: {source_id}')
+    url = f'https://api.themoviedb.org/3/{source_id}'
+    try:
+        r = get(url, params={'append_to_response': TMDB_APPEND[kind_path]}, timeout=timeout,
+                headers={**USER_AGENT, 'Authorization': f'Bearer {api_key}', 'Accept': 'application/json'})
+        r.raise_for_status()
+        data = r.json()
+    except (requests.RequestException, ValueError) as exp:
+        raise AdaptationReadError(f'{url}: {exp}') from exp
+    film = kind_path == 'movie'
+    orig = (data.get('original_title') if film else data.get('original_name')) \
+        or data.get('title') or data.get('name') or source_id
+    fi = next((t.get('data', {}) for t in data.get('translations', {}).get('translations', [])
+               if t.get('iso_639_1') == 'fi'), {})
+    alt = data.get('alternative_titles', {})
+    alt_fi = next((a.get('title') for a in alt.get('titles', alt.get('results', []))
+                   if a.get('iso_3166_1') == 'FI'), None)
+    title_fi = _finnish(fi.get('title' if film else 'name') or alt_fi, orig)
+    if film:
+        start, end, running = _tmdb_year(data.get('release_date')), None, False
+        directors = [c['name'] for c in data.get('credits', {}).get('crew', []) if c.get('job') == 'Director']
+        channels: list[str] = []
+    else:
+        running = data.get('status') in TMDB_RUNNING
+        start = _tmdb_year(data.get('first_air_date'))
+        end = None if running else _tmdb_year(data.get('last_air_date'))
+        directors = []
+        channels = [n['name'] for n in data.get('networks', []) if n.get('name')]
+    return AdaptationData(
+        kind='film' if film else 'tv', orig_title=orig, title_fi=title_fi, year_start=start,
+        year_end=end, running=running, directors=directors, channels=channels,
+        imdb_id=(data.get('external_ids') or {}).get('imdb_id') or None, tmdb_id=source_id)

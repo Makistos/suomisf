@@ -99,6 +99,80 @@ def test_tmdb_without_key_raises():
         read_tmdb('movie/841', api_key='', get=get)
 
 
+def tmdb_get(source_id, status=200, calls=None):
+    """ A stand-in for requests.get serving a captured TMDb item. """
+    def get(url, params=None, headers=None, timeout=None):
+        if calls is not None:
+            calls.append({'url': url, 'params': params, 'headers': headers})
+        assert url == f'https://api.themoviedb.org/3/{source_id}'
+        return _Response(_fixture(f"tmdb_{source_id.replace('/', '_')}.json"), status)
+    return get
+
+
+def test_tmdb_film():
+    data = read_tmdb('movie/841', api_key='token', get=tmdb_get('movie/841'))
+    assert (data.kind, data.orig_title, data.title_fi) == ('film', 'Dune', 'Dyyni')
+    assert (data.year_start, data.year_end, data.running) == (1984, None, False)
+    assert data.directors == ['David Lynch'] and data.channels == []
+    assert data.imdb_id == 'tt0087182' and data.tmdb_id == 'movie/841'
+
+
+def test_tmdb_film_finnish_title_from_translation():
+    data = read_tmdb('movie/693134', api_key='token', get=tmdb_get('movie/693134'))
+    assert (data.title_fi, data.orig_title, data.year_start) == ('Dyyni: Osa kaksi', 'Dune: Part Two', 2024)
+    assert data.directors == ['Denis Villeneuve']
+
+
+def test_tmdb_ended_series():
+    data = read_tmdb('tv/1399', api_key='token', get=tmdb_get('tv/1399'))
+    assert (data.kind, data.orig_title) == ('tv', 'Game of Thrones')
+    # the Finnish translation has an empty name: no Finnish title
+    assert data.title_fi is None
+    assert (data.year_start, data.year_end, data.running) == (2011, 2019, False)
+    assert data.channels == ['HBO'] and data.imdb_id == 'tt0944947'
+
+
+def test_tmdb_running_series():
+    data = read_tmdb('tv/94997', api_key='token', get=tmdb_get('tv/94997'))
+    assert (data.year_start, data.year_end, data.running) == (2022, None, True)
+
+
+def test_tmdb_miniseries_finnish_title_and_channel():
+    data = read_tmdb('tv/19566', api_key='token', get=tmdb_get('tv/19566'))
+    assert (data.title_fi, data.orig_title) == ('Frank Herbertin Dyyni', "Frank Herbert's Dune")
+    assert (data.year_start, data.year_end, data.running) == (2000, 2000, False)
+    assert data.channels == ['Syfy'] and data.imdb_id == 'tt0142032'
+
+
+def test_tmdb_token_goes_in_a_header_not_the_address():
+    calls = []
+    read_tmdb('movie/841', api_key='secret-token', get=tmdb_get('movie/841', calls=calls))
+    assert calls[0]['headers']['Authorization'] == 'Bearer secret-token'
+    assert 'secret-token' not in calls[0]['url'] and 'secret-token' not in str(calls[0]['params'])
+
+
+def test_tmdb_404_raises_without_the_token():
+    with pytest.raises(AdaptationReadError) as e:
+        read_tmdb('movie/841', api_key='secret-token', get=tmdb_get('movie/841', status=404))
+    assert 'secret-token' not in str(e.value)
+
+
+def test_tmdb_timeout_raises():
+    def get(*args, **kwargs):
+        raise requests.Timeout('read timed out')
+    with pytest.raises(AdaptationReadError):
+        read_tmdb('tv/1399', api_key='token', get=get)
+
+
+@pytest.mark.network
+def test_live_tmdb():
+    from dotenv import dotenv_values
+    token = os.environ.get('TMDB_API_KEY') or dotenv_values().get('TMDB_API_KEY')
+    if not token:
+        pytest.skip('TMDB_API_KEY not set')
+    assert read_tmdb('movie/841', api_key=token).year_start == 1984
+
+
 @pytest.mark.network
 def test_live_wikidata():
     assert read_wikidata('Q114819').year_start == 1984

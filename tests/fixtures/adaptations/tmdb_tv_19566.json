@@ -1,0 +1,36 @@
+{
+ "id": 19566,
+ "name": "Frank Herbert's Dune",
+ "original_name": "Frank Herbert's Dune",
+ "first_air_date": "2000-12-03",
+ "last_air_date": "2000-12-06",
+ "status": "Ended",
+ "in_production": false,
+ "networks": [
+  {
+   "name": "Syfy"
+  }
+ ],
+ "external_ids": {
+  "imdb_id": "tt0142032"
+ },
+ "translations": {
+  "translations": [
+   {
+    "iso_3166_1": "FI",
+    "iso_639_1": "fi",
+    "name": "suomi",
+    "english_name": "Finnish",
+    "data": {
+     "name": "Frank Herbertin Dyyni",
+     "overview": "Rohto melange. Se mahdollistaa tähtienvälisen matkustamisen, pidentää elämää sen laatua parantaen ja antaa mahtavia voimia. Ilman melangea ulkoavaruuden planeetoille levinnyt ihmiskunta on avuton. Ja melangea saa vain yhdeltä planeetalta koko tunnetussa maailmankaikkeudessa...\n\nArrakis, jota myös Dyyniksi kutsutaan, on rutikuiva aavikkoplaneetta ja ainoa melangen lähde. Arrakiksen merkitys on mittaamaton; galaksien välinen kriisi uhkaa, keskipisteenään valtavien hiekkamatojen asuttama Dyyni...",
+     "homepage": "",
+     "tagline": ""
+    }
+   }
+  ]
+ },
+ "alternative_titles": {
+  "results": []
+ }
+}
