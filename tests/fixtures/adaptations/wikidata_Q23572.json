@@ -1,0 +1,388 @@
+{
+ "entities": {
+  "Q23572": {
+   "id": "Q23572",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "Game of Thrones"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "Game of Thrones"
+    }
+   },
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P31",
+       "hash": "40a93c25a36e6a07478de6eca4ba68f5b9aaa85f",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 5398426,
+         "id": "Q5398426"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "q23572$B659AAEA-5218-4D84-901D-0FEE8CDA2084",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "53cc086f9234405b111c88c50bb12fa16ad22267",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "48ffc03a35c0044dc7267e62c90751cbc15d1890",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 2090445,
+             "id": "Q2090445"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P3995": [
+          {
+           "snaktype": "value",
+           "property": "P3995",
+           "hash": "e290239ec11988e4e2649eb5cc6ecb0d153a09ed",
+           "datavalue": {
+            "value": "476848",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P3995"
+        ]
+       }
+      ]
+     }
+    ],
+    "P449": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P449",
+       "hash": "e5d77e838f03eb5421e0a54f92290060a8f05b23",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 23633,
+         "id": "Q23633"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "qualifiers": {
+       "P580": [
+        {
+         "snaktype": "value",
+         "property": "P580",
+         "hash": "0bdea6b5c055bc478477c6f7a867f969c44be940",
+         "datavalue": {
+          "value": {
+           "time": "+2011-04-17T00:00:00Z",
+           "timezone": 0,
+           "before": 0,
+           "after": 0,
+           "precision": 11,
+           "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+          },
+          "type": "time"
+         },
+         "datatype": "time"
+        }
+       ]
+      },
+      "qualifiers-order": [
+       "P580"
+      ],
+      "id": "q23572$0054e90d-4797-e35c-fb63-b58f25a4f522",
+      "rank": "normal"
+     }
+    ],
+    "P580": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P580",
+       "hash": "0bdea6b5c055bc478477c6f7a867f969c44be940",
+       "datavalue": {
+        "value": {
+         "time": "+2011-04-17T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 11,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "qualifiers": {
+       "P805": [
+        {
+         "snaktype": "value",
+         "property": "P805",
+         "hash": "136ae73a839804ac76f66e03e286003d99849b49",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 2614622,
+           "id": "Q2614622"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        }
+       ]
+      },
+      "qualifiers-order": [
+       "P805"
+      ],
+      "id": "Q23572$185d5811-4cf1-ca48-9626-0d3f084055f8",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "bba4bb7a23399c229adcbfdc4116913a87304389",
+        "snaks": {
+         "P5327": [
+          {
+           "snaktype": "value",
+           "property": "P5327",
+           "hash": "b630979dc381e002be5b1fc7ca16ea64a0456219",
+           "datavalue": {
+            "value": "game-of-thrones",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "ae90b1d079437a9edb042df425fde37e3f367152",
+           "datavalue": {
+            "value": {
+             "time": "+2020-06-13T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ],
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "d19fbabe004f87101df18bab01593e4d0412499e",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 54871129,
+             "id": "Q54871129"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "90021c424915c789f21f3046d884c727c27a9555",
+           "datavalue": {
+            "value": "https://www.fernsehserien.de/game-of-thrones",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P5327",
+         "P813",
+         "P248",
+         "P854"
+        ]
+       }
+      ]
+     }
+    ],
+    "P582": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P582",
+       "hash": "29c80650d0dc77ca495fb7eb6fd9569946058be7",
+       "datavalue": {
+        "value": {
+         "time": "+2019-05-19T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 11,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "qualifiers": {
+       "P805": [
+        {
+         "snaktype": "value",
+         "property": "P805",
+         "hash": "1884236517b31735652b51bdaefb8d50d88db37b",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 63964668,
+           "id": "Q63964668"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        }
+       ]
+      },
+      "qualifiers-order": [
+       "P805"
+      ],
+      "id": "Q23572$26b0f412-4f43-d408-5be9-60c298138385",
+      "rank": "normal"
+     }
+    ],
+    "P345": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P345",
+       "hash": "b444a890ee6ab44a8cb108a778f470e1dedc8e7a",
+       "datavalue": {
+        "value": "tt0944947",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "q23572$8E2CBDC7-F116-4667-9940-CF43455944B7",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "9a24f7c0208b05d6be97077d855671d1dfdbc0dd",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "d38375ffe6fe142663ff55cd783aa4df4301d83d",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 48183,
+             "id": "Q48183"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143"
+        ]
+       }
+      ]
+     }
+    ],
+    "P1476": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1476",
+       "hash": "ae2f5f2c48dafb2bb13790e79e02d70aa1233bcc",
+       "datavalue": {
+        "value": {
+         "text": "Game of Thrones",
+         "language": "en"
+        },
+        "type": "monolingualtext"
+       },
+       "datatype": "monolingualtext"
+      },
+      "type": "statement",
+      "id": "Q23572$d94e32a2-4b49-fdf6-6a92-0b639a920711",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "ffe13350c97dc93c843411ff2929d1b57ab3e365",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "48ffc03a35c0044dc7267e62c90751cbc15d1890",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 2090445,
+             "id": "Q2090445"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P3995": [
+          {
+           "snaktype": "value",
+           "property": "P3995",
+           "hash": "4db274c092cbb452bc007f67ef6b2247e45a3fdb",
+           "datavalue": {
+            "value": "serial/Gra o tron-2011-476848",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P3995"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "entities": {
+  "Q2071": {
+   "type": "item",
+   "id": "Q2071",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "David Lynch"
+    }
+   }
+  }
+ },
+ "success": 1
+}
