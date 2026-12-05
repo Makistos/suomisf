@@ -11,6 +11,7 @@ from marshmallow import exceptions
 from app.impl_helpers import objects_differ, str_differ
 from app.impl_logs import log_changes, log_list_change, log_tag_change
 from app.route_helpers import new_session
+from app.impl_adaptations import ADAPTATION_TAGS
 from app.impl import (ResponseType, set_language, check_int,
                       get_join_changes)
 from app.orm_decl import (Awarded, AntikvaariWorkProduct, Edition,
@@ -1670,7 +1671,7 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
         # Validate missing_fields
         valid_work_fields = {'description', 'links', 'tags', 'genres',
                              'language', 'stories', 'kirjasampo_tags',
-                             'kirjasampo_link'}
+                             'kirjasampo_link', 'adaptation_link'}
         valid_edition_fields = {'page_count', 'size', 'binding', 'image'}
         valid_fields = valid_work_fields | valid_edition_fields
 
@@ -1726,6 +1727,22 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
                         SELECT 1 FROM worktag wt3
                         WHERE wt3.work_id = w.id
                         AND wt3.tag_id = {int(KIRJASAMPO_MISSING_TAG_ID)}
+                    ))""")
+
+            elif field == 'adaptation_link':
+                # Sovitukset: tagged elokuva / tv-sarja but no TMDb, IMDb or
+                # Wikidata link to read the adaptation from
+                tag_ids = ', '.join(str(int(t)) for t in ADAPTATION_TAGS)
+                conditions.append(f"""(
+                    EXISTS (
+                        SELECT 1 FROM worktag wt4
+                        WHERE wt4.work_id = w.id AND wt4.tag_id IN ({tag_ids})
+                    ) AND NOT EXISTS (
+                        SELECT 1 FROM worklink wl4
+                        WHERE wl4.work_id = w.id
+                        AND (wl4.link ILIKE '%themoviedb.org/%'
+                             OR wl4.link ILIKE '%imdb.com/%'
+                             OR wl4.link ILIKE '%wikidata.org/%')
                     ))""")
 
         # Edition-level conditions (except image which needs special handling)

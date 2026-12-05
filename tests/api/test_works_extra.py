@@ -217,6 +217,48 @@ class TestRandomIncompleteWorks(BaseAPITest):
         assert response.status_code == 200
         assert response.data['total'] == unknown
 
+    def test_random_incomplete_adaptation_link(self, api_client):
+        """adaptation_link (Sovitukset admin tool): works tagged elokuva or
+        tv-sarja without a TMDb, IMDb or Wikidata link; one given an IMDb
+        link leaves the list."""
+        tagged_without = """
+            SELECT {what} FROM suomisf.work w
+            WHERE EXISTS (SELECT 1 FROM suomisf.worktag t
+                          WHERE t.work_id = w.id AND t.tag_id IN (401, 424))
+            AND NOT EXISTS (SELECT 1 FROM suomisf.worklink l WHERE l.work_id = w.id
+                AND (l.link ILIKE '%themoviedb.org/%' OR l.link ILIKE '%imdb.com/%'
+                     OR l.link ILIKE '%wikidata.org/%'))"""
+        session = new_session()
+        work = None
+        try:
+            expected = session.execute(text(tagged_without.format(what='count(*)'))).scalar()
+            assert expected > 0
+            response = api_client.post('/api/works/random/incomplete', data={
+                'count': 100, 'missing_fields': ['adaptation_link']})
+            assert response.status_code == 200
+            assert response.data['total'] == expected
+            works = response.data['works']
+            assert works and all(
+                any(t['id'] in (401, 424) for t in w['tags']) for w in works)
+            # an IMDb link takes a work off the list
+            work = session.execute(text(
+                tagged_without.format(what='w.id') + ' ORDER BY w.id LIMIT 1')).scalar()
+            session.execute(text(
+                "INSERT INTO suomisf.worklink (work_id, link, description) "
+                "VALUES (:w, 'https://www.imdb.com/title/tt0000001/', 'qq_imdb')"), {'w': work})
+            session.commit()
+            response = api_client.post('/api/works/random/incomplete', data={
+                'count': 100, 'missing_fields': ['adaptation_link']})
+            assert response.data['total'] == expected - 1
+        finally:
+            session.rollback()
+            if work is not None:
+                session.execute(text(
+                    "DELETE FROM suomisf.worklink WHERE work_id = :w AND description = 'qq_imdb'"),
+                    {'w': work})
+                session.commit()
+            session.close()
+
     def test_random_incomplete_kirjasampo_link(self, api_client):
         """kirjasampo_link: works without a Kirjasampo link, leaving out
         those tagged as missing from Kirjasampo (tag id, not name)."""
