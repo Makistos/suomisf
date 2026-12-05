@@ -25,6 +25,14 @@ from app.adaptation_links import parse_adaptation_link
      {'source': 'imdb', 'source_id': 'tt0087182'}),
     ('https://www.imdb.com/fi/title/tt0087182',
      {'source': 'imdb', 'source_id': 'tt0087182'}),
+    ('https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493',
+     {'source': 'elonet', 'source_id': '115493'}),
+    ('elonet.finna.fi/Record/kavi.elonet_elokuva_115493/',
+     {'source': 'elonet', 'source_id': '115493'}),
+    ('https://archive.org/details/lost_world',
+     {'source': 'archive', 'source_id': 'lost_world'}),
+    ('http://www.archive.org/details/lost_world/',
+     {'source': 'archive', 'source_id': 'lost_world'}),
 ])
 def test_recognised(url, expected):
     assert parse_adaptation_link(url) == expected
@@ -35,8 +43,18 @@ def test_recognised(url, expected):
     'https://www.imdb.com/name/nm0000186/',
     'https://www.themoviedb.org/person/137427',
     'https://www.kirjasampo.fi/fi/kulsa/x',
+    'https://elonet.finna.fi/Record/kavi.elonet_henkilo_1',
+    'https://archive.org/search?query=x',
     '',
     'not a url',
 ])
 def test_ignored(url):
     assert parse_adaptation_link(url) is None
+
+
+def test_canonical_elonet_and_archive():
+    from app.adaptation_links import canonical_url
+    assert canonical_url({'source': 'elonet', 'source_id': '115493'}) == \
+        'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
+    assert canonical_url({'source': 'archive', 'source_id': 'lost_world'}) == \
+        'https://archive.org/details/lost_world'

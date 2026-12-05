@@ -69,7 +69,7 @@ def _store(session: Any, source: str, source_id: str, read: Callable[[str], Adap
         row.error = str(exp)
     else:
         for field in ('kind', 'orig_title', 'title_fi', 'year_start', 'year_end', 'running',
-                      'directors', 'channels', 'imdb_id', 'tmdb_id'):
+                      'directors', 'channels', 'imdb_id', 'tmdb_id', 'ext_ids'):
             setattr(row, field, getattr(data, field))
         row.error = None
     row.fetched_at = datetime.datetime.now()
@@ -94,7 +94,7 @@ def read_new_adaptations(work_id: int, *, readers: Optional[Readers] = None) -> 
             return
         known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
         todo = [(p['source'], p['source_id']) for p, _ in _parsed_links(work)
-                if p['source'] != 'imdb' and (p['source'], p['source_id']) not in known]
+                if p['source'] in ('tmdb', 'wikidata') and (p['source'], p['source_id']) not in known]
         if not todo:
             return
         readers = readers or default_readers()
@@ -126,7 +126,7 @@ def unread_links(session: Any) -> List[Tuple[str, str]]:
     known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
     works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).all()
     found = [(p['source'], p['source_id']) for w in works for p, _ in _parsed_links(w)
-             if p['source'] != 'imdb']
+             if p['source'] in ('tmdb', 'wikidata')]
     return [item for item in dict.fromkeys(found) if item not in known]
 
 
@@ -158,7 +158,7 @@ def refresh(session: Any, now: datetime.datetime, readers: Optional[Readers] = N
 def _line(key: str, kind: Optional[str] = None) -> Dict[str, Any]:
     return {'key': key, 'kind': kind, 'title_fi': None, 'orig_title': None, 'year_start': None,
             'year_end': None, 'running': False, 'directors': [], 'channels': [], 'links': [],
-            'read': False, 'tmdb_data': False, '_imdb': None}
+            'read': False, 'tmdb_data': False, '_imdb': None, '_ext': {}}
 
 
 def _fill(line: Dict[str, Any], row: Any) -> None:
@@ -167,6 +167,7 @@ def _fill(line: Dict[str, Any], row: Any) -> None:
     line['directors'] = list(row.directors or [])
     line['channels'] = list(row.channels or [])
     line['_imdb'] = row.imdb_id
+    line['_ext'] = {**line['_ext'], **(row.ext_ids or {})}
     line['read'] = True
 
 
@@ -179,7 +180,8 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
     """ One line per adaptation (spec point 7): TMDb first, then Wikidata, then IMDb links join by IMDb id. """
     lines: Dict[str, Dict[str, Any]] = {}
     by_imdb = lambda imdb: next((l for l in lines.values() if imdb and l['_imdb'] == imdb), None)
-    for source in ('tmdb', 'wikidata', 'imdb'):
+    by_ext = lambda source, sid: next((l for l in lines.values() if l['_ext'].get(source) == sid), None)
+    for source in ('tmdb', 'wikidata', 'imdb', 'elonet', 'archive'):
         for parsed, url in links:
             if parsed['source'] != source:
                 continue
@@ -188,8 +190,9 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             if key in lines:
                 _add_link(lines[key], source, url)
                 continue
-            if source == 'imdb':
-                target = by_imdb(sid)
+            if source in ('imdb', 'elonet', 'archive'):
+                # links that are never read: they join the line that knows their id, else stand alone
+                target = by_imdb(sid) if source == 'imdb' else by_ext(source, sid)
                 if target:
                     _add_link(target, source, url)
                 else:
@@ -205,6 +208,7 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
                 target = by_imdb(row.imdb_id) or lines.get(f'tmdb:{row.tmdb_id}')
                 if target:
                     _add_link(target, source, url)
+                    target['_ext'] = {**target['_ext'], **(row.ext_ids or {})}
                     if not target['read']:
                         # the TMDb item is not read (yet): its line shows what Wikidata says
                         _fill(target, row)
@@ -220,11 +224,12 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
     result = sorted(lines.values(), key=lambda l: (l['year_start'] is None, l['year_start'] or 0))
     for line in result:
         del line['_imdb']
+        del line['_ext']
     return result
 
 
 def _rows_for(session: Any, links: List[Tuple[ParsedLink, str]]) -> Dict[Tuple[str, str], Any]:
-    pairs = list({(p['source'], p['source_id']) for p, _ in links if p['source'] != 'imdb'})
+    pairs = list({(p['source'], p['source_id']) for p, _ in links if p['source'] in ('tmdb', 'wikidata')})
     if not pairs:
         return {}
     return {(r.source, r.source_id): r for r in session.query(Adaptation).filter(

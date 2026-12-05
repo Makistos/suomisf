@@ -45,6 +45,8 @@ class AdaptationData:
     imdb_id: Optional[str] = None
     # 'movie/841' or 'tv/1399' (Wikidata P4947 / P4983): joins a Wikidata line to the work's TMDb line
     tmdb_id: Optional[str] = None
+    # other sites' ids shown as links on the line: {'elonet': '115493', 'archive': 'lost_world'}
+    ext_ids: dict[str, str] = field(default_factory=dict)
 
 
 class AdaptationReadError(Exception):

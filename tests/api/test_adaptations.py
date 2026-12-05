@@ -22,6 +22,8 @@ DUNE_IMDB = 'https://www.imdb.com/title/tt0087182/'
 DUNE_WIKIDATA = 'https://www.wikidata.org/wiki/Q114819'
 NOVEL_WIKIDATA = 'https://www.wikidata.org/wiki/Q190192'
 TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192')
+ELONET = 'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
+ARCHIVE = 'https://archive.org/details/lost_world'
 
 
 @pytest.fixture
@@ -258,6 +260,23 @@ def test_listing_queries_do_not_grow_with_works(admin_client, restore, monkeypat
     one = count_listing()
     _set_links(admin_client, 3272, [DUNE_TMDB, DUNE_IMDB])
     assert count_listing() == one
+
+
+def test_elonet_and_archive_links_join_the_wikidata_line(admin_client, restore, monkeypatch):
+    with_ext = AdaptationData(**{**DUNE.__dict__, 'ext_ids': {'elonet': '115493', 'archive': 'lost_world'}})
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: with_ext))
+    _set_links(admin_client, 2949, [ARCHIVE, ELONET, DUNE_WIKIDATA])
+    assert _rows()['Q114819'].ext_ids == {'elonet': '115493', 'archive': 'lost_world'}
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert [l['source'] for l in lines[0]['links']] == ['wikidata', 'elonet', 'archive']
+
+
+def test_unmatched_elonet_link_is_its_own_line(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [ELONET])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert [(l['key'], l['read'], l['kind']) for l in lines] == [('elonet:115493', False, None)]
 
 
 def test_unknown_work_404(client):

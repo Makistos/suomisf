@@ -11,7 +11,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy import event
 from sqlalchemy.orm import declarative_base
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import relationship, backref
 from sqlalchemy.pool import NullPool
 from sqlalchemy import create_engine
@@ -1820,6 +1820,8 @@ class Adaptation(Base):
     channels = Column(ARRAY(Text()), nullable=False, default=list)
     imdb_id = Column(String(20))
     tmdb_id = Column(String(30))
+    # other sites' ids from the Wikidata item (migration 056): {"elonet": "115493", "archive": "lost_world"}
+    ext_ids = Column(JSONB, nullable=False, default=dict)
     fetched_at = Column(DateTime)
     error = Column(Text())
 

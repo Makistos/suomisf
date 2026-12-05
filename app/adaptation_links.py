@@ -12,8 +12,9 @@ from urllib.parse import urlparse
 
 
 class ParsedLink(TypedDict):
-    """ The source and its own id: movie/603, tv/1399, Q123, tt0087182. """
-    source: Literal['tmdb', 'wikidata', 'imdb']
+    """ The source and its own id: movie/603, tv/1399, Q123, tt0087182, 115493 (Elonet),
+    lost_world (Internet Archive). """
+    source: Literal['tmdb', 'wikidata', 'imdb', 'elonet', 'archive']
     source_id: str
 
 
@@ -21,6 +22,8 @@ _TMDB = re.compile(r'^/(movie|tv)/(\d+)(?:-[^/]*)?/?$')
 _WIKIDATA = re.compile(r'^/(?:wiki|entity)/(Q\d+)/?$')
 # An optional language prefix such as /fi/ before /title/.
 _IMDB = re.compile(r'^(?:/[a-z]{2})?/title/(tt\d+)/?$')
+_ELONET = re.compile(r'^/Record/kavi\.elonet_elokuva_(\d+)/?$')
+_ARCHIVE = re.compile(r'^/details/([A-Za-z0-9._-]+)/?$')
 
 
 def _host_is(host: str, domain: str) -> bool:
@@ -49,6 +52,14 @@ def parse_adaptation_link(url: str) -> Optional[ParsedLink]:
         m = _IMDB.match(path)
         if m:
             return {'source': 'imdb', 'source_id': m[1]}
+    elif _host_is(host, 'elonet.finna.fi'):
+        m = _ELONET.match(path)
+        if m:
+            return {'source': 'elonet', 'source_id': m[1]}
+    elif _host_is(host, 'archive.org'):
+        m = _ARCHIVE.match(path)
+        if m:
+            return {'source': 'archive', 'source_id': m[1]}
     return None
 
 
@@ -60,4 +71,8 @@ def canonical_url(link: ParsedLink) -> str:
         return f'https://www.themoviedb.org/{sid}'
     if link['source'] == 'wikidata':
         return f'https://www.wikidata.org/wiki/{sid}'
+    if link['source'] == 'elonet':
+        return f'https://elonet.finna.fi/Record/kavi.elonet_elokuva_{sid}'
+    if link['source'] == 'archive':
+        return f'https://archive.org/details/{sid}'
     return f'https://www.imdb.com/title/{sid}/'
