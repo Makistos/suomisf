@@ -3,11 +3,12 @@
 Design: suomisf-ui docs/ui-redesign/pages/sovitukset.md.
 """
 
-from flask import Response
+from flask import Response, request
 
 from app import app
 from app.api_helpers import make_api_response
-from app.impl_adaptations import adaptation_listing, work_adaptations
+from app.api_jwt import jwt_admin_required
+from app.impl_adaptations import adaptation_listing, wikidata_adaptation, work_adaptations
 
 
 @app.route('/api/adaptations', methods=['get'])
@@ -41,3 +42,25 @@ def api_work_adaptations(workid: int) -> Response:
     (an empty list for a work without any). 404 for an unknown work.
     """
     return make_api_response(work_adaptations(workid))
+
+
+@app.route('/api/works/<int:workid>/adaptations/wikidata', methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_work_adaptation_wikidata(workid: int) -> Response:
+    """
+    @api {post} /api/works/:id/adaptations/wikidata Lisää sovitus
+    @apiName Add Work Adaptation From Wikidata
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} qid Wikidata id or address of a film or series (Q114819).
+    @apiBody {Boolean} [save=false] false: preview only; true: add the links and tag.
+    @apiDescription Reads the item (details; TMDb, IMDb, Elonet and Internet
+    Archive ids) and answers qid, kind, title_fi, orig_title, year_start,
+    year_end, running, directors, channels, existing (the work already has
+    this adaptation by its Wikidata, TMDb or IMDb link), links_to_add
+    ({source, url}, only those the work lacks), tag_to_add ("elokuva",
+    "tv-sarja" or null) and saved. 400: bad id or not a film or series;
+    502: Wikidata did not answer.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(wikidata_adaptation(workid, str(body.get('qid') or ''), bool(body.get('save'))))

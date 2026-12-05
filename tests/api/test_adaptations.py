@@ -279,5 +279,115 @@ def test_unmatched_elonet_link_is_its_own_line(admin_client, restore, monkeypatc
     assert [(l['key'], l['read'], l['kind']) for l in lines] == [('elonet:115493', False, None)]
 
 
+# --- Lisää sovitus: POST /api/works/<id>/adaptations/wikidata --------------------------------------------------
+# Work 1 (Kivineitsyt) has no elokuva / tv-sarja tag; its links and tags are put back afterwards.
+DUNE_FULL = AdaptationData(**{**DUNE.__dict__, 'tmdb_id': 'movie/841',
+                              'ext_ids': {'elonet': '115493', 'archive': 'lost_world'}})
+
+
+@pytest.fixture
+def work1(admin_client):
+    saved = admin_client.get('/api/works/1').json
+    _clean_rows()
+    yield
+    admin_client.put('/api/works', data={'data': saved})
+    admin_client.delete('/api/work/1/tags/401')
+    admin_client.delete('/api/work/1/tags/424')
+    _clean_rows()
+
+
+def _add(client, qid, save, work=1):
+    return client.post(f'/api/works/{work}/adaptations/wikidata', data={'qid': qid, 'save': save})
+
+
+def test_add_preview_lists_links_and_tag_and_saves_nothing(admin_client, work1, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
+    resp = _add(admin_client, 'Q114819', False)
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    body = resp.json
+    assert (body['qid'], body['kind'], body['title_fi'], body['orig_title'], body['year_start']) == \
+        ('Q114819', 'film', 'Dyyni', 'Dune', 1984)
+    assert body['directors'] == ['David Lynch'] and body['existing'] is False and body['saved'] is False
+    assert [l['source'] for l in body['links_to_add']] == ['wikidata', 'tmdb', 'imdb', 'elonet', 'archive']
+    assert body['tag_to_add'] == 'elokuva'
+    work = admin_client.get('/api/works/1').json
+    assert not any('wikidata' in l['link'] for l in work['links'])
+    assert not any(t['id'] == 401 for t in work['tags'])
+
+
+def test_add_save_adds_links_tag_and_line(admin_client, work1, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
+    resp = _add(admin_client, 'Q114819', True)
+    assert resp.status_code == 200 and resp.json['saved'] is True
+    work = admin_client.get('/api/works/1').json
+    links = {l['link']: l['description'] for l in work['links']}
+    assert links['https://www.wikidata.org/wiki/Q114819'] == 'Wikidata'
+    assert links['https://www.themoviedb.org/movie/841'] == 'TMDb'
+    assert links['https://www.imdb.com/title/tt0087182/'] == 'IMDb'
+    assert links['https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'] == 'Elonet'
+    assert links['https://archive.org/details/lost_world'] == 'Internet Archive'
+    assert any(t['id'] == 401 for t in work['tags'])
+    lines = admin_client.get('/api/works/1/adaptations').json
+    assert len(lines) == 1
+    assert [l['source'] for l in lines[0]['links']] == ['tmdb', 'wikidata', 'imdb', 'elonet', 'archive']
+
+
+@pytest.mark.parametrize('present', [DUNE_TMDB, DUNE_IMDB, DUNE_WIKIDATA])
+def test_add_existing_adds_only_missing(admin_client, work1, monkeypatch, present):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
+    _set_links(admin_client, 1, [present])
+    body = _add(admin_client, 'Q114819', True).json
+    assert body['existing'] is True
+    added = {l['url'] for l in body['links_to_add']}
+    assert len(added) == 4
+    work = admin_client.get('/api/works/1').json
+    # nothing twice: each source once
+    assert len([l for l in work['links'] if 'themoviedb.org' in l['link']]) == 1
+    assert len([l for l in work['links'] if 'imdb.com' in l['link']]) == 1
+    assert len(admin_client.get('/api/works/1/adaptations').json) == 1
+
+
+def test_add_series_gets_tv_tag(admin_client, work1, monkeypatch):
+    got = AdaptationData(kind='tv', orig_title='Game of Thrones', title_fi=None, year_start=2011, year_end=2019,
+                         running=False, channels=['HBO'], imdb_id='tt0944947', tmdb_id='tv/1399')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: got))
+    assert _add(admin_client, 'Q23572', False).json['tag_to_add'] == 'tv-sarja'
+
+
+@pytest.mark.parametrize('text', ['q114819', ' Q114819 ', 'https://www.wikidata.org/wiki/Q114819'])
+def test_add_qid_forms(admin_client, work1, monkeypatch, text):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
+    resp = _add(admin_client, text, False)
+    assert resp.status_code == 200 and resp.json['qid'] == 'Q114819'
+
+
+@pytest.mark.parametrize('text', ['', 'Dune', '114819', 'https://example.com/Q1'])
+def test_add_bad_qid_400(admin_client, work1, text):
+    resp = _add(admin_client, text, False)
+    assert resp.status_code == 400
+    assert 'Wikidata-tunniste' in resp.json['msg']
+
+
+def test_add_not_a_film_400_nothing_saved(admin_client, work1, monkeypatch):
+    def book(qid):
+        raise NotAnAdaptation('ei elokuva eikä sarja: Q190192')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=book))
+    resp = _add(admin_client, 'Q190192', True)
+    assert resp.status_code == 400 and resp.json['msg'].startswith('ei elokuva eikä sarja')
+    assert not any('wikidata' in l['link'] for l in admin_client.get('/api/works/1').json['links'])
+
+
+def test_add_wikidata_down_502(admin_client, work1, monkeypatch):
+    def down(qid):
+        raise AdaptationReadError('timeout')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=down))
+    assert _add(admin_client, 'Q114819', False).status_code == 502
+
+
+def test_add_needs_admin(client):
+    resp = client.post('/api/works/1/adaptations/wikidata', json={'qid': 'Q114819', 'save': True})
+    assert resp.status_code in (401, 403)
+
+
 def test_unknown_work_404(client):
     assert client.get('/api/works/99999999/adaptations').status_code == 404
