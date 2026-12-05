@@ -1,0 +1,36 @@
+{
+ "id": 94997,
+ "name": "House of the Dragon",
+ "original_name": "House of the Dragon",
+ "first_air_date": "2022-08-21",
+ "last_air_date": "2026-08-09",
+ "status": "Returning Series",
+ "in_production": true,
+ "networks": [
+  {
+   "name": "HBO"
+  }
+ ],
+ "external_ids": {
+  "imdb_id": "tt11198330"
+ },
+ "translations": {
+  "translations": [
+   {
+    "iso_3166_1": "FI",
+    "iso_639_1": "fi",
+    "name": "suomi",
+    "english_name": "Finnish",
+    "data": {
+     "name": "",
+     "overview": "Targaryenin suvusta kertova sarja, joka sijoittuu aikaan 200 vuotta ennen Game of Thronesin tapahtumia.",
+     "homepage": "",
+     "tagline": ""
+    }
+   }
+  ]
+ },
+ "alternative_titles": {
+  "results": []
+ }
+}

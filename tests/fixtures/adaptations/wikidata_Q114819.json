@@ -1,0 +1,875 @@
+{
+ "entities": {
+  "Q114819": {
+   "id": "Q114819",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "Dune"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "Dyyni"
+    }
+   },
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P31",
+       "hash": "fa41184cb03f49f0edfbf2fc4f9d33e35afecaea",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 11424,
+         "id": "Q11424"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "q114819$B41ED0CB-F9DD-4A3E-ADA7-2C62C340A1DD",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "288ab581e7d2d02995a26dfa8b091d96e78457fc",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "6a164248fc96bfa583bbb495cb63ae6401ec203c",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 206855,
+             "id": "Q206855"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143"
+        ]
+       },
+       {
+        "hash": "fa278ebfc458360e5aed63d5058cca83c46134f1",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "e4f6d9441d0600513c4533c672b5ab472dc73694",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 328,
+             "id": "Q328"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143"
+        ]
+       }
+      ]
+     }
+    ],
+    "P57": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P57",
+       "hash": "8a109d86aaf121d48c9a9883aab68c30c269cf17",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 2071,
+         "id": "Q2071"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "q114819$0E42EC3B-0FFA-4BAE-B381-60A174B944A0",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "6952be26129e80519f3dddb8da1c7f73d38f8f69",
+        "snaks": {
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "575f662e1343e7a1e904ac5451bb02106aa34fad",
+           "datavalue": {
+            "value": "http://stopklatka.pl/film/diuna",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ],
+         "P1065": [
+          {
+           "snaktype": "value",
+           "property": "P1065",
+           "hash": "c4bf13e019fb48e8e2eba2b4be444be5cd352e22",
+           "datavalue": {
+            "value": "https://web.archive.org/web/20160809042717/http://stopklatka.pl/film/diuna",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ],
+         "P2960": [
+          {
+           "snaktype": "value",
+           "property": "P2960",
+           "hash": "2b3df5922a2531e85a6e0fb713a362cbe9e60dcc",
+           "datavalue": {
+            "value": {
+             "time": "+2016-08-09T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P854",
+         "P813",
+         "P1065",
+         "P2960"
+        ]
+       },
+       {
+        "hash": "820b8763426d3342f91f0c741878d5d8b376e34e",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "6ff43c6ce02fc9e2012771b5595093e7f0c33162",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 37312,
+             "id": "Q37312"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P345": [
+          {
+           "snaktype": "value",
+           "property": "P345",
+           "hash": "8f450c6673b0ccc334425d6040c9902a95bbe006",
+           "datavalue": {
+            "value": "tt0087182",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P345",
+         "P813"
+        ]
+       },
+       {
+        "hash": "86fc058d20b644b4bcf1123cc4a372a0c9f4c530",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "1fc46f9afc95a515e0c85e0a531b37685b5582c4",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 31165,
+             "id": "Q31165"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P1265": [
+          {
+           "snaktype": "value",
+           "property": "P1265",
+           "hash": "57cdf61cba28a6ef8de3a923262482113a637025",
+           "datavalue": {
+            "value": "176",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P1265",
+         "P813"
+        ]
+       },
+       {
+        "hash": "aa8e036fa65cfd7ae0c1af3ae0c2319d73eada0e",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "83cb891ccbcb44dc667c902ba0def3a62d602f62",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 9583664,
+             "id": "Q9583664"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P7777": [
+          {
+           "snaktype": "value",
+           "property": "P7777",
+           "hash": "e3194598c1579489587495112ac92d6e51f49daf",
+           "datavalue": {
+            "value": "176",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P7777",
+         "P813"
+        ]
+       },
+       {
+        "hash": "c8a3a343812579eabd7c56b2aab9f242ff5e0b0e",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "91a5322a899e9ac12ea1470d117cb14c366a09f6",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 17072251,
+             "id": "Q17072251"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P3808": [
+          {
+           "snaktype": "value",
+           "property": "P3808",
+           "hash": "54fbf07fee04fc3d75c07367105e78d3747064d4",
+           "datavalue": {
+            "value": "Dune",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P3808",
+         "P813"
+        ]
+       },
+       {
+        "hash": "65b40fb2c4bf700ab7e81934a2a6003f342ed14c",
+        "snaks": {
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "222a7643b1b43471713b98839fb3ab8a56cbd513",
+           "datavalue": {
+            "value": "http://www.cinematografo.it/cinedatabase/film/dune/25240/",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P854",
+         "P813"
+        ]
+       },
+       {
+        "hash": "d7023fd3f130145e3e8b1859cccf5329eb66009b",
+        "snaks": {
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "05f7d7923f90e54adfff77c201972c1b4f685ccf",
+           "datavalue": {
+            "value": "http://www.interfilmes.com/filme_13184_Duna-(Dune).html",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P854",
+         "P813"
+        ]
+       },
+       {
+        "hash": "43434a0c0aa1e922415e441a269c00ae693c3a27",
+        "snaks": {
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "d9d15b05803317c02164a3ad94fa8303a1959892",
+           "datavalue": {
+            "value": "http://www.bbfc.co.uk/releases/dune-0",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P854",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ],
+    "P577": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P577",
+       "hash": "99eb0ecb9a93d55404fbaf6182fda7126bb9db4d",
+       "datavalue": {
+        "value": {
+         "time": "+1984-12-14T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 11,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "qualifiers": {
+       "P291": [
+        {
+         "snaktype": "value",
+         "property": "P291",
+         "hash": "a15ed95482d52eea03d59e098dae9e31dafef9bd",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 183,
+           "id": "Q183"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        }
+       ]
+      },
+      "qualifiers-order": [
+       "P291"
+      ],
+      "id": "Q114819$0566A7AC-145D-4B95-B0E4-1E2671EF49FC",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "820b8763426d3342f91f0c741878d5d8b376e34e",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "6ff43c6ce02fc9e2012771b5595093e7f0c33162",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 37312,
+             "id": "Q37312"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P345": [
+          {
+           "snaktype": "value",
+           "property": "P345",
+           "hash": "8f450c6673b0ccc334425d6040c9902a95bbe006",
+           "datavalue": {
+            "value": "tt0087182",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3d598a696b48ee56040ed412c9874c5f5bbf0d37",
+           "datavalue": {
+            "value": {
+             "time": "+2016-04-18T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P345",
+         "P813"
+        ]
+       },
+       {
+        "hash": "cd0e4c84dc698767061e7e137b80f11ce988a2b0",
+        "snaks": {
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "4d568495fcbdb4583ef3d9bbc539da95af9f893a",
+           "datavalue": {
+            "value": "https://www.zweitausendeins.de/filmlexikon/?sucheNach=titel&wert=16745",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P854"
+        ]
+       }
+      ]
+     }
+    ],
+    "P345": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P345",
+       "hash": "8f450c6673b0ccc334425d6040c9902a95bbe006",
+       "datavalue": {
+        "value": "tt0087182",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "qualifiers": {
+       "P1810": [
+        {
+         "snaktype": "value",
+         "property": "P1810",
+         "hash": "02a44f2eda0a4f4a6cdd4989a0654520c46ca0ff",
+         "datavalue": {
+          "value": "Dune",
+          "type": "string"
+         },
+         "datatype": "string"
+        }
+       ]
+      },
+      "qualifiers-order": [
+       "P1810"
+      ],
+      "id": "q114819$B0A56DE8-E581-4D89-9B73-7BAEA07566A2",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "4804b7cf3428672fea335b0e3a4833a599783d7b",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "01c5ccdb20291acf36831371f5891341513dc666",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 20828898,
+             "id": "Q20828898"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3df78ed2af3410ec1694bde37de4a3770372374a",
+           "datavalue": {
+            "value": {
+             "time": "+2024-10-21T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ],
+    "P1476": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1476",
+       "hash": "fe8391b1166fb6d9280dde51a93197c7d23c0f92",
+       "datavalue": {
+        "value": {
+         "text": "Dune",
+         "language": "en"
+        },
+        "type": "monolingualtext"
+       },
+       "datatype": "monolingualtext"
+      },
+      "type": "statement",
+      "id": "Q114819$610BB200-3786-424F-810D-516F918131A2",
+      "rank": "normal"
+     }
+    ],
+    "P4947": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P4947",
+       "hash": "eb962effcad437ae8d84ee4469c7ee361b6728c9",
+       "datavalue": {
+        "value": "841",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "Q114819$9807DE09-68DF-4C06-82B3-9F7507DA9C76",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "4fd0fab7a2fc9d454cb7d4f2e85320c60b669e9b",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "01c5ccdb20291acf36831371f5891341513dc666",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 20828898,
+             "id": "Q20828898"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P11797": [
+          {
+           "snaktype": "value",
+           "property": "P11797",
+           "hash": "201760a29ff588d59f692d581849a13bfbaea92f",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 37312,
+             "id": "Q37312"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P345": [
+          {
+           "snaktype": "value",
+           "property": "P345",
+           "hash": "8f450c6673b0ccc334425d6040c9902a95bbe006",
+           "datavalue": {
+            "value": "tt0087182",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P11797",
+         "P345"
+        ]
+       },
+       {
+        "hash": "f9fd366d1aef60e02155882919d1ef82ebd641d0",
+        "snaks": {
+         "P887": [
+          {
+           "snaktype": "value",
+           "property": "P887",
+           "hash": "d518a2a49d32a68844bae408564089415051ed31",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 115288501,
+             "id": "Q115288501"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "3df78ed2af3410ec1694bde37de4a3770372374a",
+           "datavalue": {
+            "value": {
+             "time": "+2024-10-21T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P887",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

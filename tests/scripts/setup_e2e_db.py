@@ -51,8 +51,60 @@ def ensure_test_user_email():
             db.session.commit()
 
 
+# Sovitukset (suomisf-ui tests/anon/adaptations.spec.ts): adaptation links and
+# rows for real works, as in suomisf-ui src/features/adaptations/utils/testdata.
+E2E_LINK_NOTE = 'e2e-sovitukset'
+E2E_LINKS = [
+    (2949, 'https://www.themoviedb.org/movie/841'),
+    (2949, 'https://www.imdb.com/title/tt0087182/'),
+    (2950, 'https://www.themoviedb.org/movie/841'),
+    (5332, 'https://www.themoviedb.org/movie/841'),
+    (5332, 'https://www.themoviedb.org/tv/19566'),
+    (3653, 'https://www.themoviedb.org/movie/694'),
+    (3653, 'https://www.imdb.com/title/tt0081505/'),
+    (3653, 'https://www.imdb.com/title/tt0118460/'),
+    (4275, 'https://www.themoviedb.org/tv/2048'),
+    (4275, 'https://www.themoviedb.org/movie/7453'),
+    (3272, 'https://www.themoviedb.org/movie/608236'),
+]
+E2E_ADAPTATIONS = [
+    dict(source_id='movie/841', kind='film', orig_title='Dune', title_fi='Dyyni', year_start=1984,
+         directors=['David Lynch'], imdb_id='tt0087182'),
+    dict(source_id='tv/19566', kind='tv', orig_title="Frank Herbert's Dune",
+         title_fi='Frank Herbertin Dyyni', year_start=2000, year_end=2000, channels=['Syfy'],
+         imdb_id='tt0142032'),
+    dict(source_id='movie/694', kind='film', orig_title='The Shining', title_fi='Hohto',
+         year_start=1980, directors=['Stanley Kubrick'], imdb_id='tt0081505'),
+    dict(source_id='tv/2048', kind='tv', orig_title="The Hitchhiker's Guide to the Galaxy",
+         title_fi='Linnunradan käsikirja liftareille', year_start=1981, year_end=1981,
+         channels=['BBC Two']),
+    dict(source_id='movie/7453', kind='film', orig_title="The Hitchhiker's Guide to the Galaxy",
+         title_fi='Linnunradan käsikirja liftareille', year_start=2005,
+         directors=['Garth Jennings']),
+]
+
+
+def seed_e2e_adaptations():
+    """ Replaces the Sovitukset E2E links and rows (movie/608236 stays unread). """
+    import datetime
+    from app import app, db
+    from app.orm_decl import Adaptation, WorkLink
+    with app.app_context():
+        db.session.query(WorkLink).filter_by(description=E2E_LINK_NOTE).delete()
+        ids = [a['source_id'] for a in E2E_ADAPTATIONS] + ['movie/608236']
+        db.session.query(Adaptation).filter(
+            Adaptation.source == 'tmdb', Adaptation.source_id.in_(ids)).delete(
+                synchronize_session=False)
+        for work_id, url in E2E_LINKS:
+            db.session.add(WorkLink(work_id=work_id, link=url, description=E2E_LINK_NOTE))
+        for fields in E2E_ADAPTATIONS:
+            db.session.add(Adaptation(source='tmdb', fetched_at=datetime.datetime.now(), **fields))
+        db.session.commit()
+
+
 if __name__ == '__main__':
     clone_test_database()
     create_test_users()
     ensure_test_user_email()
+    seed_e2e_adaptations()
     print("[setup_e2e_db] suomisf_test ready with E2E test accounts")

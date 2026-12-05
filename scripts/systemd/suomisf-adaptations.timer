@@ -1,0 +1,12 @@
+# Once a day while the workstation is on; a run missed while it was off
+# happens soon after it starts (Persistent).
+[Unit]
+Description=SuomiSF Sovitukset refresh daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

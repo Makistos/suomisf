@@ -1,0 +1,264 @@
+"""
+Sovitukset: reading adaptation details when a save makes a work tagged and
+linked, and GET /api/adaptations and /api/works/<id>/adaptations
+(suomisf-ui docs/ui-redesign/pages/sovitukset.md, plan
+docs/ui-redesign/implementation/2026-12-05-sovitukset.md).
+
+The readers are stand-ins (no network); the links and adaptation rows these
+tests create are removed afterwards. Works 2949 (Dyyni, ensimmäinen osa,
+series 620) and 3272 (Teemestarin kirja) are tagged elokuva in the dump.
+"""
+
+import pytest
+
+import app.impl_adaptations as impl
+from app.adaptation_sources import (AdaptationData, AdaptationReadError,
+                                    NotAnAdaptation)
+from app.orm_decl import Adaptation
+from app.route_helpers import new_session
+
+DUNE_TMDB = 'https://www.themoviedb.org/movie/841-dune'
+DUNE_IMDB = 'https://www.imdb.com/title/tt0087182/'
+DUNE_WIKIDATA = 'https://www.wikidata.org/wiki/Q114819'
+NOVEL_WIKIDATA = 'https://www.wikidata.org/wiki/Q190192'
+TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192')
+
+
+@pytest.fixture
+def admin_client(api_client):
+    """ An API client logged in as the test admin. """
+    api_client.login('Test Admin', 'testadminpass123')
+    return api_client
+
+DUNE = AdaptationData(kind='film', orig_title='Dune', title_fi='Dyyni', year_start=1984,
+                      year_end=None, running=False, directors=['David Lynch'], channels=[],
+                      imdb_id='tt0087182')
+
+
+class Readers:
+    """ Stand-in readers that count their calls. """
+
+    def __init__(self, tmdb=None, wikidata=None):
+        self.calls = []
+        self._tmdb = tmdb or (lambda sid: DUNE)
+        self._wikidata = wikidata or (lambda qid: DUNE)
+
+    def __call__(self):
+        def tmdb(sid):
+            self.calls.append(('tmdb', sid))
+            return self._tmdb(sid)
+
+        def wikidata(qid):
+            self.calls.append(('wikidata', qid))
+            return self._wikidata(qid)
+        return {'tmdb': tmdb, 'wikidata': wikidata}
+
+
+def _rows():
+    session = new_session()
+    return {r.source_id: r for r in session.query(Adaptation).filter(
+        Adaptation.source_id.in_(TEST_SOURCE_IDS)).all()}
+
+
+def _clean_rows():
+    session = new_session()
+    session.query(Adaptation).filter(Adaptation.source_id.in_(TEST_SOURCE_IDS)).delete(
+        synchronize_session=False)
+    session.commit()
+
+
+def _set_links(client, work_id, links):
+    work = client.get(f'/api/works/{work_id}').json
+    work['links'] = [{'link': url, 'description': 'test'} for url in links]
+    resp = client.put('/api/works', data={'data': work})
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+
+
+@pytest.fixture
+def restore(admin_client):
+    """ Puts the touched works' links and tags back and removes the rows. """
+    saved = {w: admin_client.get(f'/api/works/{w}').json for w in (2949, 3272)}
+    _clean_rows()
+    yield
+    for work_id, work in saved.items():
+        admin_client.put('/api/works', data={'data': work})
+        if any(t['id'] == 401 for t in work['tags']):
+            admin_client.put(f'/api/work/{work_id}/tags/401')
+    _clean_rows()
+
+
+def test_save_with_tmdb_link_on_tagged_work_reads_it(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    row = _rows()['movie/841']
+    assert (row.source, row.orig_title, row.title_fi, row.error) == ('tmdb', 'Dune', 'Dyyni', None)
+    assert row.fetched_at is not None
+
+
+def test_tag_added_to_linked_work_reads_it(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    assert admin_client.delete('/api/work/3272/tags/401').status_code == 200
+    _set_links(admin_client, 3272, [DUNE_TMDB])
+    assert 'movie/841' not in _rows()
+    assert admin_client.put('/api/work/3272/tags/401').status_code == 200
+    assert 'movie/841' in _rows()
+
+
+def test_untagged_work_reads_nothing(admin_client, restore, monkeypatch):
+    readers = Readers()
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    assert admin_client.delete('/api/work/3272/tags/401').status_code == 200
+    _set_links(admin_client, 3272, [DUNE_TMDB])
+    assert readers.calls == [] and _rows() == {}
+
+
+def test_already_read_not_read_again(admin_client, restore, monkeypatch):
+    readers = Readers()
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_IMDB])
+    assert readers.calls == [('tmdb', 'movie/841')]
+
+
+def test_tmdb_down_still_saves(admin_client, restore, monkeypatch):
+    def down(sid):
+        raise AdaptationReadError('timeout')
+    monkeypatch.setattr(impl, 'default_readers', Readers(tmdb=down))
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    assert [l['link'] for l in admin_client.get('/api/works/2949').json['links']] == [DUNE_TMDB]
+    assert _rows()['movie/841'].error == 'timeout'
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert lines[0]['read'] is False and lines[0]['key'] == 'tmdb:movie/841'
+    # the source's own address, without the slug
+    assert lines[0]['links'] == [{'source': 'tmdb', 'url': 'https://www.themoviedb.org/movie/841'}]
+
+
+def test_imdb_link_joins_matching_line(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_IMDB])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    line = lines[0]
+    assert [l['source'] for l in line['links']] == ['tmdb', 'imdb']
+    assert (line['kind'], line['title_fi'], line['orig_title'], line['year_start']) == ('film', 'Dyyni', 'Dune', 1984)
+    assert line['directors'] == ['David Lynch'] and line['read'] is True and line['tmdb_data'] is True
+
+
+def test_wikidata_joins_tmdb_line_and_gives_finnish_title(admin_client, restore, monkeypatch):
+    no_fi = AdaptationData(**{**DUNE.__dict__, 'title_fi': None})
+    monkeypatch.setattr(impl, 'default_readers', Readers(tmdb=lambda sid: no_fi))
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_WIKIDATA])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert [l['source'] for l in lines[0]['links']] == ['tmdb', 'wikidata']
+    assert lines[0]['title_fi'] == 'Dyyni' and lines[0]['tmdb_data'] is True
+
+
+def test_imdb_only_line(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_IMDB])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert lines[0]['key'] == 'imdb:tt0087182'
+    assert lines[0]['kind'] is None and lines[0]['read'] is False and lines[0]['tmdb_data'] is False
+
+
+def test_wikidata_book_item_not_shown(admin_client, restore, monkeypatch):
+    def book(qid):
+        raise NotAnAdaptation('ei elokuva eikä sarja: Q190192')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=book))
+    _set_links(admin_client, 2949, [NOVEL_WIKIDATA])
+    assert _rows()['Q190192'].error.startswith('ei elokuva eikä sarja')
+    assert admin_client.get('/api/works/2949/adaptations').json == []
+
+
+def test_tag_removed_leaves_listing(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    assert any(w['id'] == 2949 for w in admin_client.get('/api/adaptations').json)
+    assert admin_client.delete('/api/work/2949/tags/401').status_code == 200
+    assert not any(w['id'] == 2949 for w in admin_client.get('/api/adaptations').json)
+
+
+def test_listing_shape(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    entry = next(w for w in admin_client.get('/api/adaptations').json if w['id'] == 2949)
+    assert set(entry) == {'id', 'title', 'pubyear', 'author_str', 'genres', 'bookseries', 'cover', 'lines'}
+    assert entry['bookseries'] == {'id': 620, 'name': 'Dyyni'}
+    assert entry['author_str'] == 'Herbert, Frank'
+    assert entry['lines'][0]['key'] == 'tmdb:movie/841'
+    assert set(entry['lines'][0]) == {'key', 'kind', 'title_fi', 'orig_title', 'year_start', 'year_end',
+                                      'running', 'directors', 'channels', 'links', 'read', 'tmdb_data'}
+
+
+def test_link_without_scheme_gets_full_address(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, ['themoviedb.org/movie/841-dune/'])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert lines[0]['links'] == [{'source': 'tmdb', 'url': 'https://www.themoviedb.org/movie/841'}]
+
+
+def test_address_variants_of_one_item_are_one_link(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, ['https://www.themoviedb.org/movie/841',
+                                    'https://www.themoviedb.org/movie/841-dune?language=fi'])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1 and len(lines[0]['links']) == 1
+
+
+def test_failed_reread_keeps_the_details_shown(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+
+    def down(sid):
+        raise AdaptationReadError('timeout')
+    impl.read_source_item(new_session(), 'tmdb', 'movie/841', {'tmdb': down, 'wikidata': down})
+    assert _rows()['movie/841'].error == 'timeout'
+    line = admin_client.get('/api/works/2949/adaptations').json[0]
+    assert line['read'] is True and line['orig_title'] == 'Dune' and line['year_start'] == 1984
+
+
+def test_wikidata_joins_unread_tmdb_line_by_tmdb_id(admin_client, restore, monkeypatch):
+    def down(sid):
+        raise AdaptationReadError('timeout')
+    with_tmdb = AdaptationData(**{**DUNE.__dict__, 'tmdb_id': 'movie/841'})
+    monkeypatch.setattr(impl, 'default_readers', Readers(tmdb=down, wikidata=lambda qid: with_tmdb))
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_WIKIDATA])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert [l['source'] for l in lines[0]['links']] == ['tmdb', 'wikidata']
+    assert lines[0]['read'] is True and lines[0]['year_start'] == 1984 and lines[0]['tmdb_data'] is False
+
+
+def test_link_removed_leaves_listing(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    assert any(w['id'] == 2949 for w in admin_client.get('/api/adaptations').json)
+    _set_links(admin_client, 2949, [])
+    assert not any(w['id'] == 2949 for w in admin_client.get('/api/adaptations').json)
+
+
+def test_listing_queries_do_not_grow_with_works(admin_client, restore, monkeypatch):
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+
+    def count_listing():
+        calls = []
+        listener = lambda *args: calls.append(1)
+        event.listen(Engine, 'before_cursor_execute', listener)
+        try:
+            assert admin_client.get('/api/adaptations').status_code == 200
+        finally:
+            event.remove(Engine, 'before_cursor_execute', listener)
+        return len(calls)
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    one = count_listing()
+    _set_links(admin_client, 3272, [DUNE_TMDB, DUNE_IMDB])
+    assert count_listing() == one
+
+
+def test_unknown_work_404(client):
+    assert client.get('/api/works/99999999/adaptations').status_code == 404

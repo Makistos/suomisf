@@ -1,0 +1,19 @@
+{
+ "entities": {
+  "Q23633": {
+   "type": "item",
+   "id": "Q23633",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "HBO"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "HBO"
+    }
+   }
+  }
+ },
+ "success": 1
+}

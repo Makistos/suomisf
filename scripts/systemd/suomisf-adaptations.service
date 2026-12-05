@@ -1,0 +1,11 @@
+# The daily Sovitukset job against production (scripts/adaptations_job.sh).
+# Install: docs/adaptations-job.md. The path assumes the backend is
+# checked out at ~/src/suomisf; change ExecStart if it isn't.
+[Unit]
+Description=SuomiSF Sovitukset refresh (production)
+OnFailure=suomisf-adaptations-failed.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/src/suomisf/scripts/adaptations_job.sh
+TimeoutStartSec=30min

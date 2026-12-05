@@ -11,6 +11,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy import event
 from sqlalchemy.orm import declarative_base
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import relationship, backref
 from sqlalchemy.pool import NullPool
 from sqlalchemy import create_engine
@@ -1797,6 +1798,30 @@ class WorkLink(Base):
     work_id = Column(Integer, ForeignKey('work.id'), nullable=False)
     link = Column(Text(), nullable=False)
     description = Column(Text())
+
+
+class Adaptation(Base):
+    """ A film or series read from TMDb or Wikidata (Sovitukset, migration 055).
+
+    Shared by every work linking the item; the works and links listed are
+    worked out from worklink and the tags, so this only caches the source.
+    """
+    __tablename__ = 'adaptation'
+    id = Column(Integer, primary_key=True)
+    source = Column(String(10), nullable=False)
+    source_id = Column(String(40), nullable=False)
+    kind = Column(String(4))
+    orig_title = Column(Text())
+    title_fi = Column(Text())
+    year_start = Column(Integer)
+    year_end = Column(Integer)
+    running = Column(Boolean, nullable=False, default=False)
+    directors = Column(ARRAY(Text()), nullable=False, default=list)
+    channels = Column(ARRAY(Text()), nullable=False, default=list)
+    imdb_id = Column(String(20))
+    tmdb_id = Column(String(30))
+    fetched_at = Column(DateTime)
+    error = Column(Text())
 
 
 class Feedback(Base):

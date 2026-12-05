@@ -142,6 +142,8 @@ def apply_test_migrations():
     _apply_migration_053()
     # Apply migration 054 (Palaute: feedback tables)
     _apply_migration_054()
+    # Apply migration 055 (Sovitukset: adaptation cache)
+    _apply_migration_055()
 
 
 MIGRATIONS_DIR = os.path.join(
@@ -206,6 +208,10 @@ MIGRATION_054_SQL = os.path.join(
     MIGRATIONS_DIR, '054_feedback.sql'
 )
 
+MIGRATION_055_SQL = os.path.join(
+    MIGRATIONS_DIR, '055_adaptation.sql'
+)
+
 
 def _apply_migration_028():
     """Apply migration 028 SQL (user email column) to the test database."""
@@ -253,6 +259,21 @@ def _apply_migration_054():
             f"Migration 054 failed: {result.stderr[:400]}"
         )
     print("[setup] Migration 054 applied")
+
+
+def _apply_migration_055():
+    """Apply migration 055 SQL (Sovitukset) to the test database."""
+    print("[setup] Applying migration 055...")
+    result = subprocess.run(
+        ['psql', '-U', DB_USER, '-d', TEST_DB_NAME,
+         '-f', MIGRATION_055_SQL],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"Migration 055 failed: {result.stderr[:400]}"
+        )
+    print("[setup] Migration 055 applied")
 
 
 def _apply_migration_001():

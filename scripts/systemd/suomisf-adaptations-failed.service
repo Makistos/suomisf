@@ -1,0 +1,7 @@
+# A desktop notification when a Sovitukset refresh run fails.
+[Unit]
+Description=Notify that the SuomiSF Sovitukset refresh failed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send -u critical "SuomiSF Sovitukset refresh failed" "journalctl --user -u suomisf-adaptations"

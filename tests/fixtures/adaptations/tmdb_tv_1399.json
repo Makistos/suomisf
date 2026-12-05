@@ -1,0 +1,36 @@
+{
+ "id": 1399,
+ "name": "Game of Thrones",
+ "original_name": "Game of Thrones",
+ "first_air_date": "2011-04-17",
+ "last_air_date": "2019-05-19",
+ "status": "Ended",
+ "in_production": false,
+ "networks": [
+  {
+   "name": "HBO"
+  }
+ ],
+ "external_ids": {
+  "imdb_id": "tt0944947"
+ },
+ "translations": {
+  "translations": [
+   {
+    "iso_3166_1": "FI",
+    "iso_639_1": "fi",
+    "name": "suomi",
+    "english_name": "Finnish",
+    "data": {
+     "name": "",
+     "overview": "George R.R. Martinin kirjoihin perustuva, eeppinen sarja valtataistelusta, kunniasta ja petoksesta myyttisessä Westerosissa",
+     "homepage": "",
+     "tagline": ""
+    }
+   }
+  ]
+ },
+ "alternative_titles": {
+  "results": []
+ }
+}

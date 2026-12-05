@@ -14,6 +14,7 @@ from app.impl import ResponseType
 from app.impl_awards import get_awards_for_work
 from app.impl_bookindex import book_index, book_index_stats
 from app.impl_work_similarity import DEFAULT_LIMIT, get_similar_works
+from app.impl_adaptations import read_new_adaptations
 from app.impl_works import (get_author_works, get_latest_works, get_omnibus,
                             get_work, get_work_shorts, save_omnibus,
                             save_work_shorts,
@@ -187,9 +188,16 @@ def api_workcreateupdate() -> Response:
                                 HttpResponseCode.BAD_REQUEST.value)
         return make_api_response(response)
     if request.method == 'POST':
-        retval = make_api_response(work_add(params))
+        result = work_add(params)
+        if int(result.status) < 300 and str(result.response).isdigit():
+            read_new_adaptations(int(str(result.response)))
+        retval = make_api_response(result)
     elif request.method == 'PUT':
-        retval = make_api_response(work_update(params))
+        result = work_update(params)
+        work_id = (params.get('data') or {}).get('id') if isinstance(params, dict) else None
+        if int(result.status) < 300 and work_id:
+            read_new_adaptations(int(work_id))
+        retval = make_api_response(result)
     else:
         app.logger.error(
             f'api_workcreateupdate: Invalid method {request.method}.')
@@ -510,6 +518,8 @@ def api_tagtowork(workid: int, tagid: int) -> Response:
         return make_api_response(response)
 
     retval = func(work_id, tag_id)
+    if func is work_tag_add and int(retval.status) < 300:
+        read_new_adaptations(work_id)
 
     return make_api_response(retval)
 

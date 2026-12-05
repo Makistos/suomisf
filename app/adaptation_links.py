@@ -1,0 +1,63 @@
+""" Recognises adaptation links (Sovitukset) among a work's links.
+
+A TMDb movie or series page, a Wikidata item or an IMDb title page; the
+id comes from the path, so slugs, query strings, language prefixes and
+mobile hosts don't matter. Design: suomisf-ui
+docs/ui-redesign/pages/sovitukset.md.
+"""
+
+import re
+from typing import Literal, Optional, TypedDict
+from urllib.parse import urlparse
+
+
+class ParsedLink(TypedDict):
+    """ The source and its own id: movie/603, tv/1399, Q123, tt0087182. """
+    source: Literal['tmdb', 'wikidata', 'imdb']
+    source_id: str
+
+
+_TMDB = re.compile(r'^/(movie|tv)/(\d+)(?:-[^/]*)?/?$')
+_WIKIDATA = re.compile(r'^/(?:wiki|entity)/(Q\d+)/?$')
+# An optional language prefix such as /fi/ before /title/.
+_IMDB = re.compile(r'^(?:/[a-z]{2})?/title/(tt\d+)/?$')
+
+
+def _host_is(host: str, domain: str) -> bool:
+    return host == domain or host.endswith('.' + domain)
+
+
+def parse_adaptation_link(url: str) -> Optional[ParsedLink]:
+    """ The adaptation source a link points to, or None for any other link. """
+    url = (url or '').strip()
+    if not url:
+        return None
+    if '://' not in url:
+        url = 'https://' + url
+    parts = urlparse(url)
+    host = (parts.hostname or '').lower()
+    path = parts.path
+    if _host_is(host, 'themoviedb.org'):
+        m = _TMDB.match(path)
+        if m:
+            return {'source': 'tmdb', 'source_id': f'{m[1]}/{m[2]}'}
+    elif _host_is(host, 'wikidata.org'):
+        m = _WIKIDATA.match(path)
+        if m:
+            return {'source': 'wikidata', 'source_id': m[1]}
+    elif _host_is(host, 'imdb.com'):
+        m = _IMDB.match(path)
+        if m:
+            return {'source': 'imdb', 'source_id': m[1]}
+    return None
+
+
+def canonical_url(link: ParsedLink) -> str:
+    """ The source's own address for the item: a link without a scheme, a slug or a
+    query string becomes a working link, and variants of one item one link. """
+    sid = link['source_id']
+    if link['source'] == 'tmdb':
+        return f'https://www.themoviedb.org/{sid}'
+    if link['source'] == 'wikidata':
+        return f'https://www.wikidata.org/wiki/{sid}'
+    return f'https://www.imdb.com/title/{sid}/'
