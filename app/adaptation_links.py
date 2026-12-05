@@ -50,3 +50,14 @@ def parse_adaptation_link(url: str) -> Optional[ParsedLink]:
         if m:
             return {'source': 'imdb', 'source_id': m[1]}
     return None
+
+
+def canonical_url(link: ParsedLink) -> str:
+    """ The source's own address for the item: a link without a scheme, a slug or a
+    query string becomes a working link, and variants of one item one link. """
+    sid = link['source_id']
+    if link['source'] == 'tmdb':
+        return f'https://www.themoviedb.org/{sid}'
+    if link['source'] == 'wikidata':
+        return f'https://www.wikidata.org/wiki/{sid}'
+    return f'https://www.imdb.com/title/{sid}/'

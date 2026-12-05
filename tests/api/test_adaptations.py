@@ -130,7 +130,8 @@ def test_tmdb_down_still_saves(admin_client, restore, monkeypatch):
     lines = admin_client.get('/api/works/2949/adaptations').json
     assert len(lines) == 1
     assert lines[0]['read'] is False and lines[0]['key'] == 'tmdb:movie/841'
-    assert lines[0]['links'] == [{'source': 'tmdb', 'url': DUNE_TMDB}]
+    # the source's own address, without the slug
+    assert lines[0]['links'] == [{'source': 'tmdb', 'url': 'https://www.themoviedb.org/movie/841'}]
 
 
 def test_imdb_link_joins_matching_line(admin_client, restore, monkeypatch):
@@ -190,6 +191,73 @@ def test_listing_shape(admin_client, restore, monkeypatch):
     assert entry['lines'][0]['key'] == 'tmdb:movie/841'
     assert set(entry['lines'][0]) == {'key', 'kind', 'title_fi', 'orig_title', 'year_start', 'year_end',
                                       'running', 'directors', 'channels', 'links', 'read', 'tmdb_data'}
+
+
+def test_link_without_scheme_gets_full_address(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, ['themoviedb.org/movie/841-dune/'])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert lines[0]['links'] == [{'source': 'tmdb', 'url': 'https://www.themoviedb.org/movie/841'}]
+
+
+def test_address_variants_of_one_item_are_one_link(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, ['https://www.themoviedb.org/movie/841',
+                                    'https://www.themoviedb.org/movie/841-dune?language=fi'])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1 and len(lines[0]['links']) == 1
+
+
+def test_failed_reread_keeps_the_details_shown(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+
+    def down(sid):
+        raise AdaptationReadError('timeout')
+    impl.read_source_item(new_session(), 'tmdb', 'movie/841', {'tmdb': down, 'wikidata': down})
+    assert _rows()['movie/841'].error == 'timeout'
+    line = admin_client.get('/api/works/2949/adaptations').json[0]
+    assert line['read'] is True and line['orig_title'] == 'Dune' and line['year_start'] == 1984
+
+
+def test_wikidata_joins_unread_tmdb_line_by_tmdb_id(admin_client, restore, monkeypatch):
+    def down(sid):
+        raise AdaptationReadError('timeout')
+    with_tmdb = AdaptationData(**{**DUNE.__dict__, 'tmdb_id': 'movie/841'})
+    monkeypatch.setattr(impl, 'default_readers', Readers(tmdb=down, wikidata=lambda qid: with_tmdb))
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_WIKIDATA])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert [l['source'] for l in lines[0]['links']] == ['tmdb', 'wikidata']
+    assert lines[0]['read'] is True and lines[0]['year_start'] == 1984 and lines[0]['tmdb_data'] is False
+
+
+def test_link_removed_leaves_listing(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    assert any(w['id'] == 2949 for w in admin_client.get('/api/adaptations').json)
+    _set_links(admin_client, 2949, [])
+    assert not any(w['id'] == 2949 for w in admin_client.get('/api/adaptations').json)
+
+
+def test_listing_queries_do_not_grow_with_works(admin_client, restore, monkeypatch):
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+
+    def count_listing():
+        calls = []
+        listener = lambda *args: calls.append(1)
+        event.listen(Engine, 'before_cursor_execute', listener)
+        try:
+            assert admin_client.get('/api/adaptations').status_code == 200
+        finally:
+            event.remove(Engine, 'before_cursor_execute', listener)
+        return len(calls)
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    one = count_listing()
+    _set_links(admin_client, 3272, [DUNE_TMDB, DUNE_IMDB])
+    assert count_listing() == one
 
 
 def test_unknown_work_404(client):

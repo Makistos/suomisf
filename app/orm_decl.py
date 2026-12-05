@@ -1819,6 +1819,7 @@ class Adaptation(Base):
     directors = Column(ARRAY(Text()), nullable=False, default=list)
     channels = Column(ARRAY(Text()), nullable=False, default=list)
     imdb_id = Column(String(20))
+    tmdb_id = Column(String(30))
     fetched_at = Column(DateTime)
     error = Column(Text())
 

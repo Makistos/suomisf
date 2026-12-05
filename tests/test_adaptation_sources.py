@@ -102,3 +102,19 @@ def test_tmdb_without_key_raises():
 @pytest.mark.network
 def test_live_wikidata():
     assert read_wikidata('Q114819').year_start == 1984
+
+
+def test_wikidata_tmdb_id():
+    # P4947 / P4983: joins a Wikidata line to the work's TMDb line when TMDb itself is unread
+    assert read_wikidata('Q114819', get=wikidata_get('Q114819')).tmdb_id == 'movie/841'
+    assert read_wikidata('Q23572', get=wikidata_get('Q23572')).tmdb_id == 'tv/1399'
+
+
+def test_wikidata_merged_item_read_under_its_new_id():
+    # Special:EntityData answers a merged item under the item it was merged into
+    def get(url, params=None, headers=None, timeout=None):
+        if 'Special:EntityData' in url:
+            data = _fixture('wikidata_Q114819.json')
+            return _Response({'entities': {'Q999114819': data['entities']['Q114819']}})
+        return _Response(_fixture('wikidata_labels_Q114819.json'))
+    assert read_wikidata('Q114819', get=get).year_start == 1984

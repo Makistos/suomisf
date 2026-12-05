@@ -21,9 +21,13 @@ CREATE TABLE IF NOT EXISTS suomisf.adaptation (
     directors TEXT[] NOT NULL DEFAULT '{}',
     channels TEXT[] NOT NULL DEFAULT '{}',
     imdb_id VARCHAR(20),
+    tmdb_id VARCHAR(30),
     fetched_at TIMESTAMP,
     error TEXT,
     UNIQUE (source, source_id)
 );
+
+-- tmdb_id (from Wikidata P4947/P4983) was added while the feature was in review.
+ALTER TABLE suomisf.adaptation ADD COLUMN IF NOT EXISTS tmdb_id VARCHAR(30);
 
 CREATE INDEX IF NOT EXISTS adaptation_imdb_id_idx ON suomisf.adaptation (imdb_id);

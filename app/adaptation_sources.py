@@ -18,8 +18,15 @@ USER_AGENT = {'User-Agent': 'SuomiSF-bibliografia/1.0 (https://www.sf-bibliograf
 NOT_AN_ADAPTATION = 'ei elokuva eikä sarja'
 
 # Wikidata classes (P31) accepted as a film or a series.
-WIKIDATA_FILM = {'Q11424', 'Q202866', 'Q506240'}  # film, animated film, television film
-WIKIDATA_TV = {'Q5398426', 'Q1259759', 'Q581714'}  # television series, miniseries, animated series
+# A rejected item is checked again monthly, so adding a class here heals earlier rejections.
+WIKIDATA_FILM = {
+    'Q11424', 'Q202866', 'Q506240',  # film, animated film, television film
+    'Q24869', 'Q29168811', 'Q24862',  # feature film, animated feature film, short film
+}
+WIKIDATA_TV = {
+    'Q5398426', 'Q1259759', 'Q581714',  # television series, miniseries, animated series
+    'Q526877', 'Q15416', 'Q63952888',  # web series, television program, anime television series
+}
 
 Get = Callable[..., Any]
 
@@ -36,6 +43,8 @@ class AdaptationData:
     directors: list[str] = field(default_factory=list)
     channels: list[str] = field(default_factory=list)
     imdb_id: Optional[str] = None
+    # 'movie/841' or 'tv/1399' (Wikidata P4947 / P4983): joins a Wikidata line to the work's TMDb line
+    tmdb_id: Optional[str] = None
 
 
 class AdaptationReadError(Exception):
@@ -83,10 +92,11 @@ def _label(labels: dict) -> Optional[str]:
 
 def _entity(qid: str, get: Get, timeout: float) -> dict:
     data = _json(get, f'https://www.wikidata.org/wiki/Special:EntityData/{qid}.json', timeout=timeout)
-    try:
-        return data['entities'][qid]
-    except (KeyError, TypeError) as exp:
-        raise AdaptationReadError(f'{qid}: no entity in the response') from exp
+    entities = data.get('entities') if isinstance(data, dict) else None
+    if not entities:
+        raise AdaptationReadError(f'{qid}: no entity in the response')
+    # a merged item answers under the item it was merged into
+    return entities.get(qid) or next(iter(entities.values()))
 
 
 def _labels_of(ids: list[str], get: Get, timeout: float) -> dict[str, str]:
@@ -125,12 +135,14 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         end = max(ends) if ends else None
         running = start is not None and end is None
     imdb = _values(claims, 'P345')
+    tmdb_movie, tmdb_tv = _values(claims, 'P4947'), _values(claims, 'P4983')
+    tmdb_id = f'movie/{tmdb_movie[0]}' if tmdb_movie else (f'tv/{tmdb_tv[0]}' if tmdb_tv else None)
     return AdaptationData(
         kind=kind, orig_title=orig, title_fi=_finnish((labels.get('fi') or {}).get('value'), orig),
         year_start=start, year_end=end, running=running,
         directors=[names[i] for i in director_ids if i in names],
         channels=[names[i] for i in channel_ids if i in names],
-        imdb_id=imdb[0] if imdb else None)
+        imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id)
 
 
 def wikidata_fi_label(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get) -> Optional[str]:

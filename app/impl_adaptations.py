@@ -15,10 +15,11 @@ import os
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from sqlalchemy import text, tuple_
+from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import app
-from app.adaptation_links import ParsedLink, parse_adaptation_link
+from app.adaptation_links import ParsedLink, canonical_url, parse_adaptation_link
 from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
                                     AdaptationReadError, read_tmdb,
                                     read_wikidata)
@@ -46,11 +47,12 @@ def _is_tagged(work: Any) -> bool:
 
 
 def _parsed_links(work: Any) -> List[Tuple[ParsedLink, str]]:
+    """ The work's adaptation links with the source's own address for each. """
     found = []
     for link in work.links:
         parsed = parse_adaptation_link(link.link)
         if parsed:
-            found.append((parsed, link.link))
+            found.append((parsed, canonical_url(parsed)))
     return found
 
 
@@ -67,7 +69,7 @@ def _store(session: Any, source: str, source_id: str, read: Callable[[str], Adap
         row.error = str(exp)
     else:
         for field in ('kind', 'orig_title', 'title_fi', 'year_start', 'year_end', 'running',
-                      'directors', 'channels', 'imdb_id'):
+                      'directors', 'channels', 'imdb_id', 'tmdb_id'):
             setattr(row, field, getattr(data, field))
         row.error = None
     row.fetched_at = datetime.datetime.now()
@@ -107,15 +109,15 @@ REFRESH_AFTER = datetime.timedelta(days=30)
 
 
 def due_for_refresh(session: Any, now: datetime.datetime) -> List[Any]:
-    """ Rows the daily job reads again: running series over 30 days old, and failed reads.
-
-    A Wikidata item rejected as not a film or series is never read again.
+    """ Rows the daily job reads again: running series over 30 days old, failed reads,
+    and Wikidata items rejected as not a film or series over 30 days ago.
     """
+    old = Adaptation.fetched_at < now - REFRESH_AFTER
     rows = session.query(Adaptation).filter(
-        ((Adaptation.running.is_(True)) & (Adaptation.error.is_(None))
-         & (Adaptation.fetched_at < now - REFRESH_AFTER))
-        | ((Adaptation.error.isnot(None))
-           & (~Adaptation.error.startswith(NOT_AN_ADAPTATION)))).all()
+        ((Adaptation.running.is_(True)) & (Adaptation.error.is_(None)) & old)
+        | ((Adaptation.error.isnot(None)) & (~Adaptation.error.startswith(NOT_AN_ADAPTATION)))
+        # a rejection is checked again monthly: the accepted classes may have grown
+        | (Adaptation.error.startswith(NOT_AN_ADAPTATION) & old)).all()
     return rows
 
 
@@ -134,8 +136,15 @@ def refresh(session: Any, now: datetime.datetime, readers: Optional[Readers] = N
     todo = [(r.source, r.source_id) for r in due_for_refresh(session, now)] + unread_links(session)
     report = []
     for source, source_id in dict.fromkeys(todo):
-        _store(session, source, source_id, readers[source])
-        session.commit()
+        try:
+            _store(session, source, source_id, readers[source])
+            session.commit()
+        except Exception as exp:  # pylint: disable=broad-except
+            # one broken item (an unexpected response, a row inserted by a save at the same
+            # moment) must not stop the items after it, day after day
+            session.rollback()
+            report.append(f'failed {source}:{source_id}: {exp}')
+            continue
         row = session.query(Adaptation).filter_by(source=source, source_id=source_id).one()
         if row.error:
             report.append(f'failed {source}:{source_id}: {row.error}')
@@ -190,12 +199,16 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             row = rows.get((source, sid))
             if source == 'wikidata' and row is not None and (row.error or '').startswith(NOT_AN_ADAPTATION):
                 continue
-            usable = row is not None and row.error is None and row.fetched_at is not None
+            # a row with data stays usable when a later re-read failed: the details shown stay
+            usable = row is not None and row.kind is not None
             if source == 'wikidata' and usable:
-                target = by_imdb(row.imdb_id)
+                target = by_imdb(row.imdb_id) or lines.get(f'tmdb:{row.tmdb_id}')
                 if target:
                     _add_link(target, source, url)
-                    if not target['title_fi'] and row.title_fi:
+                    if not target['read']:
+                        # the TMDb item is not read (yet): its line shows what Wikidata says
+                        _fill(target, row)
+                    elif not target['title_fi'] and row.title_fi:
                         target['title_fi'] = row.title_fi
                     continue
             line = _line(key, ('film' if sid.startswith('movie/') else 'tv') if source == 'tmdb' else None)
@@ -218,12 +231,14 @@ def _rows_for(session: Any, links: List[Tuple[ParsedLink, str]]) -> Dict[Tuple[s
         tuple_(Adaptation.source, Adaptation.source_id).in_(pairs))}
 
 
-def work_adaptation_lines(session: Any, work: Any) -> List[Dict[str, Any]]:
-    """ The work's adaptation lines; none for a work without an adaptation tag. """
+def work_adaptation_lines(session: Any, work: Any,
+                          rows: Optional[Dict[Tuple[str, str], Any]] = None) -> List[Dict[str, Any]]:
+    """ The work's adaptation lines; none for a work without an adaptation tag.
+    `rows`: the adaptation rows already loaded for a listing (else they are queried). """
     if not _is_tagged(work):
         return []
     links = _parsed_links(work)
-    return _lines(links, _rows_for(session, links))
+    return _lines(links, _rows_for(session, links) if rows is None else rows)
 
 
 def _covers(session: Any, works: List[Any]) -> Dict[int, str]:
@@ -251,13 +266,17 @@ def adaptation_listing() -> ResponseType:
     """ Every tagged work with adaptation lines, for the Sovitukset page. """
     session = new_session()
     try:
-        works = session.query(Work).filter(
-            Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).all()
+        # links, tags, genres and series in one query each, the rows in one: a fixed number of
+        # queries however many works there are
+        works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).options(
+            selectinload(Work.links), selectinload(Work.tags), selectinload(Work.genres),
+            selectinload(Work.bookseries)).all()
         works = [w for w in works if _parsed_links(w)]
+        rows = _rows_for(session, [p for w in works for p in _parsed_links(w)])
         covers = _covers(session, works)
         result = []
         for work in works:
-            lines = work_adaptation_lines(session, work)
+            lines = work_adaptation_lines(session, work, rows)
             if not lines:
                 continue
             src = covers.get(work.id)

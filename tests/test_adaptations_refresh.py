@@ -48,9 +48,11 @@ def test_due_failed_read(session):
     assert _due(session) == {'failed'}
 
 
-def test_rejected_wikidata_not_due(session):
-    _row(session, 'book', error='ei elokuva eikä sarja: Q190192', fetched_at=NOW)
-    assert _due(session) == set()
+def test_rejected_wikidata_rechecked_monthly(session):
+    # the accepted classes may grow: a rejection is checked again after 30 days
+    _row(session, 'book-recent', error='ei elokuva eikä sarja: Q1', fetched_at=NOW - datetime.timedelta(days=5))
+    _row(session, 'book-old', error='ei elokuva eikä sarja: Q2', fetched_at=NOW - datetime.timedelta(days=31))
+    assert _due(session) == {'book-old'}
 
 
 def test_ended_series_not_due(session):
@@ -95,3 +97,20 @@ def test_refresh_reads_due_rows_and_reports(session):
     row = session.query(Adaptation).filter_by(source_id=PREFIX + 'running').one()
     assert (row.running, row.year_end, row.channels) == (False, 2026, ['Yle TV2'])
     assert any(line.endswith(f'tmdb:{PREFIX}running: Ended now 2020–2026') for line in report)
+
+
+def test_refresh_survives_an_unexpected_error(session):
+    from app.adaptation_sources import AdaptationData
+    from app.impl_adaptations import refresh
+    _row(session, 'a-broken', error='timeout', fetched_at=NOW)
+    _row(session, 'b-fine', error='timeout', fetched_at=NOW)
+    fine = AdaptationData(kind='tv', orig_title='Fine', title_fi=None, year_start=2020,
+                          year_end=2021, running=False)
+
+    def tmdb(sid):
+        if sid.endswith('a-broken'):
+            raise ValueError('unexpected shape')
+        return fine
+    report = refresh(session, NOW, {'tmdb': tmdb, 'wikidata': tmdb})
+    assert any(l.startswith(f'failed tmdb:{PREFIX}a-broken') for l in report)
+    assert session.query(Adaptation).filter_by(source_id=PREFIX + 'b-fine').one().error is None
