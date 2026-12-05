@@ -114,7 +114,7 @@ def _labels_of(ids: list[str], get: Get, timeout: float) -> dict[str, str]:
 def _is_free(doc: dict) -> bool:
     """ Public domain or Creative Commons, or in IA's curated feature_films collection
     (public-domain classics there often have no licence field: Frankenstein 1910). """
-    licence = doc.get('licenseurl') or ''
+    licence = doc.get('licenseurl') if isinstance(doc.get('licenseurl'), str) else ''
     collections = doc.get('collection') or []
     collections = [collections] if isinstance(collections, str) else collections
     return 'publicdomain' in licence or 'creativecommons' in licence or 'feature_films' in collections
@@ -132,14 +132,22 @@ def choose_archive_item(ids: list[str], *, timeout: float = TIMEOUT, get: Get = 
             'q': f"identifier:({' OR '.join(ids)})", 'fl[]': ['identifier', 'licenseurl', 'downloads', 'collection'],
             'rows': len(ids), 'output': 'json'})
         r.raise_for_status()
-        docs = r.json()['response']['docs']
-    except (requests.RequestException, ValueError, KeyError, TypeError):
+        docs = [d for d in r.json()['response']['docs'] if isinstance(d, dict) and d.get('identifier') in ids]
+        free = [d for d in docs if _is_free(d)]
+        if not free:
+            return None
+
+        def downloads(d: dict) -> int:
+            try:
+                return int(d.get('downloads') or 0)
+            except (TypeError, ValueError):
+                return 0
+        best = max(free, key=lambda d: (isinstance(d.get('licenseurl'), str) and bool(d.get('licenseurl')),
+                                         downloads(d)))
+        return str(best['identifier'])
+    except Exception:  # pylint: disable=broad-except
+        # an odd answer must not stop the adaptation being added; it just has no IA link
         return None
-    free = [d for d in docs if d.get('identifier') in ids and _is_free(d)]
-    if not free:
-        return None
-    best = max(free, key=lambda d: (bool(d.get('licenseurl')), d.get('downloads') or 0))
-    return best['identifier']
 
 
 def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get,
@@ -173,12 +181,15 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     imdb = _values(claims, 'P345')
     tmdb_movie, tmdb_tv = _values(claims, 'P4947'), _values(claims, 'P4983')
     tmdb_id = f'movie/{tmdb_movie[0]}' if tmdb_movie else (f'tv/{tmdb_tv[0]}' if tmdb_tv else None)
-    ext_ids: dict[str, str] = {}
+    # '_v': read by the reader that collects these ids (migration 056); older rows are re-read once
+    ext_ids: dict[str, str] = {'_v': '1'}
     elonet = _values(claims, 'P2346')
     if elonet:
         ext_ids['elonet'] = str(elonet[0])
     archive_ids = [str(v) for v in _values(claims, 'P724')]
     if archive_ids:
+        # every copy joins the line (an admin may link another copy than the one chosen)
+        ext_ids['archive_ids'] = ' '.join(archive_ids)
         chosen = (archive or (lambda ids: choose_archive_item(ids, timeout=timeout)))(archive_ids)
         if chosen:
             ext_ids['archive'] = chosen

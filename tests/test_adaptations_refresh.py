@@ -55,6 +55,16 @@ def test_rejected_wikidata_rechecked_monthly(session):
     assert _due(session) == {'book-old'}
 
 
+def test_wikidata_row_read_before_056_due_once(session):
+    old = Adaptation(source='wikidata', source_id=PREFIX + 'Q1', kind='film', orig_title='x', ext_ids={},
+                     fetched_at=NOW - datetime.timedelta(days=1))
+    new = Adaptation(source='wikidata', source_id=PREFIX + 'Q2', kind='film', orig_title='y',
+                     ext_ids={'_v': '1'}, fetched_at=NOW - datetime.timedelta(days=1))
+    session.add_all([old, new])
+    session.commit()
+    assert _due(session) == {'Q1'}
+
+
 def test_ended_series_not_due(session):
     _row(session, 'ended', running=False, year_end=2019,
          fetched_at=NOW - datetime.timedelta(days=400))

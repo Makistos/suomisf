@@ -120,7 +120,10 @@ def due_for_refresh(session: Any, now: datetime.datetime) -> List[Any]:
         ((Adaptation.running.is_(True)) & (Adaptation.error.is_(None)) & old)
         | ((Adaptation.error.isnot(None)) & (~Adaptation.error.startswith(NOT_AN_ADAPTATION)))
         # a rejection is checked again monthly: the accepted classes may have grown
-        | (Adaptation.error.startswith(NOT_AN_ADAPTATION) & old)).all()
+        | (Adaptation.error.startswith(NOT_AN_ADAPTATION) & old)
+        # a Wikidata item read before migration 056 has no Elonet / IA ids yet: read once more
+        | ((Adaptation.source == 'wikidata') & (Adaptation.error.is_(None))
+           & ~Adaptation.ext_ids.has_key('_v'))).all()
     return rows
 
 
@@ -183,7 +186,12 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
     """ One line per adaptation (spec point 7): TMDb first, then Wikidata, then IMDb links join by IMDb id. """
     lines: Dict[str, Dict[str, Any]] = {}
     by_imdb = lambda imdb: next((l for l in lines.values() if imdb and l['_imdb'] == imdb), None)
-    by_ext = lambda source, sid: next((l for l in lines.values() if l['_ext'].get(source) == sid), None)
+    def by_ext(source: str, sid: str) -> Optional[Dict[str, Any]]:
+        for line in lines.values():
+            ext = line['_ext']
+            if ext.get(source) == sid or (source == 'archive' and sid in (ext.get('archive_ids') or '').split()):
+                return line
+        return None
     for source in ('tmdb', 'wikidata', 'imdb', 'elonet', 'archive'):
         for parsed, url in links:
             if parsed['source'] != source:
@@ -322,11 +330,12 @@ def work_adaptations(work_id: int) -> ResponseType:
 
 LINK_DESCRIPTIONS = {'wikidata': 'Wikidata', 'tmdb': 'TMDb', 'imdb': 'IMDb', 'elonet': 'Elonet',
                      'archive': 'Internet Archive'}
-_QID = re.compile(r'^(?:https?://(?:www\.|m\.)?wikidata\.org/(?:wiki|entity)/)?(Q\d+)/?$', re.IGNORECASE)
+_QID = re.compile(r'^(?:(?:https?://)?(?:www\.|m\.)?wikidata\.org/(?:wiki|entity)/)?(Q\d+)/?(?:[?#].*)?$', re.IGNORECASE)
 
 
 def parse_qid(text_in: str) -> Optional[str]:
-    """ 'Q114819' from 'Q114819', 'q114819', ' Q114819 ' or a Wikidata address; None otherwise. """
+    """ 'Q114819' from 'Q114819', 'q114819', ' Q114819 ' or a Wikidata address (with or without the scheme,
+    a query string or a fragment, as a browser copies it); None otherwise. """
     m = _QID.match((text_in or '').strip())
     return m[1].upper() if m else None
 
@@ -378,6 +387,8 @@ def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
                                      description=LINK_DESCRIPTIONS[w['source']]))
             if tag_to_add:
                 session.add(WorkTag(work_id=work_id, tag_id=tag_names[tag_to_add]))
+            # the item just read is stored as is: no second read, and a row read before 056 gets its ids
+            _store(session, 'wikidata', qid, lambda _: data)
             session.flush()
             if to_add:
                 log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})

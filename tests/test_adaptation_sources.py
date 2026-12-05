@@ -175,7 +175,7 @@ def test_live_tmdb():
 
 def test_wikidata_ext_ids_elonet():
     data = read_wikidata('Q114819', get=wikidata_get('Q114819'), archive=lambda ids: None)
-    assert data.ext_ids == {'elonet': '115493'}
+    assert data.ext_ids == {'elonet': '115493', '_v': '1'}
 
 
 def test_wikidata_ext_ids_archive_chosen_from_the_items_ids():
@@ -214,6 +214,26 @@ def test_choose_archive_item_feature_films_without_licence_is_free():
     # Frankenstein 1910 has no licence field but is in IA's curated feature_films
     assert choose_archive_item(['FrankensteinfullMovie'], get=archive_get('archive_search_frankenstein.json')) \
         == 'FrankensteinfullMovie'
+
+
+def test_choose_archive_item_odd_answers_never_raise():
+    odd = {'response': {'docs': ['not a dict', {'identifier': 'a', 'downloads': 'many', 'licenseurl': ['x']},
+                                 {'identifier': 'b', 'downloads': None, 'collection': 'feature_films'}]}}
+
+    def get(url, params=None, headers=None, timeout=None):
+        return _Response(odd)
+    assert choose_archive_item(['a', 'b'], get=get) == 'b'
+
+
+def test_wikidata_keeps_every_archive_id_for_joining():
+    entity = _fixture('wikidata_Q114819.json')
+    entity['entities']['Q114819']['claims']['P724'] = [
+        {'mainsnak': {'datavalue': {'value': v}}} for v in ('one', 'two')]
+
+    def get(url, params=None, headers=None, timeout=None):
+        return _Response(entity if 'Special:EntityData' in url else _fixture('wikidata_labels_Q114819.json'))
+    data = read_wikidata('Q114819', get=get, archive=lambda ids: 'two')
+    assert data.ext_ids['archive'] == 'two' and data.ext_ids['archive_ids'] == 'one two'
 
 
 def test_choose_archive_item_none():

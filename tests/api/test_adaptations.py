@@ -9,6 +9,8 @@ tests create are removed afterwards. Works 2949 (Dyyni, ensimmäinen osa,
 series 620) and 3272 (Teemestarin kirja) are tagged elokuva in the dump.
 """
 
+import datetime
+
 import pytest
 
 import app.impl_adaptations as impl
@@ -266,7 +268,8 @@ def test_elonet_and_archive_links_join_the_wikidata_line(admin_client, restore, 
     with_ext = AdaptationData(**{**DUNE.__dict__, 'ext_ids': {'elonet': '115493', 'archive': 'lost_world'}})
     monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: with_ext))
     _set_links(admin_client, 2949, [ARCHIVE, ELONET, DUNE_WIKIDATA])
-    assert _rows()['Q114819'].ext_ids == {'elonet': '115493', 'archive': 'lost_world'}
+    assert {k: v for k, v in _rows()['Q114819'].ext_ids.items() if not k.startswith('_')} == \
+        {'elonet': '115493', 'archive': 'lost_world'}
     lines = admin_client.get('/api/works/2949/adaptations').json
     assert len(lines) == 1
     assert [l['source'] for l in lines[0]['links']] == ['wikidata', 'elonet', 'archive']
@@ -354,7 +357,9 @@ def test_add_series_gets_tv_tag(admin_client, work1, monkeypatch):
     assert _add(admin_client, 'Q23572', False).json['tag_to_add'] == 'tv-sarja'
 
 
-@pytest.mark.parametrize('text', ['q114819', ' Q114819 ', 'https://www.wikidata.org/wiki/Q114819'])
+@pytest.mark.parametrize('text', ['q114819', ' Q114819 ', 'https://www.wikidata.org/wiki/Q114819',
+                                  'www.wikidata.org/wiki/Q114819', 'https://www.wikidata.org/wiki/Q114819?uselang=fi',
+                                  'https://m.wikidata.org/wiki/Q114819#P31'])
 def test_add_qid_forms(admin_client, work1, monkeypatch, text):
     monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
     resp = _add(admin_client, text, False)
@@ -382,6 +387,36 @@ def test_add_wikidata_down_502(admin_client, work1, monkeypatch):
         raise AdaptationReadError('timeout')
     monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=down))
     assert _add(admin_client, 'Q114819', False).status_code == 502
+
+
+def test_add_fills_ext_ids_of_a_row_read_before(admin_client, work1, monkeypatch):
+    # a Wikidata row read before migration 056 has no ext_ids; Lisää sovitus must not leave its Elonet/IA links alone
+    session = new_session()
+    session.add(Adaptation(source='wikidata', source_id='Q114819', kind='film', orig_title='Dune', title_fi='Dyyni',
+                           year_start=1984, directors=['David Lynch'], imdb_id='tt0087182', tmdb_id='movie/841',
+                           ext_ids={}, fetched_at=datetime.datetime(2026, 12, 1)))
+    session.commit()
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
+    assert _add(admin_client, 'Q114819', True).json['saved'] is True
+    lines = admin_client.get('/api/works/1/adaptations').json
+    assert len(lines) == 1
+    assert {l['source'] for l in lines[0]['links']} >= {'wikidata', 'elonet', 'archive'}
+
+
+def test_add_reads_wikidata_once_per_save(admin_client, work1, monkeypatch):
+    readers = Readers(wikidata=lambda qid: DUNE_FULL)
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    _add(admin_client, 'Q114819', True)
+    assert [c for c in readers.calls if c[0] == 'wikidata'] == [('wikidata', 'Q114819')]
+
+
+def test_archive_link_joins_by_any_of_the_items_copies(admin_client, restore, monkeypatch):
+    # the admin linked another listed copy than the one chosen
+    with_ext = AdaptationData(**{**DUNE.__dict__, 'ext_ids': {'archive': 'lost_world', 'archive_ids': 'lost_world other_copy'}})
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: with_ext))
+    _set_links(admin_client, 2949, [DUNE_WIKIDATA, 'https://archive.org/details/other_copy'])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1 and [l['source'] for l in lines[0]['links']] == ['wikidata', 'archive']
 
 
 def test_add_needs_admin(client):
