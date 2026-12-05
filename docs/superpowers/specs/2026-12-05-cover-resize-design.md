@@ -53,8 +53,9 @@ source resized with Paint.NET was about 7x sharper (Laplacian variance
 - Height == 500: file left byte for byte as uploaded.
 - Writes JPEG quality 95, chroma sampling 4:4:4
   (`IMWRITE_JPEG_SAMPLING_FACTOR`, OpenCV 4.14 supports it), overwriting
-  the saved file. EXIF is dropped (incl. GPS); orientation is applied by
-  `cv2.imread` before resizing.
+  the saved file. EXIF is dropped (incl. GPS) from resized files; a file
+  already 500 px high keeps its bytes and so its EXIF, as before.
+  Orientation is applied by `cv2.imread` before resizing.
 - Unreadable image: file removed, upload refused with 400
   "Kuvaa ei voitu lukea", nothing written to the database.
 
@@ -63,7 +64,10 @@ source resized with Paint.NET was about 7x sharper (Laplacian variance
 - `src/utils/prepare-cover-upload.ts`: no longer resizes to 500. A JPEG at
   most 2000 px high is sent unchanged (renamed to .jpg if needed). Other
   formats are converted to JPEG; anything taller than 2000 px is scaled to
-  2000 px; JPEG quality 0.95. HEIC error message unchanged.
+  2000 px; JPEG quality 0.95. Uploads stay under 900 KB (production nginx
+  takes 1 MB per request; found in the final review): a JPEG over it is
+  re-encoded, stepping down 2000 px q0.95, q0.9, 1500 px q0.9, 1000 px
+  q0.9, q0.8; the smallest is sent if none fits. HEIC message unchanged.
 
 ### Deploy order
 
