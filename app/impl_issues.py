@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from marshmallow import exceptions
 from werkzeug.utils import secure_filename
 from app.api_helpers import allowed_image, unique_filename
+from app.covers import resize_cover
 from app.impl import ResponseType, check_int
 from app.impl_contributors import update_issue_contributors
 from app.impl_logs import log_changes, log_list_change, log_tag_change
@@ -699,10 +700,17 @@ def issue_image_add(issue_id: int, image: FieldStorage) -> ResponseType:
                                    secure_filename(image_name))
         file_loc = os.path.join(app.config["MAGAZINECOVER_SAVELOC"], filename)
         image.save(file_loc)
+        readable = resize_cover(file_loc)
     except IOError as exp:
         app.logger.error(f'{exp}')
+        if os.path.exists(file_loc):
+            os.remove(file_loc)
         return ResponseType('Tiedoston tallennus epäonnistui',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    if not readable:
+        os.remove(file_loc)
+        return ResponseType('Kuvaa ei voitu lukea',
+                            HttpResponseCode.BAD_REQUEST.value)
 
     image_path = app.config['MAGAZINECOVER_IMG'] + filename
     make_thumbnail_for(image_path)

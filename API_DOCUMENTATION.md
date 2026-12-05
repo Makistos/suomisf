@@ -295,7 +295,12 @@ Update an existing edition. Requires admin authentication.
 Delete an edition. Requires admin authentication.
 
 #### POST /api/editions/{editionid}/images
-Upload images for an edition. Requires admin authentication.
+Upload a cover for an edition (multipart field `file`). Requires admin
+authentication. Stores the cover as a JPEG exactly 500 px high, width in proportion
+(pixel-area averaging when shrinking, bicubic when enlarging; a JPEG
+already 500 px high is kept as is). Only `.jpg`/`.jpeg` names are
+accepted. 400 `Kuvaa ei voitu lukea` if the file is not a readable
+image; nothing is stored then.
 
 #### DELETE /api/editions/{editionid}/images/{imageid}
 Delete an image from an edition. Requires admin authentication.
@@ -445,10 +450,15 @@ Remove a tag from an issue. Requires admin authentication.
 #### GET /api/issues/sizes
 Get available issue sizes.
 
-#### POST /api/issues/{issueid}/covers
-Upload covers for an issue. Requires admin authentication.
+#### POST /api/issues/{issueid}/images
+Upload a cover for an issue (multipart field `file`). Requires admin
+authentication. Stores the cover as a JPEG exactly 500 px high, width in proportion
+(pixel-area averaging when shrinking, bicubic when enlarging; a JPEG
+already 500 px high is kept as is). Only `.jpg`/`.jpeg` names are
+accepted. 400 `Kuvaa ei voitu lukea` if the file is not a readable
+image; nothing is stored then.
 
-#### DELETE /api/issues/{issueid}/covers
+#### DELETE /api/issues/{issueid}/images/{imageid}
 Delete covers from an issue. Requires admin authentication.
 
 ### Awards

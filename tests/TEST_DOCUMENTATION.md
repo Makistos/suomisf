@@ -2883,6 +2883,41 @@ Asiasanat, Linkit, Asiasanat; one new person) and remove them afterwards.
 
 ---
 
+## Cover Resize Tests
+
+**Files:** `tests/test_covers.py`, `tests/api/test_cover_uploads.py`
+
+Uploaded covers are resized on the server to exactly 500 px high
+(`app/covers.py`). **Fixture:** `tests/fixtures/covers/vandermeer_700.jpg`,
+a real 700 px cover from the site. Unit tests work on copies in
+`tmp_path`; API tests use `upload_dirs` (conftest's temporary cover
+folders), Test Admin, edition 86 and a temporary issue of magazine 12
+(deleted in teardown).
+
+### resize_cover (8 tests, `tests/test_covers.py`)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_tall_cover_shrinks_to_500` | the 700 px fixture | 500 high, width in proportion |
+| `test_matches_inter_area_reference` | the fixture | mean absolute difference to `cv2.resize(..., INTER_AREA)` < 2.0 |
+| `test_small_cover_is_enlarged` | 200×300 noise JPEG | 333×500 |
+| `test_500_px_jpeg_kept_byte_for_byte` | 330×500 JPEG, quality 70 | True; bytes unchanged |
+| `test_written_with_444_sampling` | the fixture | every SOF0 component sampling byte is 0x11 |
+| `test_unreadable_returns_false_and_leaves_file` | `b'not an image'` | False; bytes unchanged |
+| `test_exif_orientation_applied` | 400×200 JPEG with Exif orientation 6 | stored 250×500 (upright) |
+| `test_grayscale_jpeg` | 400×700 grayscale JPEG | 3 channels, 286×500 |
+
+### Upload endpoints (6 tests, `tests/api/test_cover_uploads.py`)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_edition_upload_is_500_high` | the fixture enlarged to 1000 px, POST `/api/editions/86/images` | 200; one new image; stored file 500 high; WebP thumbnail exists |
+| `test_issue_upload_is_500_high` | same, POST `/api/issues/<id>/images` | 200; one image; stored file 500 high |
+| `test_unreadable_upload_refused[edition/issue]` | `b'not an image'` as `broken.jpg` | 400 with `Kuvaa ei voitu lukea`; no new file; image list unchanged |
+| `test_write_failure_removes_file[edition/issue]` | `resize_cover` patched to raise `OSError` | 500; no new file; image list unchanged |
+
+---
+
 ## Book Suggestion Tests
 
 **File:** `tests/api/test_suggestions.py`

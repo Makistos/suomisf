@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from marshmallow import exceptions
 from app.api_helpers import allowed_image, unique_filename
+from app.covers import resize_cover
 from app.impl_helpers import objects_differ, str_differ
 from app.impl_logs import log_changes, log_list_change
 from app.impl_publishers import add_publisher
@@ -865,7 +866,19 @@ def edition_image_upload(editionid: str, image: FileStorage) -> ResponseType:
 
     filename = unique_filename(app.config["BOOKCOVER_SAVELOC"],
                                secure_filename(image_name))
-    image.save(os.path.join(app.config["BOOKCOVER_SAVELOC"], filename))
+    saved = os.path.join(app.config["BOOKCOVER_SAVELOC"], filename)
+    image.save(saved)
+    try:
+        readable = resize_cover(saved)
+    except OSError as exp:
+        os.remove(saved)
+        app.logger.error(f"edition_image_upload, id={int_id}: {exp}")
+        return ResponseType("Tiedoston tallennus epäonnistui",
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    if not readable:
+        os.remove(saved)
+        return ResponseType("Kuvaa ei voitu lukea",
+                            HttpResponseCode.BAD_REQUEST.value)
 
     session = new_session()
     file_loc = app.config["BOOKCOVER_DIR"] + filename
