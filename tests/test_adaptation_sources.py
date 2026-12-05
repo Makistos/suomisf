@@ -11,7 +11,7 @@ import os
 import pytest
 import requests
 
-from app.adaptation_sources import (AdaptationReadError, NotAnAdaptation,
+from app.adaptation_sources import (AdaptationReadError, NotAnAdaptation, choose_archive_item,
                                     read_tmdb, read_wikidata, wikidata_fi_label)
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures', 'adaptations')
@@ -173,9 +173,64 @@ def test_live_tmdb():
     assert read_tmdb('movie/841', api_key=token).year_start == 1984
 
 
+def test_wikidata_ext_ids_elonet():
+    data = read_wikidata('Q114819', get=wikidata_get('Q114819'), archive=lambda ids: None)
+    assert data.ext_ids == {'elonet': '115493'}
+
+
+def test_wikidata_ext_ids_archive_chosen_from_the_items_ids():
+    asked = []
+
+    def archive(ids):
+        asked.append(ids)
+        return 'Nosferatu_DVD_quality'
+    entity = _fixture('wikidata_Q114819.json')
+    entity['entities']['Q114819']['claims']['P724'] = [
+        {'mainsnak': {'datavalue': {'value': v}}} for v in ('PhantasmagoriaTheater-Nosferatu1922909', 'Nosferatu_DVD_quality')]
+
+    def get(url, params=None, headers=None, timeout=None):
+        return _Response(entity if 'Special:EntityData' in url else _fixture('wikidata_labels_Q114819.json'))
+    data = read_wikidata('Q114819', get=get, archive=archive)
+    assert asked == [['PhantasmagoriaTheater-Nosferatu1922909', 'Nosferatu_DVD_quality']]
+    assert data.ext_ids['archive'] == 'Nosferatu_DVD_quality'
+
+
+def archive_get(fixture=None, fail=False):
+    def get(url, params=None, headers=None, timeout=None):
+        if fail:
+            raise requests.ConnectionError('down')
+        assert url == 'https://archive.org/advancedsearch.php'
+        return _Response(_fixture(fixture))
+    return get
+
+
+def test_choose_archive_item_most_downloaded_free_copy():
+    # two public-domain copies of Nosferatu: the feature film, not the vlog upload
+    ids = ['PhantasmagoriaTheater-Nosferatu1922909', 'Nosferatu_DVD_quality']
+    assert choose_archive_item(ids, get=archive_get('archive_search_nosferatu.json')) == 'Nosferatu_DVD_quality'
+
+
+def test_choose_archive_item_feature_films_without_licence_is_free():
+    # Frankenstein 1910 has no licence field but is in IA's curated feature_films
+    assert choose_archive_item(['FrankensteinfullMovie'], get=archive_get('archive_search_frankenstein.json')) \
+        == 'FrankensteinfullMovie'
+
+
+def test_choose_archive_item_none():
+    unlicensed = {'response': {'numFound': 1, 'docs': [
+        {'identifier': 'x', 'downloads': 9, 'collection': ['opensource_movies']}]}}
+
+    def get(url, params=None, headers=None, timeout=None):
+        return _Response(unlicensed)
+    assert choose_archive_item(['x'], get=get) is None
+    assert choose_archive_item([], get=archive_get(fail=True)) is None
+    assert choose_archive_item(['x'], get=archive_get(fail=True)) is None
+
+
 @pytest.mark.network
 def test_live_wikidata():
-    assert read_wikidata('Q114819').year_start == 1984
+    data = read_wikidata('Q114819')
+    assert data.year_start == 1984 and data.ext_ids.get('elonet') == '115493'
 
 
 def test_wikidata_tmdb_id():

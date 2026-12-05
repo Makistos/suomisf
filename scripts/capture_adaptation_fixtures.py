@@ -20,7 +20,8 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 UA = {'User-Agent': 'SuomiSF-bibliografia/1.0 (https://www.sf-bibliografia.fi)'}
 WIKIDATA_ITEMS = ['Q114819', 'Q23572', 'Q190192']  # Dune 1984, Game of Thrones, the Dune novel
 # P4947 / P4983: the TMDb movie / series id, to join a Wikidata line to the work's TMDb line
-WIKIDATA_PROPS = ['P31', 'P57', 'P577', 'P449', 'P580', 'P582', 'P345', 'P1476', 'P4947', 'P4983']
+WIKIDATA_PROPS = ['P31', 'P57', 'P577', 'P449', 'P580', 'P582', 'P345', 'P1476', 'P4947', 'P4983',
+                  'P2346', 'P724']  # Elonet, Internet Archive
 # Dune 1984, Dune: Part Two, Game of Thrones, House of the Dragon, Frank Herbert's Dune
 TMDB_ITEMS = ['movie/841', 'movie/693134', 'tv/1399', 'tv/94997', 'tv/19566']
 TMDB_APPEND = {'movie': 'credits,external_ids,translations,alternative_titles',

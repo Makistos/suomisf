@@ -868,6 +868,49 @@
        }
       ]
      }
+    ],
+    "P2346": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P2346",
+       "hash": "a4454cc36fd7c3b1e6f454b6c1d63a4d726d4685",
+       "datavalue": {
+        "value": "115493",
+        "type": "string"
+       },
+       "datatype": "external-id"
+      },
+      "type": "statement",
+      "id": "Q114819$B227E6E2-9615-44DF-8635-63CE5E0C6C58",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "1f1ad4e8b24154f402e1afe4c76421acd00932f9",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "889b94c40f0dc1125270051a5044b24e92e7236a",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 175482,
+             "id": "Q175482"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143"
+        ]
+       }
+      ]
+     }
     ]
    }
   }

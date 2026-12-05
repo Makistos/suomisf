@@ -1,0 +1,27 @@
+{
+ "response": {
+  "numFound": 2,
+  "docs": [
+   {
+    "collection": [
+     "bliptv",
+     "vlogs"
+    ],
+    "downloads": 17691,
+    "identifier": "PhantasmagoriaTheater-Nosferatu1922909",
+    "licenseurl": "http://creativecommons.org/licenses/publicdomain/"
+   },
+   {
+    "collection": [
+     "silent_films",
+     "SciFi_Horror",
+     "feature_films",
+     "moviesandfilms"
+    ],
+    "downloads": 262064,
+    "identifier": "Nosferatu_DVD_quality",
+    "licenseurl": "http://creativecommons.org/licenses/publicdomain/"
+   }
+  ]
+ }
+}

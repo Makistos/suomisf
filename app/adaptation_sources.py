@@ -8,6 +8,7 @@ requests.get, replaceable in tests. Design: suomisf-ui
 docs/ui-redesign/pages/sovitukset.md.
 """
 
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Literal, Optional
 
@@ -110,8 +111,41 @@ def _labels_of(ids: list[str], get: Get, timeout: float) -> dict[str, str]:
     return {i: _label(e.get('labels', {})) or i for i, e in data.get('entities', {}).items()}
 
 
-def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get) -> AdaptationData:
-    """ A Wikidata film or series item; NotAnAdaptation for anything else. """
+def _is_free(doc: dict) -> bool:
+    """ Public domain or Creative Commons, or in IA's curated feature_films collection
+    (public-domain classics there often have no licence field: Frankenstein 1910). """
+    licence = doc.get('licenseurl') or ''
+    collections = doc.get('collection') or []
+    collections = [collections] if isinstance(collections, str) else collections
+    return 'publicdomain' in licence or 'creativecommons' in licence or 'feature_films' in collections
+
+
+def choose_archive_item(ids: list[str], *, timeout: float = TIMEOUT, get: Get = requests.get) -> Optional[str]:
+    """ The one Internet Archive copy to link: free (see _is_free), licensed copies first,
+    then the most downloads. Ids that no longer exist drop out (the search only finds
+    existing items). None when no copy is free or IA does not answer; never raises. """
+    ids = [i for i in ids if re.fullmatch(r'[A-Za-z0-9._-]+', i or '')]
+    if not ids:
+        return None
+    try:
+        r = get('https://archive.org/advancedsearch.php', headers=USER_AGENT, timeout=timeout, params={
+            'q': f"identifier:({' OR '.join(ids)})", 'fl[]': ['identifier', 'licenseurl', 'downloads', 'collection'],
+            'rows': len(ids), 'output': 'json'})
+        r.raise_for_status()
+        docs = r.json()['response']['docs']
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return None
+    free = [d for d in docs if d.get('identifier') in ids and _is_free(d)]
+    if not free:
+        return None
+    best = max(free, key=lambda d: (bool(d.get('licenseurl')), d.get('downloads') or 0))
+    return best['identifier']
+
+
+def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get,
+                  archive: Optional[Callable[[list[str]], Optional[str]]] = None) -> AdaptationData:
+    """ A Wikidata film or series item; NotAnAdaptation for anything else.
+    `archive` picks the Internet Archive copy among the item's ids (choose_archive_item). """
     entity = _entity(qid, get, timeout)
     claims = entity.get('claims', {})
     classes = {v['id'] for v in _values(claims, 'P31')}
@@ -139,12 +173,21 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     imdb = _values(claims, 'P345')
     tmdb_movie, tmdb_tv = _values(claims, 'P4947'), _values(claims, 'P4983')
     tmdb_id = f'movie/{tmdb_movie[0]}' if tmdb_movie else (f'tv/{tmdb_tv[0]}' if tmdb_tv else None)
+    ext_ids: dict[str, str] = {}
+    elonet = _values(claims, 'P2346')
+    if elonet:
+        ext_ids['elonet'] = str(elonet[0])
+    archive_ids = [str(v) for v in _values(claims, 'P724')]
+    if archive_ids:
+        chosen = (archive or (lambda ids: choose_archive_item(ids, timeout=timeout)))(archive_ids)
+        if chosen:
+            ext_ids['archive'] = chosen
     return AdaptationData(
         kind=kind, orig_title=orig, title_fi=_finnish((labels.get('fi') or {}).get('value'), orig),
         year_start=start, year_end=end, running=running,
         directors=[names[i] for i in director_ids if i in names],
         channels=[names[i] for i in channel_ids if i in names],
-        imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id)
+        imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id, ext_ids=ext_ids)
 
 
 def wikidata_fi_label(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get) -> Optional[str]:
