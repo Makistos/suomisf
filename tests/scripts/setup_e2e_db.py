@@ -81,22 +81,47 @@ E2E_ADAPTATIONS = [
     dict(source_id='movie/7453', kind='film', orig_title="The Hitchhiker's Guide to the Galaxy",
          title_fi='Linnunradan käsikirja liftareille', year_start=2005,
          directors=['Garth Jennings']),
+    dict(source_id='movie/8204', kind='film', orig_title='The Spiderwick Chronicles',
+         title_fi='Spiderwickin kronikat', year_start=2008, directors=['Mark Waters'],
+         imdb_id='tt0416236'),
 ]
+# A book series adaptation (suomisf-ui tests/admin/adaptation-series.spec.ts):
+# Spiderwickin kronikat (375, sub-series 590) tagged elokuva with the film's
+# TMDb and IMDb links; its book Haltijakirja (5250, already tagged elokuva)
+# also links the film's TMDb page itself.
+E2E_SERIES_ID = 375
+E2E_SERIES_LINKS = [
+    'https://www.themoviedb.org/movie/8204',
+    'https://www.imdb.com/title/tt0416236/',
+]
+E2E_SERIES_WORK_LINKS = [(5250, 'https://www.themoviedb.org/movie/8204')]
+ELOKUVA_TAG = 401
 
 
 def seed_e2e_adaptations():
-    """ Replaces the Sovitukset E2E links and rows (movie/608236 stays unread). """
+    """ Replaces the Sovitukset E2E links, rows and the series tag
+    (movie/608236 stays unread). """
     import datetime
     from app import app, db
-    from app.orm_decl import Adaptation, WorkLink
+    from app.orm_decl import (Adaptation, BookseriesLink, BookseriesTag,
+                              WorkLink)
     with app.app_context():
         db.session.query(WorkLink).filter_by(description=E2E_LINK_NOTE).delete()
+        db.session.query(BookseriesLink).filter_by(
+            description=E2E_LINK_NOTE).delete()
+        db.session.query(BookseriesTag).filter_by(
+            bookseries_id=E2E_SERIES_ID, tag_id=ELOKUVA_TAG).delete()
         ids = [a['source_id'] for a in E2E_ADAPTATIONS] + ['movie/608236']
         db.session.query(Adaptation).filter(
             Adaptation.source == 'tmdb', Adaptation.source_id.in_(ids)).delete(
                 synchronize_session=False)
-        for work_id, url in E2E_LINKS:
+        for work_id, url in E2E_LINKS + E2E_SERIES_WORK_LINKS:
             db.session.add(WorkLink(work_id=work_id, link=url, description=E2E_LINK_NOTE))
+        for url in E2E_SERIES_LINKS:
+            db.session.add(BookseriesLink(bookseries_id=E2E_SERIES_ID,
+                                          link=url, description=E2E_LINK_NOTE))
+        db.session.add(BookseriesTag(bookseries_id=E2E_SERIES_ID,
+                                     tag_id=ELOKUVA_TAG))
         for fields in E2E_ADAPTATIONS:
             db.session.add(Adaptation(source='tmdb', fetched_at=datetime.datetime.now(), **fields))
         db.session.commit()
