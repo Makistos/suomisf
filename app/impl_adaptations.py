@@ -493,15 +493,20 @@ def _own_lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
 
 
 def _series_lines(links: List[OwnedLink],
-                  rows: Dict[Tuple[str, str], Any],
-                  own: Owner) -> List[Dict[str, Any]]:
+                  rows: Dict[Tuple[str, str], Any], own: Owner,
+                  above: List[int]) -> List[Dict[str, Any]]:
     """ The series' lines: those holding a link of the series and joined
-    with no parent series' line (that one shows it). Its works' links
-    are in the pass too, so a line their rows dropped shows them here. """
+    with no line of a series `above` it (that one shows it). Its works'
+    and sub-series' links are in the pass too, so a line their items
+    dropped shows them here. """
     kept = []
     for line in _lines(links, rows, own=own):
         owners = [o for l in line['links'] for o in l['_owners']]
-        if own in owners and line['_via'] is None:
+        if own in owners and not any(
+                o['kind'] == 'bookseries' and o['id'] in above
+                for o in owners):
+            # a sub-series' link in it names no via: the line is ours
+            line['_via'] = None
             kept.append(line)
     return _public(kept)
 
@@ -557,10 +562,12 @@ def _by_series(works: List[Any]) -> Dict[int, List[Any]]:
 
 def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
                   works: List[Any], rows: Dict[Tuple[str, str], Any],
-                  links_of: Callable[[int, List[Any]], List[OwnedLink]]
+                  links_of: Callable[[List[int], List[Any]],
+                                     List[OwnedLink]]
                   ) -> List[Dict[str, Any]]:
     """ One item per listed series: its own lines and every work of it
-    and its sub-series, in series order. `links_of(series id, works)`:
+    and its sub-series, in series order. `links_of(series and
+    sub-series ids, works)`:
     the links its lines are built over. """
     children = _children(parents)
     by_series = _by_series(works)
@@ -572,10 +579,11 @@ def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
         kids.sort(key=first_year)
     items = []
     for sid, obj in series.items():
-        members = [w for s in _subtree(sid, children)
-                   for w in by_series.get(s, [])]
-        lines = _series_lines(links_of(sid, members), rows,
-                              _owner('bookseries', obj))
+        tree = _subtree(sid, children)
+        members = [w for s in tree for w in by_series.get(s, [])]
+        lines = _series_lines(links_of(tree, members), rows,
+                              _owner('bookseries', obj),
+                              _chain_ids(sid, parents)[1:])
         if lines:
             items.append(_series_item(obj, members, lines))
     return items
@@ -610,8 +618,12 @@ def adaptation_listing() -> ResponseType:
         # the tagged works' links, loaded once for both kinds of item
         work_links = {w.id: _owned_links('work', w) for w in works}
 
-        def links_of(sid: int, members: List[Any]) -> List[OwnedLink]:
-            return chain_links(sid) + [
+        def links_of(tree: List[int],
+                     members: List[Any]) -> List[OwnedLink]:
+            # the series and its parents, its tagged sub-series, its works
+            return chain_links(tree[0]) + [
+                link for sid in tree[1:]
+                for link in series_links.get(sid, [])] + [
                 link for w in members for link in work_links.get(w.id, [])]
         rows = _rows_for(session, [
             p for w in works for p in _parsed_links(w)] + [

@@ -786,8 +786,7 @@ def test_listing_work_row_drops_series_film(
     _tag_series(SILO, SILO_WIKIPEDIA)
     items = _listing(admin_client)
     work = _item(items, 'work', 3097)
-    assert work is None or 'tmdb:tv/125988' not in [
-        ln['key'] for ln in work['lines']]
+    assert work is None
     series = _item(items, 'bookseries', SILO)
     assert [ln['key'] for ln in series['lines']] == ['tmdb:tv/125988']
     line = series['lines'][0]
@@ -817,8 +816,9 @@ def test_listing_work_own_line_stays(admin_client, listing):  # noqa: F811
 
 def test_listing_subseries_dupe_shown_in_parent_only(
         admin_client, listing):  # noqa: F811
-    """ The sub-series' IMDb link is the parent's TMDb item; the
-    sub-series' other line stays on its own item. """
+    """ The sub-series' IMDb link is the parent's TMDb item: one line,
+    on the parent with both links; the sub-series' other line stays on
+    its own item. """
     _tmdb_row()
     parent = _new_series('ylä')
     child = _new_series('ala', parent_id=parent)
@@ -830,7 +830,9 @@ def test_listing_subseries_dupe_shown_in_parent_only(
     items = _listing(admin_client)
     top = _item(items, 'bookseries', parent)
     assert [ln['key'] for ln in top['lines']] == [f'tmdb:{S_TMDB_ID}']
-    assert [x['url'] for x in top['lines'][0]['links']] == [S_TMDB]
+    assert [x['url'] for x in top['lines'][0]['links']] == [
+        S_TMDB, S_IMDB]
+    assert top['lines'][0]['via'] is None
     assert [w['id'] for w in top['works']] == [wid]
     sub = _item(items, 'bookseries', child)
     assert [ln['key'] for ln in sub['lines']] == ['imdb:tt99999932']
