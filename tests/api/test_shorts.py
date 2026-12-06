@@ -975,3 +975,72 @@ class TestShortContributorRealPerson(BaseAPITest):
             )
         finally:
             admin_client.delete(f'/api/shorts/{short_id}')
+
+
+class TestShortLinks(BaseAPITest):
+    """Story links (storylink, migration 060): saved with the story,
+    returned by GET /api/shorts/{id}, changes logged as Linkit."""
+
+    @staticmethod
+    def _create(client, links):
+        resp = client.post('/api/shorts', data={'data': {
+            'title': 'Linkkitesti novelli', 'pubyear': 2024,
+            'type': {'id': 1}, 'contributors': [], 'genres': [],
+            'tags': [], 'links': links}})
+        assert resp.status_code == 201, resp.json
+        return int(resp.json)
+
+    @staticmethod
+    def _update(client, short_id, links):
+        resp = client.put('/api/shorts', data={'data': {
+            'id': short_id, 'title': 'Linkkitesti novelli',
+            'links': links}})
+        assert resp.status_code == 200, resp.json
+
+    @staticmethod
+    def _log_fields(short_id):
+        from app.orm_decl import Log
+        from app.route_helpers import new_session
+        session = new_session()
+        try:
+            return [r.field_name for r in session.query(Log).filter(
+                Log.table_name == 'Novelli', Log.table_id == short_id)]
+        finally:
+            session.close()
+
+    def test_story_links_save_and_read(self, admin_client):
+        """Links given on create and update are stored; empty rows are
+        dropped; GET returns {id, link, description}; delete works with
+        links."""
+        short_id = self._create(admin_client, [
+            {'link': 'https://example.org/a', 'description': 'A'},
+            {'link': '', 'description': 'tyhjä'}])
+        try:
+            links = admin_client.get(f'/api/shorts/{short_id}').data[
+                'links']
+            assert [(x['link'], x['description']) for x in links] == [
+                ('https://example.org/a', 'A')]
+            assert isinstance(links[0]['id'], int)
+            self._update(admin_client, short_id, [
+                {'link': 'https://example.org/b', 'description': None},
+                {'link': '', 'description': ''}])
+            links = admin_client.get(f'/api/shorts/{short_id}').data[
+                'links']
+            assert [(x['link'], x['description']) for x in links] == [
+                ('https://example.org/b', None)]
+        finally:
+            assert admin_client.delete(
+                f'/api/shorts/{short_id}').status_code == 200
+
+    def test_story_link_change_logged(self, admin_client):
+        """A link change is logged as Linkit; the same links again log
+        nothing."""
+        short_id = self._create(admin_client, [])
+        try:
+            same = [{'link': 'https://example.org/c', 'description': 'C'}]
+            self._update(admin_client, short_id, same)
+            assert self._log_fields(short_id).count('Linkit') == 1
+            self._update(admin_client, short_id, same)
+            assert self._log_fields(short_id).count('Linkit') == 1
+        finally:
+            admin_client.delete(f'/api/shorts/{short_id}')

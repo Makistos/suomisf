@@ -34,8 +34,8 @@ from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
 from app.orm_decl import (Adaptation, Bookseries, BookseriesLink,
-                          BookseriesTag, Log, ShortStory, Tag, Work,
-                          WorkLink, WorkTag)
+                          BookseriesTag, Log, ShortStory, StoryLink,
+                          StoryTag, Tag, Work, WorkLink, WorkTag)
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
@@ -719,7 +719,7 @@ class OwnerSpec:
     no_tag: str
 
 
-# Owners the edit routes serve; a story is one entry more (Task 8).
+# Owners the edit routes serve.
 OWNER_SPECS: Dict[str, OwnerSpec] = {
     'work': OwnerSpec(WorkLink, WorkTag, 'work_id', 'title',
                       'Teosta ei löydy.',
@@ -728,6 +728,9 @@ OWNER_SPECS: Dict[str, OwnerSpec] = {
         BookseriesLink, BookseriesTag, 'bookseries_id', 'name',
         'Kirjasarjaa ei löydy.',
         'Kirjasarjalta puuttuu tagi elokuva tai tv-sarja.'),
+    'story': OwnerSpec(StoryLink, StoryTag, 'shortstory_id', 'title',
+                       'Novellia ei löydy.',
+                       'Novellilta puuttuu tagi elokuva tai tv-sarja.'),
 }
 
 # A work's links of a line that come from its series or a story are

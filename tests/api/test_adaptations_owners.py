@@ -1068,3 +1068,193 @@ def test_add_from_wikidata_shared_only_line_inherited(
     assert admin_client.post(url, data={
         'qid': S_QID, 'save': True}).status_code == 200
     assert _work_links(own) == [S_TMDB]
+
+
+# --- Short stories: own adaptation links (Part 3) ----------------------
+# Stories made here have the PREFIX title. Story 935 (Rita Hayworth ja
+# Shawshankin vankila) comes from the dump without links or elokuva /
+# tv-sarja tags; the links, tags and log rows given to it here are removed
+# afterwards.
+
+RITA = 935
+
+
+def _clean_stories():
+    p = PREFIX + '%'
+    stories = 'SELECT id FROM suomisf.shortstory WHERE title LIKE :p'
+    for table in ('storylink', 'storytag', 'storygenre',
+                  'storycontributor'):
+        _sql(f'DELETE FROM suomisf.{table} WHERE shortstory_id IN '
+             f'({stories})', p=p)
+    _sql("DELETE FROM suomisf.log WHERE table_name = 'Novelli' "
+         'AND object_name LIKE :p', p=p)
+    _sql('DELETE FROM suomisf.shortstory WHERE title LIKE :p', p=p)
+
+
+@pytest.fixture
+def stories(clean):
+    _clean_stories()
+    yield
+    _clean_stories()
+
+
+def _create_story(client, links, tags):
+    resp = client.post('/api/shorts', data={'data': {
+        'title': f'{PREFIX} novelli {len(links)}{len(tags)}',
+        'type': {'id': 1}, 'contributors': [], 'genres': [],
+        'links': [{'link': u, 'description': 't'} for u in links],
+        'tags': tags}})
+    assert resp.status_code == 201, resp.data
+    return int(resp.json)
+
+
+def test_tagged_story_reads_tmdb_link(
+        admin_client, stories, monkeypatch):  # noqa: F811
+    readers = Readers()
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    sid = _create_story(admin_client, [TMDB], [{'id': TV_TAG}])
+    assert readers.calls == [('tmdb', 'tv/99999931')]
+    assert _rows()['tv/99999931'].error is None
+    # a story save reads too (nothing new here)
+    assert admin_client.put('/api/shorts', data={'data': {
+        'id': sid, 'notes': 'x'}}).status_code == 200
+    assert readers.calls == [('tmdb', 'tv/99999931')]
+
+
+def test_untagged_story_reads_nothing(
+        admin_client, stories, monkeypatch):  # noqa: F811
+    readers = Readers()
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    sid = _create_story(admin_client, [TMDB, WIKIPEDIA], [])
+    assert readers.calls == [] and _rows() == {}
+    assert admin_client.put('/api/shorts', data={'data': {
+        'id': sid, 'notes': 'x'}}).status_code == 200
+    assert readers.calls == []
+    # Adding the tag reads the link, but never the Wikipedia article.
+    assert admin_client.put(
+        f'/api/story/{sid}/tags/{TV_TAG}').status_code == 200
+    assert readers.calls == [('tmdb', 'tv/99999931')]
+
+
+def test_job_reads_unread_story_links(stories):
+    from app.orm_decl import ShortStory, StoryLink, StoryTag
+    session = new_session()
+    story = ShortStory(title=PREFIX + ' job', story_type=1)
+    session.add(story)
+    session.commit()
+    session.add_all([StoryTag(shortstory_id=story.id, tag_id=TV_TAG),
+                     StoryLink(shortstory_id=story.id, link=TMDB)])
+    session.commit()
+    assert ('tmdb', 'tv/99999931') in impl.unread_links(session)
+    assert impl._parsed_links(session.get(ShortStory, story.id))
+
+
+def _story_state():
+    """ Story 935's adaptation tags, links and log row ids. """
+    session = new_session()
+    try:
+        tags = {r[0] for r in session.execute(text(
+            'SELECT tag_id FROM suomisf.storytag WHERE shortstory_id = :s '
+            'AND tag_id = ANY(:t)'),
+            {'s': RITA, 't': list(impl.ADAPTATION_TAGS)})}
+        logs = {r[0] for r in session.execute(text(
+            "SELECT id FROM suomisf.log WHERE table_name = 'Novelli' "
+            'AND table_id = :s'), {'s': RITA})}
+        return tags, logs
+    finally:
+        session.close()
+
+
+@pytest.fixture
+def rita(owned):
+    tags, logs = _story_state()
+    assert tags == set(), 'story 935 already has an adaptation tag'
+    assert _story_links(RITA) == [], 'story 935 already has links'
+    yield
+    _sql('DELETE FROM suomisf.storylink WHERE shortstory_id = :s', s=RITA)
+    _sql('DELETE FROM suomisf.storytag WHERE shortstory_id = :s '
+         'AND tag_id = ANY(:t)', s=RITA, t=list(impl.ADAPTATION_TAGS))
+    _sql("DELETE FROM suomisf.log WHERE table_name = 'Novelli' "
+         'AND table_id = :s AND NOT id = ANY(:keep)', s=RITA,
+         keep=list(logs))
+
+
+def _story_links(story_id):
+    return _link_rows('storylink', 'shortstory_id', story_id)
+
+
+def _story_log(story_id):
+    from app.orm_decl import Log
+    session = new_session()
+    try:
+        return [r.field_name for r in session.query(Log).filter(
+            Log.table_name == 'Novelli', Log.table_id == story_id)]
+    finally:
+        session.close()
+
+
+def test_story_add_edit_save_remove(admin_client, rita):  # noqa: F811
+    base = f'/api/shorts/{RITA}/adaptations'
+    assert admin_client.get(base).json == []
+    resp = admin_client.post(base + '/wikidata',
+                             data={'qid': S_QID, 'save': False})
+    assert resp.status_code == 200, resp.data
+    assert resp.json['tag_to_add'] == 'tv-sarja'
+    assert _story_links(RITA) == []
+
+    # Lisää sovitus adds the links and the tag to the story
+    resp = admin_client.post(base + '/wikidata',
+                             data={'qid': S_QID, 'save': True})
+    assert resp.status_code == 200 and resp.json['saved'] is True
+    assert _story_links(RITA) == sorted([S_WIKI, S_TMDB, S_IMDB])
+    assert _story_state()[0] == {TV_TAG}
+    assert 'Linkit' in _story_log(RITA)
+    lines = admin_client.get(base).json
+    assert [ln['key'] for ln in lines] == [f'tmdb:{S_TMDB_ID}']
+    assert lines[0]['via'] is None
+    links = admin_client.get(f'/api/shorts/{RITA}').json['links']
+    assert sorted(x['link'] for x in links) == sorted(
+        [S_WIKI, S_TMDB, S_IMDB])
+
+    edit = admin_client.get(base + '/edit')
+    assert edit.status_code == 200, edit.data
+    line = edit.json[0]
+    assert all(x['own'] and not x['inherited'] for x in line['links'])
+    resp = _put(admin_client, base, line['key'], [S_TMDB],
+                {'title_fi': 'Novellisarja!'})
+    assert resp.status_code == 200, resp.data
+    assert _story_links(RITA) == [S_TMDB]
+    assert _overrides() == {'title_fi': 'Novellisarja!'}
+    assert 'Sovitus' in _story_log(RITA)
+    assert _put(admin_client, base, 'tmdb:tv/1', [S_TMDB]).status_code \
+        == 409
+
+    resp = admin_client.post(base + '/remove', data={
+        'key': line['key'], 'remove_tag': True})
+    assert resp.status_code == 200 and resp.json == []
+    assert _story_links(RITA) == [] and _story_state()[0] == set()
+    assert 'Asiasanat' in _story_log(RITA)
+
+
+def test_story_routes_unknown_404(admin_client, owned):  # noqa: F811
+    for path in ('/api/shorts/0/adaptations',
+                 '/api/shorts/0/adaptations/edit'):
+        assert admin_client.get(path).status_code == 404
+    assert _put(admin_client, '/api/shorts/0/adaptations', None,
+                [S_TMDB]).status_code == 404
+    assert admin_client.post('/api/shorts/0/adaptations/remove', data={
+        'key': 'x'}).status_code == 404
+    assert admin_client.post('/api/shorts/0/adaptations/wikidata', data={
+        'qid': S_QID}).status_code == 404
+
+
+def test_story_edit_routes_need_admin(client, rita):
+    base = f'/api/shorts/{RITA}/adaptations'
+    assert client.get(base).status_code == 200
+    assert client.get(base + '/edit').status_code in (401, 403, 422)
+    assert _put(client, base, None, [S_TMDB]).status_code in (
+        401, 403, 422)
+    assert client.post(base + '/remove', data={
+        'key': 'x'}).status_code in (401, 403, 422)
+    assert client.post(base + '/wikidata', data={
+        'qid': S_QID}).status_code in (401, 403, 422)

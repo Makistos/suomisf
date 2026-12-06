@@ -8,6 +8,7 @@ import bleach
 from app.impl import (ResponseType, check_int, get_join_changes,
                       add_language)
 from app.impl_helpers import str_differ
+from app.impl_links import links_have_changed, links_old_value
 from app.impl_logs import log_changes, log_tag_change
 from app.route_helpers import new_session
 from app.orm_decl import (
@@ -23,6 +24,7 @@ from app.orm_decl import (
     IssueContent,
     EditionShortStory,
     StoryContributor,
+    StoryLink,
     Person,
 )
 from app.model_shortsearch import ShortSchemaForSearch
@@ -90,6 +92,29 @@ def _set_language(
                                         HttpResponseCode.BAD_REQUEST.value)
         item.language = lang_id
     return None
+
+
+def _set_links(session: Any, story: ShortStory, links: Any,
+               old_values: Union[Dict[str, Any], None]) -> None:
+    """ Replaces the story's links with the given ones (rows with an
+    empty address are dropped), as a book series save does. A change is
+    added to old_values as Linkit. """
+    new_links = [{'link': x['link'].strip(),
+                  'description': x.get('description')}
+                 for x in links or []
+                 if (x.get('link') or '').strip()]
+    existing = session.query(StoryLink)\
+        .filter(StoryLink.shortstory_id == story.id)\
+        .order_by(StoryLink.id).all()
+    if not links_have_changed(existing, new_links):
+        return
+    if old_values is not None:
+        old_values['Linkit'] = links_old_value(existing)
+    for link in existing:
+        session.delete(link)
+    for link in new_links:
+        session.add(StoryLink(shortstory_id=story.id, link=link['link'],
+                              description=link['description']))
 
 
 def check_story_type(session: Any, story_type: Any) -> bool:
@@ -384,6 +409,9 @@ def story_add(data: Any) -> ResponseType:
         t = StoryTag(shortstory_id=story.id, tag_id=tag['id'])
         session.add(t)
 
+    if 'links' in data:
+        _set_links(session, story, data['links'], None)
+
     try:
         session.commit()
     except SQLAlchemyError as exp:
@@ -538,6 +566,10 @@ def story_updated(params: Any) -> ResponseType:
             old_values['Asiasanat'] = ' -'.join([str(x) for x in to_add])
             old_values['Asiasanat'] += ' +'.join([str(x) for x in to_remove])
 
+    # Save links
+    if 'links' in data:
+        _set_links(session, story, data['links'], old_values)
+
     if len(old_values) == 0:
         return ResponseType(str(story.id), HttpResponseCode.OK.value)
 
@@ -611,6 +643,11 @@ def story_delete(short_id: int) -> ResponseType:
 
     session.query(StoryContributor)\
         .filter(StoryContributor.shortstory_id == short_id)\
+        .delete()
+
+    # Links reference the story (no cascade).
+    session.query(StoryLink)\
+        .filter(StoryLink.shortstory_id == short_id)\
         .delete()
 
     session.query(EditionShortStory)\

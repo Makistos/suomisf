@@ -1335,6 +1335,8 @@ class ShortStory(Base):
                           uselist=True, viewonly=True)
     tags = relationship('Tag', secondary='storytag',
                         uselist=True, viewonly=True)
+    links = relationship('StoryLink', uselist=True, viewonly=True,
+                         order_by='StoryLink.id')
     authors = relationship(
         "Person",
         secondary='suomisf.storycontributor',
@@ -1418,6 +1420,16 @@ class StoryGenre(Base):
         'story_assoc'), viewonly=True)
     genres = relationship('Genre', backref=backref(
         'genre_assoc'), viewonly=True)
+
+
+class StoryLink(Base):
+    """ Story links table (migration 060). """
+    __tablename__ = 'storylink'
+    id = Column(Integer, primary_key=True)
+    shortstory_id = Column(Integer, ForeignKey('shortstory.id'),
+                           nullable=False)
+    link = Column(Text(), nullable=False)
+    description = Column(Text())
 
 
 class StoryTag(Base):

@@ -1,4 +1,5 @@
-""" Sovitukset routes: the adaptations listing and one work's adaptations.
+""" Sovitukset routes: the adaptations listing and the adaptations of
+one work, book series or short story.
 
 Design: suomisf-ui docs/ui-redesign/pages/sovitukset.md.
 """
@@ -288,3 +289,100 @@ def api_bookseries_adaptation_remove(seriesid: int) -> Response:
     """
     body = request.get_json(silent=True) or {}
     return make_api_response(remove_adaptation('bookseries', seriesid, body))
+
+
+@app.route('/api/shorts/<int:storyid>/adaptations', methods=['get'])
+def api_story_adaptations(storyid: int) -> Response:
+    """
+    @api {get} /api/shorts/:id/adaptations One short story's adaptations
+    @apiName Get Story Adaptations
+    @apiGroup Adaptation
+    @apiPermission none
+    @apiDescription The story's adaptation lines: its own links when it
+    is tagged elokuva or tv-sarja (nothing is inherited into a story),
+    shaped as in /api/works/:id/adaptations with via null. An empty list
+    for a story without any. 404 for an unknown story.
+    """
+    return make_api_response(owner_adaptations('story', storyid))
+
+
+@app.route('/api/shorts/<int:storyid>/adaptations/wikidata',
+           methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_story_adaptation_wikidata(storyid: int) -> Response:
+    """
+    @api {post} /api/shorts/:id/adaptations/wikidata Lisää sovitus
+    (story)
+    @apiName Add Story Adaptation From Wikidata
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} qid As in POST /api/works/:id/adaptations/wikidata.
+    @apiBody {Boolean} [save=false] false: preview only; true: add.
+    @apiDescription As POST /api/works/:id/adaptations/wikidata, for a
+    short story: the links are added to the story (logged in its
+    history), tag_to_add is the tag the story gets, existing looks at the
+    story's own links. Same answers and errors; 404 for an unknown story.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(wikidata_adaptation(
+        'story', storyid, str(body.get('qid') or ''),
+        bool(body.get('save'))))
+
+
+@app.route('/api/shorts/<int:storyid>/adaptations/edit', methods=['get'])
+@jwt_admin_required()  # type: ignore
+def api_story_adaptations_edit(storyid: int) -> Response:
+    """
+    @api {get} /api/shorts/:id/adaptations/edit Muokkaa sovituksia: data
+    (story)
+    @apiName Get Story Adaptations For Editing
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiDescription As GET /api/works/:id/adaptations/edit, for the
+    story's own lines (every link inherited false and own true, via
+    null). 404 for an unknown story.
+    """
+    return make_api_response(adaptations_edit('story', storyid))
+
+
+@app.route('/api/shorts/<int:storyid>/adaptations', methods=['put'])
+@jwt_admin_required()  # type: ignore
+def api_story_adaptation_save(storyid: int) -> Response:
+    """
+    @api {put} /api/shorts/:id/adaptations Muokkaa sovituksia: save a
+    line (story)
+    @apiName Save Story Adaptation
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} [key] The line's key; null adds a new line.
+    @apiBody {String[]} links The line's links, as for a work.
+    @apiBody {Object} [overrides] The fields typed by hand, as for a work.
+    @apiDescription As PUT /api/works/:id/adaptations, for a short story:
+    the links are the story's links (logged in its history). 400 also
+    for a story without the elokuva / tv-sarja tag; 404 for an unknown
+    story; 409: the line is no longer on the story.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(save_adaptation('story', storyid, body))
+
+
+@app.route('/api/shorts/<int:storyid>/adaptations/remove',
+           methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_story_adaptation_remove(storyid: int) -> Response:
+    """
+    @api {post} /api/shorts/:id/adaptations/remove Muokkaa sovituksia:
+    remove a line (story)
+    @apiName Remove Story Adaptation
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} key The line's key.
+    @apiBody {Boolean} [remove_tag=false] Also remove the story's
+    elokuva / tv-sarja tag when no line is left.
+    @apiDescription As POST /api/works/:id/adaptations/remove, for a
+    short story: removes the line's links from the story (logged in its
+    history). 404 for an unknown story; 409: the line is no longer on
+    the story.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(remove_adaptation('story', storyid, body))

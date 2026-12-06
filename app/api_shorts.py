@@ -12,6 +12,7 @@ from app.types import HttpResponseCode
 
 from app import app
 from app.impl import ResponseType
+from app.impl_adaptations import read_new_adaptations
 from app.impl_shortindex import short_index
 from app.impl_shorts import (get_latest_shorts, get_similar_shorts,
                              story_tag_add,
@@ -41,9 +42,17 @@ def api_shortcreateupdate() -> Response:
     params = request.data.decode('utf-8')
     params = json.loads(params)
     if request.method == 'POST':
-        retval = make_api_response(story_add(params))
+        result = story_add(params)
+        if int(result.status) < 300 and str(result.response).isdigit():
+            read_new_adaptations(int(str(result.response)), kind='story')
+        retval = make_api_response(result)
     elif request.method == 'PUT':
-        retval = make_api_response(story_updated(params))
+        result = story_updated(params)
+        story_id = (params.get('data') or {}).get('id') \
+            if isinstance(params, dict) else None
+        if int(result.status) < 300 and str(story_id).isdigit():
+            read_new_adaptations(int(story_id), kind='story')
+        retval = make_api_response(result)
     else:
         app.logger.error(
             f'api_shortcreateupdate: Invalid method {request.method}.')
@@ -233,6 +242,8 @@ def api_tagtostory(storyid: int, tagid: int) -> Response:
         return make_api_response(response)
 
     retval = func(int_id, tag_id)
+    if func is story_tag_add and int(retval.status) < 300:
+        read_new_adaptations(int_id, kind='story')
 
     return make_api_response(retval)
 

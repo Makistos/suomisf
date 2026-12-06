@@ -240,6 +240,7 @@ fantasy sequence). `parent_id` allows a series-of-series hierarchy.
 ### `publisherlink` / `pubserieslink` / `bookserieslink`
 
 External URL link tables (not shown in diagram — 1:N detail rows).
+`storylink` (migration 060) is the same for short stories.
 
 ---
 

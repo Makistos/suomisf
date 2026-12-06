@@ -63,7 +63,7 @@ what they test, their parameter values, and expected behaviors.
 | test_edition_shorts.py | Edition-short relationships | 10 |
 | test_person_shorts.py | Person-short relationships | 8 |
 | test_persons.py | Person endpoints (list, CRUD, related) | 26 |
-| test_shorts.py | Short story endpoints (types, CRUD, related) | 54 |
+| test_shorts.py | Short story endpoints (types, CRUD, related) | 56 |
 | test_awards.py | Award endpoints (types, categories, filter, list counts) | 30 |
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 21 |
 | test_works_extra.py | Work endpoints (omnibus, tags, types, incomplete) | 27 |
@@ -1162,6 +1162,17 @@ Includes story types, tags, latest, similar, awarded, and CRUD.
 | `test_short_lifecycle` | Create -> update -> delete cycle |
 | `test_short_notes_lifecycle` | Create with notes, verify, update notes, verify |
 | `test_short_notes_null_by_default` | Short created without notes returns notes as null |
+
+### TestShortLinks (2 tests)
+
+Story links (`storylink`, migration 060) in `POST`/`PUT /api/shorts`
+and `GET /api/shorts/{id}`. Each test makes its own story
+("Linkkitesti novelli") and deletes it.
+
+| Test | Parameters | Assertions |
+|------|-----------|------------|
+| `test_story_links_save_and_read` | create with `https://example.org/a` (A) and an empty row; update to `https://example.org/b` (no description) and an empty row | GET `links` is `[{id, link, description}]`: first only A, then only b; the empty rows dropped; delete of a story with links 200 |
+| `test_story_link_change_logged` | update to one link; the same link again | one `Linkit` row in the story's history (`Novelli`) after each |
 
 ### TestShortTypeNames
 
@@ -3181,6 +3192,25 @@ work holds W and its own TMDb link (the key, row `{year_start: 2024}`).
 | `test_work_save_shared_line_keeps_series_overrides` | save the TMDb line echoing `{year_start: 2024}`, adding the own IMDb link | 200; the work has TMDb, W and IMDb; every override unchanged (W keeps `{title_fi: X}`); no `Sovitus` log; the series keeps W |
 | `test_work_save_shared_line_refuses_changed_overrides` | the same save with `{year_start: 2025}` | 400 series message; links, overrides and log unchanged |
 | `test_add_from_wikidata_shared_only_line_inherited` | `_series_with_line`; the tagged work's only link is the series' TMDb link; Lisää sovitus preview, then save | `inherited` true, `via` the series, no links or tag to add; the save leaves the work with only its TMDb link |
+
+### Short story links and adaptation routes (6 tests, `tests/api/test_adaptations_owners.py`)
+
+Part 3: a story's own adaptation links. Fixture `stories` (on top of
+`clean`) removes, before and after, the PREFIX stories with their links,
+tags, genres, contributors and history. Fixture `rita` (on top of
+`owned`) uses story 935 (Rita Hayworth ja Shawshankin vankila, from the
+dump): it checks the story has no links or elokuva / tv-sarja tag, and
+afterwards removes its links, those tags and the history rows the test
+added (rows there before are kept). `_create_story` POSTs a PREFIX story.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_tagged_story_reads_tmdb_link` | POST story with TMDb link and tag tv-sarja; then a PUT | reader called once for `tv/99999931`; row without error; the PUT reads nothing more |
+| `test_untagged_story_reads_nothing` | untagged story with TMDb and Wikipedia links; a PUT; then `PUT /api/story/:id/tags/424` | no reads on create or PUT; after the tag only TMDb is read, never Wikipedia (Review Focus 5) |
+| `test_job_reads_unread_story_links` | tagged story with a TMDb `StoryLink`, no row | `unread_links` lists it; `_parsed_links` of the story finds it |
+| `test_story_add_edit_save_remove` | story 935: `/api/shorts/935/adaptations` empty; Lisää sovitus `Q99999931` preview, save; edit data; save the line with only TMDb and `title_fi`; unknown key; remove with `remove_tag` | preview: tag tv-sarja, nothing saved; save: story links Wikipedia, TMDb, IMDb, tag 424, `Linkit` logged, one line `tmdb:tv/99999932` with `via` null, `GET /api/shorts/935` lists the links; edit: every link `own`, none `inherited`; save 200: links TMDb only, override stored, `Sovitus` logged; unknown key 409; remove: `[]`, no links, no tag, `Asiasanat` logged |
+| `test_story_routes_unknown_404` | story 0 | public, edit, save, remove, wikidata 404 |
+| `test_story_edit_routes_need_admin` | anonymous client, story 935 | public route 200; edit, save, remove, wikidata 401/403/422 |
 
 ---
 

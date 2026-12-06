@@ -337,11 +337,19 @@ Get the latest editions added to the database.
 #### POST /api/shorts
 Create a new short story. Requires admin authentication.
 
+Both `POST` and `PUT` accept `links: [{link, description}]` (migration
+060): the story gets exactly these links, rows with an empty `link` are
+dropped, a changed list is logged as `Linkit`. After a successful save
+the story's new TMDb / Wikidata links are read when it is tagged
+elokuva or tv-sarja (Sovitukset), as for a work.
+
 #### PUT /api/shorts
-Update an existing short story. Requires admin authentication.
+Update an existing short story. Requires admin authentication. See
+`POST` for `links`.
 
 #### GET /api/shorts/{shortid}
-Get detailed information about a specific short story.
+Get detailed information about a specific short story. Includes
+`links: [{id, link, description}]` (oldest first).
 
 #### DELETE /api/shorts/{shortid}
 Delete a short story. Requires admin authentication.
@@ -367,7 +375,8 @@ issues), `type` (comma-separated story type ids, any of them), `awarded` (`1`), 
 Get available short story types.
 
 #### PUT /api/story/{storyid}/tags/{tagid}
-Add a tag to a short story. Requires admin authentication.
+Add a tag to a short story. Requires admin authentication. A story
+given elokuva or tv-sarja then has its new TMDb / Wikidata links read.
 
 #### DELETE /api/story/{storyid}/tags/{tagid}
 Remove a tag from a short story. Requires admin authentication.
@@ -611,6 +620,25 @@ overrides that differ from those the line had before the save on a line with a `
 when the work holds every link of it; such a save writes no overrides; a link both hold may be dropped, which removes the work's copy; a new line's link the series already has is not copied; 409 for a remove of a
 line with none of the work's own links). Lisää sovitus on a work that already shows the film through its series (a line with a `via`) answers
 `existing` with nothing to add, `inherited: true` and `via` (the series or story; both are `false` / null otherwise).
+
+#### Short story adaptations (Sovitukset)
+A story's own films and TV series, mirroring the book series routes
+(full descriptions in `app/api_adaptations.py`); a story's lines are
+its own links only (when it is tagged elokuva / tv-sarja), `via` null:
+- `GET /api/shorts/{id}/adaptations`: the story's lines. Public. 404
+  for an unknown story.
+- `POST /api/shorts/{id}/adaptations/wikidata` (Lisää sovitus):
+  `{qid, save}`; links and the tag go to the story, logged in its
+  history.
+- `GET /api/shorts/{id}/adaptations/edit`: edit data (every link
+  `inherited` false, `own` true).
+- `PUT /api/shorts/{id}/adaptations`: `{key, links, overrides}`; 400
+  for a story without the tag; 409 for a line no longer on the story.
+- `POST /api/shorts/{id}/adaptations/remove`: `{key, remove_tag}`; 409
+  as above.
+
+All but the first require admin authentication; 404 for an unknown
+story.
 
 #### GET /api/filter/bookseries/{pattern}
 Filter book series by name pattern.

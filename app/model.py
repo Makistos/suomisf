@@ -15,7 +15,8 @@ from app.orm_decl import (Article, Award, AwardCategory, AwardLink, Awarded,
                           Publisher, PublisherLink, Pubseries, ShortStory,
                           StoryContributor, Tag,
                           TagType, UserBook, MagazineType, PubseriesLink,
-                          Work, WorkContributor, StoryType, WorkLink,
+                          Work, WorkContributor, StoryLink, StoryType,
+                          WorkLink,
                           Format, WorkType)
 
 # Brief schemas should not include any relationships to other
@@ -634,6 +635,14 @@ class PublisherSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
     links = ma.List(fields.Nested(PublisherLinkSchema))
 
 
+class StoryLinkSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
+    """ Story link schema. """
+    class Meta:
+        """ Metadata for SQLAlchemyAutoSchema. """
+        model = StoryLink
+        fields = ('id', 'link', 'description')
+
+
 class ShortSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
     """ Short story schema. """
     class Meta:
@@ -650,6 +659,7 @@ class ShortSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
     contributors = ma.List(fields.Nested(StoryContributorSchema))
     lang = fields.Nested(LanguageSchema)
     awards = ma.List(fields.Nested(AwardedSchema))
+    links = ma.List(fields.Nested(StoryLinkSchema))
 
 
 class IssueSchema(ma.SQLAlchemyAutoSchema):  # type: ignore

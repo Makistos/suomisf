@@ -45,6 +45,14 @@ old frontend misreads the book series items in `GET /api/adaptations` and
 the inherited lines in the work editor. Before the next job run, give the
 job's role the grants for book series and stories (Setup, step 3).
 
+## Rollout: short story links and adaptations (Part 3)
+
+Migration 060 (`storylink`) first, then the backend, then the frontend
+(see "Deploying a change with a migration": the migration must come before
+the backend starts). Before the next job run, give the job's role
+`SELECT` on `suomisf.storylink` (Setup, step 3): the job reads tagged
+stories' links, and without the grant every run fails.
+
 ## Setup
 
 1. **The TMDb token** in the workstation's `.env` (and the server's, for the
@@ -64,11 +72,12 @@ job's role the grants for book series and stories (Setup, step 3).
    ```
 
    Since book series adaptations (Part 2) the job also reads the series'
-   and stories' tags and links:
+   and stories' tags and links (`storylink` after migration 060, Part 3):
 
    ```sql
    GRANT SELECT ON suomisf.bookseries, suomisf.bookseriestag,
-       suomisf.bookserieslink, suomisf.shortstory, suomisf.storytag
+       suomisf.bookserieslink, suomisf.shortstory, suomisf.storytag,
+       suomisf.storylink
        TO tag_similarity;
    ```
 
