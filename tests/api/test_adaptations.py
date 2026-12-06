@@ -27,7 +27,7 @@ DUNE_WIKIPEDIA_ID = 'fi:Dyyni_(vuoden_1984_elokuva)'
 DUNE_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(vuoden_1984_elokuva)'
 NOVEL_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(romaani)'
 TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192', DUNE_WIKIPEDIA_ID, 'fi:Dyyni_(romaani)',
-                   'en:Dune_(1984_film)')
+                   'en:Dune_(1984_film)', 'tt0087182', 'tt1234567')
 ELONET = 'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
 ARCHIVE = 'https://archive.org/details/lost_world'
 
@@ -203,7 +203,8 @@ def test_listing_shape(admin_client, restore, monkeypatch):
     assert entry['author_str'] == 'Herbert, Frank'
     assert entry['lines'][0]['key'] == 'tmdb:movie/841'
     assert set(entry['lines'][0]) == {'key', 'kind', 'title_fi', 'orig_title', 'year_start', 'year_end',
-                                      'running', 'directors', 'channels', 'links', 'read', 'tmdb_data'}
+                                      'running', 'directors', 'channels', 'links', 'read', 'tmdb_data',
+                                      'overridden', 'target'}
 
 
 def test_link_without_scheme_gets_full_address(admin_client, restore, monkeypatch):
@@ -609,3 +610,195 @@ def test_add_other_wikipedia_addresses_400(admin_client, work1, text):
     resp = _add(admin_client, text, False)
     assert resp.status_code == 400
     assert 'Wikipedia-osoite' in resp.json['msg']
+
+
+# --- Muokkaa sovituksia (2026-12-06): edit data, save a line, remove a line ---------------------------------
+
+OTHER_IMDB = 'https://www.imdb.com/title/tt1234567/'
+TMDB_841 = 'https://www.themoviedb.org/movie/841'
+
+
+def _edit(client, work=2949):
+    return client.get(f'/api/works/{work}/adaptations/edit')
+
+
+def _save(client, key, links, overrides=None, work=2949):
+    return client.put(f'/api/works/{work}/adaptations',
+                      data={'key': key, 'links': links, 'overrides': overrides or {}})
+
+
+def _remove(client, key, remove_tag=False, work=2949):
+    return client.post(f'/api/works/{work}/adaptations/remove', data={'key': key, 'remove_tag': remove_tag})
+
+
+def _lines(client, work=2949):
+    return client.get(f'/api/works/{work}/adaptations').json
+
+
+def _log_fields(work_id):
+    from app.orm_decl import Log
+    session = new_session()
+    return [r.field_name for r in session.query(Log).filter(Log.table_name == 'Teos', Log.table_id == work_id)]
+
+
+def test_override_shows_on_the_line_and_the_source_values_stay(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    resp = _save(admin_client, 'tmdb:movie/841', [TMDB_841], {'directors': ['D. Lynch'], 'year_start': 1985})
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    line = _lines(admin_client)[0]
+    assert (line['directors'], line['year_start'], line['title_fi']) == (['D. Lynch'], 1985, 'Dyyni')
+    assert line['overridden'] == ['directors', 'year_start']
+    assert line['target'] == {'source': 'tmdb', 'source_id': 'movie/841'}
+    edit = _edit(admin_client).json[0]
+    assert edit['source_data']['directors'] == ['David Lynch'] and edit['source_data']['year_start'] == 1984
+    assert edit['overrides'] == {'directors': ['D. Lynch'], 'year_start': 1985}
+    assert 'Sovitus' in _log_fields(2949)
+
+
+def test_empty_overrides_reset_to_the_source(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    _save(admin_client, 'tmdb:movie/841', [TMDB_841], {'directors': []})
+    assert _lines(admin_client)[0]['directors'] == []
+    _save(admin_client, 'tmdb:movie/841', [TMDB_841], {})
+    line = _lines(admin_client)[0]
+    assert line['directors'] == ['David Lynch'] and line['overridden'] == []
+
+
+def test_overrides_survive_a_reread(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    _save(admin_client, 'tmdb:movie/841', [TMDB_841], {'title_fi': 'Dyyni (1984)'})
+    impl.read_source_item(new_session(), 'tmdb', 'movie/841', readers=Readers()())
+    assert _rows()['movie/841'].overrides == {'title_fi': 'Dyyni (1984)'}
+    assert _lines(admin_client)[0]['title_fi'] == 'Dyyni (1984)'
+
+
+def test_overrides_on_the_article_still_apply_after_a_tmdb_link_joins(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, DUNE_BY_WIKIPEDIA)
+    _set_links(admin_client, 2949, [DUNE_WIKIPEDIA])
+    _save(admin_client, f'wikipedia:{DUNE_WIKIPEDIA_ID}', [DUNE_WIKIPEDIA], {'directors': ['D. Lynch']})
+    # the TMDb link added in the ordinary work form: the line's key changes
+    _set_links(admin_client, 2949, [DUNE_WIKIPEDIA, DUNE_TMDB])
+    line = _lines(admin_client)[0]
+    assert line['key'] == 'tmdb:movie/841' and line['directors'] == ['D. Lynch']
+
+
+def test_imdb_only_line_gets_details_by_hand(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_IMDB])
+    resp = _save(admin_client, 'imdb:tt0087182', [DUNE_IMDB],
+                 {'kind': 'film', 'orig_title': 'Dune', 'year_start': 1984})
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    line = _lines(admin_client)[0]
+    assert (line['read'], line['kind'], line['orig_title']) == (True, 'film', 'Dune')
+    session = new_session()
+    row = session.query(Adaptation).filter_by(source='imdb', source_id='tt0087182').one()
+    try:
+        assert row.fetched_at is None
+        assert row not in impl.due_for_refresh(session, datetime.datetime.now() + datetime.timedelta(days=400))
+    finally:
+        session.delete(row)
+        session.commit()
+
+
+@pytest.mark.parametrize('links, overrides, text', [
+    ([TMDB_841, 'https://example.com/x'], {}, 'https://example.com/x'),
+    ([], {}, 'linkki'),
+    ([TMDB_841], {'budget': 1}, 'budget'),
+    ([TMDB_841], {'year_start': '1984'}, 'year_start'),
+    ([TMDB_841], {'kind': 'play'}, 'kind'),
+    ([TMDB_841], {'directors': 'David Lynch'}, 'directors'),
+])
+def test_save_refuses_bad_input(admin_client, restore, monkeypatch, links, overrides, text):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    resp = _save(admin_client, 'tmdb:movie/841', links, overrides)
+    assert resp.status_code == 400 and text in resp.json['msg']
+    assert [x['link'] for x in admin_client.get('/api/works/2949').json['links']] == [DUNE_TMDB]
+
+
+def test_stale_key_409(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    assert _save(admin_client, 'tmdb:movie/999', [TMDB_841]).status_code == 409
+    assert _remove(admin_client, 'tmdb:movie/999').status_code == 409
+    assert [x['link'] for x in admin_client.get('/api/works/2949').json['links']] == [DUNE_TMDB]
+
+
+def test_add_by_link(admin_client, restore, monkeypatch):
+    readers = Readers()
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    _set_links(admin_client, 2949, [])
+    resp = _save(admin_client, None, ['themoviedb.org/movie/841-dune'])
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    assert ('tmdb', 'movie/841') in readers.calls
+    links = {x['link']: x['description'] for x in admin_client.get('/api/works/2949').json['links']}
+    assert links == {TMDB_841: 'TMDb'}
+    assert [x['key'] for x in _lines(admin_client)] == ['tmdb:movie/841']
+    assert 'Linkit' in _log_fields(2949)
+
+
+def test_new_wikipedia_link_is_read_and_stored(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikipedia=lambda sid: DUNE_BY_WIKIPEDIA))
+    _set_links(admin_client, 2949, [])
+    assert _save(admin_client, None, [DUNE_WIKIPEDIA]).status_code == 200
+    assert DUNE_WIKIPEDIA_ID in _wikipedia_rows()
+    assert [x['key'] for x in _lines(admin_client)] == [f'wikipedia:{DUNE_WIKIPEDIA_ID}']
+
+
+def test_new_wikipedia_link_to_a_book_400(admin_client, restore, monkeypatch):
+    def book(sid):
+        raise NotAnAdaptation('ei elokuva eikä sarja: Q190192')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikipedia=book))
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    resp = _save(admin_client, 'tmdb:movie/841', [TMDB_841, NOVEL_WIKIPEDIA])
+    assert resp.status_code == 400 and resp.json['msg'].startswith('ei elokuva eikä sarja')
+    assert [x['link'] for x in admin_client.get('/api/works/2949').json['links']] == [DUNE_TMDB]
+    assert _wikipedia_rows() == {}
+
+
+def test_removing_a_link_removes_every_variant(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_IMDB, 'https://m.imdb.com/title/tt0087182/?ref_=x'])
+    assert _save(admin_client, 'tmdb:movie/841', [TMDB_841]).status_code == 200
+    assert [x['link'] for x in admin_client.get('/api/works/2949').json['links']] == [DUNE_TMDB]
+
+
+def test_remove_one_line_keeps_the_others_and_the_tag(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB, OTHER_IMDB])
+    assert _remove(admin_client, 'imdb:tt1234567', remove_tag=True).status_code == 200
+    assert [x['key'] for x in _lines(admin_client)] == ['tmdb:movie/841']
+    assert any(t['id'] == 401 for t in admin_client.get('/api/works/2949').json['tags'])
+
+
+@pytest.mark.parametrize('remove_tag', [True, False])
+def test_remove_the_last_line(admin_client, restore, monkeypatch, remove_tag):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    assert _remove(admin_client, 'tmdb:movie/841', remove_tag=remove_tag).status_code == 200
+    work = admin_client.get('/api/works/2949').json
+    assert work['links'] == []
+    assert any(t['id'] == 401 for t in work['tags']) is not remove_tag
+
+
+def test_shared_adaptation(admin_client, restore, monkeypatch):
+    """ Overrides belong to the adaptation; removal belongs to the work. """
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_TMDB])
+    _set_links(admin_client, 3272, [DUNE_TMDB])
+    assert _edit(admin_client).json[0]['work_count'] == 2
+    _save(admin_client, 'tmdb:movie/841', [TMDB_841], {'title_fi': 'Dyyni!'})
+    assert _lines(admin_client, 3272)[0]['title_fi'] == 'Dyyni!'
+    _remove(admin_client, 'tmdb:movie/841')
+    assert _lines(admin_client, 2949) == []
+    assert [x['key'] for x in _lines(admin_client, 3272)] == ['tmdb:movie/841']
+
+
+def test_edit_routes_need_admin(client):
+    assert _edit(client).status_code in (401, 403, 422)
+    assert _save(client, None, [TMDB_841]).status_code in (401, 403, 422)
+    assert _remove(client, 'tmdb:movie/841').status_code in (401, 403, 422)

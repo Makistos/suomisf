@@ -1826,6 +1826,8 @@ class Adaptation(Base):
     tmdb_id = Column(String(30))
     # other sites' ids from the Wikidata item (migration 056): {"elonet": "115493", "archive": "lost_world"}
     ext_ids = Column(JSONB, nullable=False, default=dict)
+    # fields typed by hand over the source's (migration 058): {"directors": [...], "year_start": 1984}
+    overrides = Column(JSONB, nullable=False, default=dict)
     fetched_at = Column(DateTime)
     error = Column(Text())
 

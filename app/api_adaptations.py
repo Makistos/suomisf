@@ -8,7 +8,8 @@ from flask import Response, request
 from app import app
 from app.api_helpers import make_api_response
 from app.api_jwt import jwt_admin_required
-from app.impl_adaptations import adaptation_listing, wikidata_adaptation, work_adaptations
+from app.impl_adaptations import (adaptation_listing, remove_work_adaptation, save_work_adaptation,
+                                  wikidata_adaptation, work_adaptations, work_adaptations_edit)
 
 
 @app.route('/api/adaptations', methods=['get'])
@@ -70,3 +71,67 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     """
     body = request.get_json(silent=True) or {}
     return make_api_response(wikidata_adaptation(workid, str(body.get('qid') or ''), bool(body.get('save'))))
+
+
+@app.route('/api/works/<int:workid>/adaptations/edit', methods=['get'])
+@jwt_admin_required()  # type: ignore
+def api_work_adaptations_edit(workid: int) -> Response:
+    """
+    @api {get} /api/works/:id/adaptations/edit Muokkaa sovituksia: data
+    @apiName Get Work Adaptations For Editing
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiDescription The work's adaptation lines as in /api/works/:id/adaptations,
+    each also with source_data (kind, title_fi, orig_title, directors,
+    channels, year_start, year_end, running as the sources give them),
+    overrides (the fields typed by hand on the line's own row) and
+    work_count (works showing the adaptation through that row). Every line
+    (also in the public routes) has overridden (the field names typed by
+    hand) and target ({source, source_id}: the row its overrides go to).
+    """
+    return make_api_response(work_adaptations_edit(workid))
+
+
+@app.route('/api/works/<int:workid>/adaptations', methods=['put'])
+@jwt_admin_required()  # type: ignore
+def api_work_adaptation_save(workid: int) -> Response:
+    """
+    @api {put} /api/works/:id/adaptations Muokkaa sovituksia: save a line
+    @apiName Save Work Adaptation
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} [key] The line's key ("tmdb:movie/841"); null adds a new line.
+    @apiBody {String[]} links The line's links (at least one), each a TMDb,
+    Wikipedia (fi/en), Wikidata, IMDb, Elonet or Internet Archive address.
+    They replace the line's links on the work (removed addresses go in
+    every stored variant); a new Wikipedia article is read at once.
+    @apiBody {Object} [overrides] The complete set of fields typed by hand
+    (kind "film"/"tv"/null, title_fi, orig_title, directors [], channels [],
+    year_start, year_end, running); {} returns every field to the source.
+    Stored on the line's own row, so every work showing it sees them.
+    @apiDescription Answers the edit data as GET .../adaptations/edit.
+    400: a bad link or field (the message names it), an article that is not
+    a film or series, a work without the elokuva / tv-sarja tag; 409: the
+    line is no longer on the work; 502: Wikipedia did not answer.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(save_work_adaptation(workid, body))
+
+
+@app.route('/api/works/<int:workid>/adaptations/remove', methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_work_adaptation_remove(workid: int) -> Response:
+    """
+    @api {post} /api/works/:id/adaptations/remove Muokkaa sovituksia: remove a line
+    @apiName Remove Work Adaptation
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} key The line's key.
+    @apiBody {Boolean} [remove_tag=false] Also remove the elokuva / tv-sarja
+    tag when no line is left.
+    @apiDescription Removes the line's links from this work only; the shared
+    details and overrides stay for other works. Answers the edit data as
+    GET .../adaptations/edit. 409: the line is no longer on the work.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(remove_work_adaptation(workid, body))

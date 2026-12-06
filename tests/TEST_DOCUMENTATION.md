@@ -2980,6 +2980,32 @@ Work 1 (untagged); its links, tags and the rows are put back afterwards.
 | `test_add_from_a_book_article_400` | the novel's fi article; save | 400 "ei elokuva eikä sarja…"; no row |
 | `test_add_other_wikipedia_addresses_400[...]` | sv article, `/w/index.php?title=` | 400 naming "Wikipedia-osoite" |
 
+### Muokkaa sovituksia (22 tests, `tests/api/test_adaptations.py`)
+
+`GET /api/works/:id/adaptations/edit`, `PUT /api/works/:id/adaptations`,
+`POST /api/works/:id/adaptations/remove` (migration 058: `adaptation.overrides`).
+Works 2949 and 3272 (tagged elokuva); links, tags and rows put back afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_override_shows_on_the_line_and_the_source_values_stay` | TMDb line; directors and first year typed | line shows them; `overridden`, `target`; edit data keeps `source_data` and `overrides`; `Sovitus` history row |
+| `test_empty_overrides_reset_to_the_source` | `directors: []`, then `{}` | no directors, then the source's again |
+| `test_overrides_survive_a_reread` | override, then `read_source_item` | overrides and the shown title kept |
+| `test_overrides_on_the_article_still_apply_after_a_tmdb_link_joins` | override on the Wikipedia line; TMDb link added in the work form | key becomes TMDb; the override still shows |
+| `test_imdb_only_line_gets_details_by_hand` | IMDb-only line; kind, title, year | line read with details; an `imdb` row never fetched and never due for refresh |
+| `test_save_refuses_bad_input[...]` | non-adaptation link, no links, unknown field, year as text, kind "play", directors as text | 400 naming it; links unchanged |
+| `test_stale_key_409` | unknown key to save and remove | 409; links unchanged |
+| `test_add_by_link` | key null, TMDb address without scheme | read at once; canonical link `TMDb`; one line; `Linkit` history row |
+| `test_new_wikipedia_link_is_read_and_stored` | key null, the fi article | `wikipedia` row stored; its line |
+| `test_new_wikipedia_link_to_a_book_400` | the novel's article added to a line | 400 "ei elokuva eikä sarja"; links unchanged; no row |
+| `test_removing_a_link_removes_every_variant` | line with TMDb, IMDb and a mobile IMDb variant; saved with TMDb only | both IMDb links gone |
+| `test_remove_one_line_keeps_the_others_and_the_tag` | two lines, remove one with `remove_tag` | one line left; tag kept |
+| `test_remove_the_last_line[True/False]` | the only line | no links; tag removed only when asked |
+| `test_shared_adaptation` | both works link the same TMDb film | `work_count` 2; an override shows on the other work; removal leaves the other work's line |
+| `test_edit_routes_need_admin` | no login | 401/403/422 for all three |
+
+`test_listing_shape` now also expects `overridden` and `target` on each line.
+
 ### Admin filter (1 test, `tests/api/test_works_extra.py`)
 
 | Test | Input | Assertions |

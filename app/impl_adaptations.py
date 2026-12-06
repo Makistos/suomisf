@@ -15,6 +15,7 @@ docs/ui-redesign/pages/sovitukset.md.
 
 import dataclasses
 import datetime
+import json
 import os
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -30,7 +31,7 @@ from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
                                     read_wikidata, read_wikipedia)
 from app.impl import ResponseType
 from app.impl_links import links_old_value
-from app.impl_logs import log_changes
+from app.impl_logs import log_changes, log_tag_change
 from app.orm_decl import Adaptation, Tag, Work, WorkLink, WorkTag
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
@@ -168,7 +169,7 @@ def refresh(session: Any, now: datetime.datetime, readers: Optional[Readers] = N
 def _line(key: str, kind: Optional[str] = None) -> Dict[str, Any]:
     return {'key': key, 'kind': kind, 'title_fi': None, 'orig_title': None, 'year_start': None,
             'year_end': None, 'running': False, 'directors': [], 'channels': [], 'links': [],
-            'read': False, 'tmdb_data': False, '_imdb': None, '_ext': {}}
+            'read': False, 'tmdb_data': False, '_imdb': None, '_ext': {}, '_srcs': []}
 
 
 def _fill(line: Dict[str, Any], row: Any) -> None:
@@ -181,9 +182,11 @@ def _fill(line: Dict[str, Any], row: Any) -> None:
     line['read'] = True
 
 
-def _add_link(line: Dict[str, Any], source: str, url: str) -> None:
+def _add_link(line: Dict[str, Any], source: str, url: str, sid: str) -> None:
     if all(l['url'] != url for l in line['links']):
         line['links'].append({'source': source, 'url': url})
+    if (source, sid) not in line['_srcs']:
+        line['_srcs'].append((source, sid))
 
 
 def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]) -> List[Dict[str, Any]]:
@@ -204,22 +207,22 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             sid = parsed['source_id']
             key = f'{source}:{sid}'
             if key in lines:
-                _add_link(lines[key], source, url)
+                _add_link(lines[key], source, url, sid)
                 continue
             if source in ('imdb', 'elonet', 'archive'):
                 # links that are never read: they join the line that knows their id, else stand alone
                 target = by_imdb(sid) if source == 'imdb' else by_ext(source, sid)
                 if target:
-                    _add_link(target, source, url)
+                    _add_link(target, source, url, sid)
                 else:
                     lines[key] = _line(key)
-                    _add_link(lines[key], source, url)
+                    _add_link(lines[key], source, url, sid)
                 continue
             if source == 'wikidata':
                 # the item of a Wikipedia line already shown
                 target = next((ln for ln in lines.values() if ln['_ext'].get('wikidata') == sid), None)
                 if target:
-                    _add_link(target, source, url)
+                    _add_link(target, source, url, sid)
                     continue
             row = rows.get((source, sid))
             if source in ('wikidata', 'wikipedia') and row is not None \
@@ -232,7 +235,7 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             if source in ('wikidata', 'wikipedia') and usable:
                 target = by_imdb(row.imdb_id) or lines.get(f'tmdb:{row.tmdb_id}')
                 if target:
-                    _add_link(target, source, url)
+                    _add_link(target, source, url, sid)
                     target['_ext'] = {**target['_ext'], **(row.ext_ids or {})}
                     if not target['read']:
                         # the TMDb item is not read (yet): its line shows what Wikidata says
@@ -244,8 +247,10 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             if usable:
                 _fill(line, row)
                 line['tmdb_data'] = source == 'tmdb'
-            _add_link(line, source, url)
+            _add_link(line, source, url, sid)
             lines[key] = line
+    for line in lines.values():
+        _apply_overrides(line, rows)
     result = sorted(lines.values(), key=lambda l: (l['year_start'] is None, l['year_start'] or 0))
     for line in result:
         del line['_imdb']
@@ -253,9 +258,45 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
     return result
 
 
+# Fields an admin may type over the source's (Muokkaa sovituksia); a key present is an override.
+OVERRIDE_FIELDS = ('kind', 'title_fi', 'orig_title', 'directors', 'channels', 'year_start', 'year_end', 'running')
+
+
+def _key_pair(key: str) -> Tuple[str, str]:
+    """ ('tmdb', 'movie/841') from the line key 'tmdb:movie/841' ('wikipedia:fi:X' keeps its colon). """
+    source, sid = key.split(':', 1)
+    return source, sid
+
+
+def _apply_overrides(line: Dict[str, Any], rows: Dict[Tuple[str, str], Any]) -> None:
+    """ The overrides of every row joined into the line, the key row's last (it wins): an override
+    typed on the article's row still applies after a TMDb link takes the line over. """
+    line['_source'] = {f: (list(line[f]) if isinstance(line[f], list) else line[f]) for f in OVERRIDE_FIELDS}
+    target = _key_pair(line['key'])
+    merged: Dict[str, Any] = {}
+    for pair in [p for p in line['_srcs'] if p != target] + [target]:
+        row = rows.get(pair)
+        if row is not None and getattr(row, 'overrides', None):
+            merged.update({k: v for k, v in row.overrides.items() if k in OVERRIDE_FIELDS})
+    for field, value in merged.items():
+        line[field] = list(value) if isinstance(value, list) else value
+    line['overridden'] = sorted(merged)
+    line['target'] = {'source': target[0], 'source_id': target[1]}
+    if merged:
+        # details typed by hand are details to show, also on an IMDb-only or unread line
+        line['read'] = True
+
+
+def _public(lines: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    for line in lines:
+        line.pop('_source', None)
+        line.pop('_srcs', None)
+    return lines
+
+
 def _rows_for(session: Any, links: List[Tuple[ParsedLink, str]]) -> Dict[Tuple[str, str], Any]:
-    pairs = list({(p['source'], p['source_id']) for p, _ in links
-                  if p['source'] in ('tmdb', 'wikidata', 'wikipedia')})
+    # imdb / elonet / archive rows exist only to hold overrides
+    pairs = list({(p['source'], p['source_id']) for p, _ in links})
     if not pairs:
         return {}
     return {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
@@ -272,13 +313,16 @@ def stored_wikipedia_links(session: Any) -> List[str]:
 
 
 def work_adaptation_lines(session: Any, work: Any,
-                          rows: Optional[Dict[Tuple[str, str], Any]] = None) -> List[Dict[str, Any]]:
+                          rows: Optional[Dict[Tuple[str, str], Any]] = None,
+                          private: bool = False) -> List[Dict[str, Any]]:
     """ The work's adaptation lines; none for a work without an adaptation tag.
-    `rows`: the adaptation rows already loaded for a listing (else they are queried). """
+    `rows`: the adaptation rows already loaded for a listing (else they are queried).
+    `private`: keep the source values and joined rows the edit form needs. """
     if not _is_tagged(work):
         return []
     links = _parsed_links(work)
-    return _lines(links, _rows_for(session, links) if rows is None else rows)
+    lines = _lines(links, _rows_for(session, links) if rows is None else rows)
+    return lines if private else _public(lines)
 
 
 def _covers(session: Any, works: List[Any]) -> Dict[int, str]:
@@ -455,3 +499,222 @@ def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
         'links_to_add': [{'source': w['source'], 'url': canonical_url(w)} for w in to_add],
         'tag_to_add': tag_to_add, 'saved': save,
     }, HttpResponseCode.OK.value)
+
+
+# --- Muokkaa sovituksia: edit a work's adaptations (links and details typed by hand) ------------------------------
+
+STALE = 'Sovitus on muuttunut, avaa lomake uudelleen.'
+READABLE = ('tmdb', 'wikidata', 'wikipedia')
+
+
+def _edit_lines(session: Any, work: Any) -> List[Dict[str, Any]]:
+    """ The work's lines with what the edit form needs: the source's values, the overrides of the
+    line's own row, and how many works show the adaptation through that row. """
+    lines = work_adaptation_lines(session, work, private=True)
+    if not lines:
+        return []
+    works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).options(
+        selectinload(Work.links), selectinload(Work.tags)).all()
+    rows = _rows_for(session, [p for w in works for p in _parsed_links(w)])
+    reached = [{pair for line in _lines(_parsed_links(w), rows) for pair in line['_srcs']} for w in works]
+    result = []
+    for line in lines:
+        target = _key_pair(line['key'])
+        row = rows.get(target)
+        result.append({**{k: v for k, v in line.items() if not k.startswith('_')},
+                       'source_data': line['_source'],
+                       'overrides': dict(row.overrides or {}) if row is not None else {},
+                       'work_count': max(1, sum(target in pairs for pairs in reached))})
+    return result
+
+
+def work_adaptations_edit(work_id: int) -> ResponseType:
+    """ GET data of the Muokkaa sovituksia form. """
+    session = new_session()
+    work = session.get(Work, work_id)
+    if work is None:
+        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
+    return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
+
+
+def _clean_overrides(raw: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """ The overrides as stored, or the reason they are refused (naming the field). """
+    if not isinstance(raw, dict):
+        return None, 'Virheelliset tiedot (overrides).'
+    out: Dict[str, Any] = {}
+    for field, value in raw.items():
+        bad = f'Virheellinen kenttä {field}.'
+        if field not in OVERRIDE_FIELDS:
+            return None, f'Tuntematon kenttä {field}.'
+        if field == 'kind':
+            if value not in ('film', 'tv', None):
+                return None, bad
+        elif field in ('title_fi', 'orig_title'):
+            if value is not None and not isinstance(value, str):
+                return None, bad
+            value = (value or '').strip() or None
+        elif field in ('directors', 'channels'):
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                return None, bad
+            value = [v.strip() for v in value if v.strip()]
+        elif field in ('year_start', 'year_end'):
+            if value is not None and (isinstance(value, bool) or not isinstance(value, int)
+                                      or not 1870 <= value <= 2100):
+                return None, bad
+        elif not isinstance(value, bool):  # running
+            return None, bad
+        out[field] = value
+    return out, None
+
+
+def _work_link_urls(work: Any) -> List[Tuple[Any, Optional[str]]]:
+    """ Each of the work's links with its canonical adaptation address (None for other links). """
+    result = []
+    for link in work.links:
+        parsed = parse_adaptation_link(link.link)
+        result.append((link, canonical_url(parsed) if parsed else None))
+    return result
+
+
+def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[Readers] = None) -> ResponseType:
+    """ Saves one line of the form: its links (replacing the line's links on the work; key None adds a
+    new line) and its overrides (the complete set, on the line's own row; other rows of the line lose
+    theirs, so nothing hidden keeps applying). A new Wikipedia article must be a film or series. """
+    key, links_in = body.get('key'), body.get('links')
+    if key is not None and not isinstance(key, str):
+        return ResponseType('Virheellinen sovitus.', HttpResponseCode.BAD_REQUEST.value)
+    if not isinstance(links_in, list) or not links_in or not all(isinstance(u, str) for u in links_in):
+        return ResponseType('Sovituksella pitää olla vähintään yksi linkki.', HttpResponseCode.BAD_REQUEST.value)
+    new: Dict[str, ParsedLink] = {}
+    for url in links_in:
+        parsed = parse_adaptation_link(url)
+        if not parsed:
+            return ResponseType(f'Ei sovituslinkki: {url} (TMDb, Wikipedia, Wikidata, IMDb, Elonet tai '
+                                'Internet Archive).', HttpResponseCode.BAD_REQUEST.value)
+        new.setdefault(canonical_url(parsed), parsed)
+    overrides, error = _clean_overrides(body.get('overrides', {}))
+    if overrides is None:
+        return ResponseType(error, HttpResponseCode.BAD_REQUEST.value)
+    readers = readers or default_readers()
+    session = new_session()
+    work = session.get(Work, work_id)
+    if work is None:
+        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
+    if not _is_tagged(work):
+        return ResponseType('Teokselta puuttuu tagi elokuva tai tv-sarja.', HttpResponseCode.BAD_REQUEST.value)
+    old_urls: set = set()
+    if key is not None:
+        line = next((ln for ln in work_adaptation_lines(session, work, private=True) if ln['key'] == key), None)
+        if line is None:
+            return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
+        old_urls = {x['url'] for x in line['links']}
+    try:
+        # a new article must be a film or series before anything is saved
+        for url, parsed in new.items():
+            if parsed['source'] != 'wikipedia' or url in old_urls:
+                continue
+            row = session.query(Adaptation).filter_by(source='wikipedia', source_id=parsed['source_id']).first()
+            if row is not None and row.kind is not None and not (row.error or '').startswith(NOT_AN_ADAPTATION):
+                continue
+            try:
+                data = readers['wikipedia'](parsed['source_id'])
+            except NotAnAdaptation as exp:
+                session.rollback()
+                return ResponseType(str(exp), HttpResponseCode.BAD_REQUEST.value)
+            except AdaptationReadError as exp:
+                session.rollback()
+                app.logger.warning(f'save_work_adaptation({work_id}): {exp}')
+                return ResponseType('Wikipediaa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)
+            _store(session, 'wikipedia', parsed['source_id'], lambda _, d=data: d)
+
+        old_links = links_old_value(work.links)
+        removed = old_urls - set(new)
+        links_changed = False
+        for link, url in _work_link_urls(work):
+            if url in removed:
+                session.delete(link)
+                links_changed = True
+        present = {url for _, url in _work_link_urls(work) if url and url not in removed}
+        for url, parsed in new.items():
+            if url not in present:
+                session.add(WorkLink(work_id=work_id, link=url, description=LINK_DESCRIPTIONS[parsed['source']]))
+                links_changed = True
+        session.flush()
+        session.expire(work, ['links'])
+        # new items are read now, so the line and its own row are known
+        known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
+        for parsed in new.values():
+            if parsed['source'] in ('tmdb', 'wikidata') and (parsed['source'], parsed['source_id']) not in known:
+                _store(session, parsed['source'], parsed['source_id'], readers[parsed['source']])
+        session.flush()
+
+        line = next((ln for ln in work_adaptation_lines(session, work, private=True)
+                     if any(x['url'] in new for x in ln['links'])), None)
+        if line is None:
+            session.rollback()
+            return ResponseType('Linkeistä ei syntynyt sovitusta (Wikidata-kohde ei ole elokuva eikä sarja).',
+                                HttpResponseCode.BAD_REQUEST.value)
+        target = _key_pair(line['key'])
+        rows = {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
+            tuple_(Adaptation.source, Adaptation.source_id).in_(line['_srcs'] + [target]))}
+        in_effect = {f: line[f] for f in line['overridden']}
+        for pair, row in rows.items():
+            if pair != target and row.overrides:
+                row.overrides = {}
+        if target not in rows:
+            if target[0] in READABLE:
+                _store(session, target[0], target[1], readers[target[0]])
+                session.flush()
+                rows[target] = session.query(Adaptation).filter_by(source=target[0], source_id=target[1]).one()
+            else:
+                # an IMDb, Elonet or IA link is never read: the row only holds the overrides
+                rows[target] = Adaptation(source=target[0], source_id=target[1])
+                session.add(rows[target])
+        rows[target].overrides = dict(overrides)
+        session.flush()
+        if links_changed:
+            log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})
+        if in_effect != overrides:
+            title = line['_source']['title_fi'] or line['_source']['orig_title'] or line['key']
+            log_changes(session, obj=work, name_field='title',
+                        old_values={'Sovitus': f'{title}: {json.dumps(in_effect, ensure_ascii=False)}'})
+        session.commit()
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error(f'save_work_adaptation({work_id}): {exp}')
+        return ResponseType('Tallennus epäonnistui.', HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
+
+
+def remove_work_adaptation(work_id: int, body: Dict[str, Any]) -> ResponseType:
+    """ Removes one line's links from the work (every stored variant of each address). The shared
+    rows and their overrides stay. remove_tag removes elokuva / tv-sarja when no line is left. """
+    key = body.get('key')
+    session = new_session()
+    work = session.get(Work, work_id)
+    if work is None:
+        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
+    line = next((ln for ln in work_adaptation_lines(session, work) if ln['key'] == key), None)
+    if line is None:
+        return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
+    urls = {x['url'] for x in line['links']}
+    try:
+        old_links = links_old_value(work.links)
+        for link, url in _work_link_urls(work):
+            if url in urls:
+                session.delete(link)
+        session.flush()
+        session.expire(work, ['links'])
+        log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})
+        if body.get('remove_tag') is True and not work_adaptation_lines(session, work):
+            for work_tag in session.query(WorkTag).filter(WorkTag.work_id == work_id,
+                                                          WorkTag.tag_id.in_(list(ADAPTATION_TAGS))).all():
+                session.delete(work_tag)
+                log_tag_change(session, work, work_tag.tag_id, False, name_field='title')
+        session.commit()
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error(f'remove_work_adaptation({work_id}): {exp}')
+        return ResponseType('Poisto epäonnistui.', HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    session.expire(work)
+    return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
