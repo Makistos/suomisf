@@ -640,6 +640,23 @@ its own links only (when it is tagged elokuva / tv-sarja), `via` null:
 All but the first require admin authentication; 404 for an unknown
 story.
 
+Every collection containing a tagged story (`work_shortstory`: a work
+any edition of which contains it) shows the story's lines:
+`GET /api/works/{id}/adaptations` lines then may have
+`via: {kind: "story", id, name: <story title>}` (a series owning a link
+of the line wins: `via` is the nearest series, else the story, else
+null). The collection needs no tag of its own for these. In the work's
+edit data such links are `inherited`; a work save that drops or changes
+one, or changes the overrides of such a line, answers 400 "Novellin
+linkkejä muokataan novellin sivulla.". `work_count` counts collections
+reached through a story. `GET /api/adaptations` lists story items:
+`{owner_kind: "story", id, title, pubyear, authors: [name], genres:
+[{abbr, name}], collections: [{id, title, pubyear}], lines}`; a
+collection's work item drops the lines whose `via` is a story (the
+story item carries them, with the collection's own links of the same
+item), and a line holding both a series' and a story's link is listed
+on the series item (with the story's link).
+
 #### GET /api/filter/bookseries/{pattern}
 Filter book series by name pattern.
 

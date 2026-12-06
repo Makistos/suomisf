@@ -1258,3 +1258,275 @@ def test_story_edit_routes_need_admin(client, rita):
         'key': 'x'}).status_code in (401, 403, 422)
     assert client.post(base + '/wikidata', data={
         'qid': S_QID}).status_code in (401, 403, 422)
+
+
+# --- Short stories: collections show story lines (Task 9) --------------
+# Collections made here are PREFIX works with one edition each; their
+# editions and editionshortstory rows are removed afterwards. Rows put
+# into dump tables (story 935's links and tag, a story of a dump
+# edition) belong to the test's own story or are removed by `rita`.
+
+KAUHUN_VUODENAJAT = 3658
+RITA_TITLE = 'Rita Hayworth ja Shawshankin vankila'
+STORY_MSG = 'Novellin linkkejä muokataan novellin sivulla.'
+
+
+def _clean_collections():
+    p = PREFIX + '%'
+    editions = ('SELECT e.id FROM suomisf.edition e JOIN suomisf.work w '
+                'ON w.id = e.work_id WHERE w.title LIKE :p')
+    _sql('DELETE FROM suomisf.editionshortstory WHERE edition_id IN '
+         f'({editions}) OR shortstory_id IN (SELECT id FROM '
+         'suomisf.shortstory WHERE title LIKE :p)', p=p)
+    _sql(f'DELETE FROM suomisf.edition WHERE id IN ({editions})', p=p)
+    # the series go before the works (the `clean` fixture)
+    _sql('UPDATE suomisf.work SET bookseries_id = NULL '
+         'WHERE title LIKE :p', p=p)
+
+
+@pytest.fixture
+def collections(rita, stories):
+    _clean_collections()
+    yield
+    _clean_collections()
+
+
+def _story_link(story_id, link, tag=True):
+    _sql('INSERT INTO suomisf.storylink (shortstory_id, link) '
+         'VALUES (:s, :u)', s=story_id, u=link)
+    if tag:
+        _sql('INSERT INTO suomisf.storytag (shortstory_id, tag_id) '
+             'VALUES (:s, :t) ON CONFLICT DO NOTHING', s=story_id,
+             t=TV_TAG)
+
+
+def _new_story(title, year=None):
+    from app.orm_decl import ShortStory
+    session = new_session()
+    story = ShortStory(title=f'{PREFIX} {title}', story_type=1,
+                       pubyear=year)
+    session.add(story)
+    session.commit()
+    sid = story.id
+    session.close()
+    return sid
+
+
+def _collection(title, year, story_ids, series_id=None):
+    """ A work with one edition holding the stories. """
+    from app.orm_decl import Edition, EditionShortStory, Work
+    session = new_session()
+    work = Work(title=f'{PREFIX} {title}', pubyear=year,
+                bookseries_id=series_id)
+    session.add(work)
+    session.flush()
+    edition = Edition(title=work.title, pubyear=year, work_id=work.id)
+    session.add(edition)
+    session.flush()
+    session.add_all([EditionShortStory(edition_id=edition.id,
+                                       shortstory_id=s, order_num=n)
+                     for n, s in enumerate(story_ids)])
+    session.commit()
+    wid = work.id
+    session.close()
+    return wid
+
+
+def _rita_via():
+    return {'kind': 'story', 'id': RITA, 'name': RITA_TITLE}
+
+
+def test_collection_shows_story_adaptation(
+        admin_client, collections):  # noqa: F811
+    # the collection (tagged elokuva in the dump) has no lines of its own
+    assert _api_lines(admin_client, KAUHUN_VUODENAJAT) == []
+    _tmdb_row()
+    _story_link(RITA, S_TMDB, tag=False)
+    # an untagged story gives nothing
+    assert _api_lines(admin_client, KAUHUN_VUODENAJAT) == []
+    _story_link(RITA, S_IMDB)
+    lines = _api_lines(admin_client, KAUHUN_VUODENAJAT)
+    assert [ln['key'] for ln in lines] == [f'tmdb:{S_TMDB_ID}']
+    assert lines[0]['via'] == _rita_via()
+    assert lines[0]['links'] == [{'source': 'tmdb', 'url': S_TMDB},
+                                 {'source': 'imdb', 'url': S_IMDB}]
+    assert lines[0]['orig_title'] == 'Sovsarjatesti'
+    # the editor marks the story's links inherited
+    edit = admin_client.get(
+        f'/api/works/{KAUHUN_VUODENAJAT}/adaptations/edit').json
+    assert edit[0]['via'] == _rita_via()
+    assert [(x['inherited'], x['own']) for x in edit[0]['links']] == [
+        (True, False), (True, False)]
+
+
+def test_collection_with_two_adapted_stories(
+        admin_client, collections):  # noqa: F811
+    _tmdb_row()
+    other = _new_story('toinen')
+    _story_link(RITA, S_TMDB)
+    _story_link(other, S_OTHER_IMDB)
+    wid = _collection('kokoelma', 1990, [RITA, other])
+    lines = _api_lines(admin_client, wid)
+    assert [(ln['key'], ln['via']) for ln in lines] == [
+        (f'tmdb:{S_TMDB_ID}', _rita_via()),
+        ('imdb:tt99999932',
+         {'kind': 'story', 'id': other, 'name': f'{PREFIX} toinen'})]
+
+
+def test_story_in_two_collections(
+        admin_client, collections):  # noqa: F811
+    _tmdb_row()
+    _story_link(RITA, S_TMDB)
+    wid = _collection('kokoelma', 1990, [RITA])
+    for work_id in (KAUHUN_VUODENAJAT, wid):
+        lines = _api_lines(admin_client, work_id)
+        assert [(ln['key'], ln['via']) for ln in lines] == [
+            (f'tmdb:{S_TMDB_ID}', _rita_via())]
+    # the card counts the collections that show it
+    edit = admin_client.get(f'/api/shorts/{RITA}/adaptations/edit').json
+    assert edit[0]['work_count'] == 2
+    edit = admin_client.get(f'/api/works/{wid}/adaptations/edit').json
+    assert edit[0]['work_count'] == 2
+
+
+def test_untag_story_clears_collections(
+        admin_client, collections):  # noqa: F811
+    """ Review Focus 4: derived, so the tag's removal empties every
+    collection at once. """
+    _tmdb_row()
+    _story_link(RITA, S_TMDB)
+    wid = _collection('kokoelma', 1990, [RITA])
+    assert _api_lines(admin_client, wid) != []
+    assert _item(_listing(admin_client), 'story', RITA) is not None
+    resp = admin_client.delete(f'/api/story/{RITA}/tags/{TV_TAG}')
+    assert resp.status_code == 200, resp.data
+    for work_id in (KAUHUN_VUODENAJAT, wid):
+        assert _api_lines(admin_client, work_id) == []
+    assert _item(_listing(admin_client), 'story', RITA) is None
+    assert _story_links(RITA) == [S_TMDB]
+
+
+def _person():
+    session = new_session()
+    try:
+        return tuple(session.execute(text(
+            'SELECT id, name FROM suomisf.person ORDER BY id LIMIT 1'
+        )).one())
+    finally:
+        session.close()
+
+
+def test_listing_story_item_and_collection_without_dupe(
+        admin_client, collections):  # noqa: F811
+    """ The story's line is on the story item, with the collection's
+    own IMDb link of the same item; the collection keeps its other
+    line. An untagged collection has no item. """
+    (g1, a1, n1), _ = _genres()
+    person_id, person = _person()
+    _tmdb_row()
+    story = _new_story('novelli', 1985)
+    _sql('INSERT INTO suomisf.storycontributor (shortstory_id, '
+         'person_id, role_id) VALUES (:s, :p, 1)', s=story, p=person_id)
+    _sql('INSERT INTO suomisf.storygenre (shortstory_id, genre_id) '
+         'VALUES (:s, :g)', s=story, g=g1)
+    _story_link(story, S_TMDB)
+    later = _collection('myöhempi', 2001, [story])
+    first = _collection('kokoelma', 1990, [story])
+    _work_link(first, S_IMDB)
+    _work_link(first, S_OTHER_IMDB)
+    items = _listing(admin_client)
+    item = _item(items, 'story', story)
+    assert item == {
+        'owner_kind': 'story', 'id': story,
+        'title': f'{PREFIX} novelli', 'pubyear': 1985,
+        'authors': [person], 'genres': [{'abbr': a1, 'name': n1}],
+        'collections': [
+            {'id': first, 'title': f'{PREFIX} kokoelma', 'pubyear': 1990},
+            {'id': later, 'title': f'{PREFIX} myöhempi', 'pubyear': 2001}],
+        'lines': item['lines']}
+    assert [ln['key'] for ln in item['lines']] == [f'tmdb:{S_TMDB_ID}']
+    assert item['lines'][0]['via'] is None
+    assert item['lines'][0]['links'] == [
+        {'source': 'tmdb', 'url': S_TMDB},
+        {'source': 'imdb', 'url': S_IMDB}]
+    work = _item(items, 'work', first)
+    assert [ln['key'] for ln in work['lines']] == ['imdb:tt99999932']
+    assert _item(items, 'work', later) is None
+
+
+def test_listing_series_wins_over_story(
+        admin_client, collections, listing):  # noqa: F811
+    """ A collection's line holding a series link and a story link: via
+    the series on the work page; on the Sovitukset page the series item
+    shows it (with the story's link), the story has no item. """
+    _tmdb_row()
+    sid = _new_series('sarja')
+    _tag_series(sid, S_TMDB)
+    story = _new_story('novelli')
+    _story_link(story, S_IMDB)
+    wid = _collection('kokoelma', 1990, [story], series_id=sid)
+    lines = _api_lines(admin_client, wid)
+    assert [ln['via']['kind'] for ln in lines] == ['bookseries']
+    items = _listing(admin_client)
+    series = _item(items, 'bookseries', sid)
+    assert [x['url'] for x in series['lines'][0]['links']] == [
+        S_TMDB, S_IMDB]
+    assert _item(items, 'story', story) is None
+    page = admin_client.get(f'/api/bookseries/{sid}/adaptations').json
+    assert page == series['lines']
+
+
+def test_work_save_refuses_story_link_change(
+        admin_client, collections):  # noqa: F811
+    _tmdb_row()
+    _story_link(RITA, S_TMDB)
+    wid = _collection('kokoelma', 1990, [RITA])
+    _work_link(wid, S_IMDB)
+    path, key = f'/api/works/{wid}/adaptations', f'tmdb:{S_TMDB_ID}'
+    resp = _put(admin_client, path, key, [S_IMDB])
+    assert resp.status_code == 400 and resp.json['msg'] == STORY_MSG
+    resp = _put(admin_client, path, key, [S_TMDB, S_IMDB],
+                {'title_fi': 'Ei'})
+    assert resp.status_code == 400 and resp.json['msg'] == STORY_MSG
+    assert _work_links(wid) == [S_IMDB] and _overrides() == {}
+    # an unchanged story link is ignored: only the own link changes
+    resp = _put(admin_client, path, key, [S_TMDB, S_OTHER_IMDB])
+    assert resp.status_code == 200, resp.data
+    assert _work_links(wid) == [S_OTHER_IMDB]
+    assert _story_links(RITA) == [S_TMDB]
+
+
+def test_listing_query_count_fixed_with_stories(
+        admin_client, collections):  # noqa: F811
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+
+    def count_listing():
+        calls = []
+        listener = lambda *args: calls.append(1)  # noqa: E731
+        event.listen(Engine, 'before_cursor_execute', listener)
+        try:
+            items = _listing(admin_client)
+        finally:
+            event.remove(Engine, 'before_cursor_execute', listener)
+        return len(calls), items
+    (g1, _, _), (g2, _, _) = _genres()
+    person_id, _ = _person()
+    _tmdb_row()
+    one = _new_story('yksi')
+    _story_link(one, S_TMDB)
+    _collection('a', 1990, [one])
+    before, _ = count_listing()
+    for n in range(3):
+        story = _new_story(f'n{n}', 2000 + n)
+        _sql('INSERT INTO suomisf.storycontributor (shortstory_id, '
+             'person_id, role_id) VALUES (:s, :p, 1)', s=story,
+             p=person_id)
+        _sql('INSERT INTO suomisf.storygenre (shortstory_id, genre_id) '
+             'VALUES (:s, :g)', s=story, g=(g1, g2)[n % 2])
+        _story_link(story, S_OTHER_IMDB)
+        wid = _collection(f'b{n}', 2000 + n, [one, story])
+        _work_link(wid, S_IMDB)
+    after, items = count_listing()
+    assert after == before
+    assert sum(i['owner_kind'] == 'story' for i in items) >= 4

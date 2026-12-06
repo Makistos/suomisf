@@ -48,7 +48,18 @@ def api_adaptations() -> Response:
     sub-series' links and the links of its tagged works (sub-series'
     too), and are the lines that hold a
     link of the series and join no parent series' line: a line moved off
-    a work row keeps that work's links and data here.
+    a work row keeps that work's links and data here; the links of the
+    tagged stories in those works are in the pass too.
+    owner_kind "story": a short story tagged elokuva or tv-sarja with
+    adaptation lines, with id, title, pubyear, authors (the names of its
+    own authors), genres (storygenre, {abbr, name}), collections
+    ([{id, title, pubyear}]: the works any edition of which contains it,
+    by year) and lines. Its lines are built over its own links, its
+    collections' own links (tagged collections) and their tagged series
+    chains', and are those holding a link of the story: a collection's
+    line joined with the story's is listed on the story item, not on
+    the collection's work item. A line holding both a series' and a
+    story's link is the series' (as its via on the work page).
     """
     return make_api_response(adaptation_listing())
 
@@ -64,11 +75,14 @@ def api_work_adaptations(workid: int) -> Response:
     (an empty list for a work without any). 404 for an unknown work.
     Besides its own lines (when the work is tagged elokuva or tv-sarja)
     the work shows the lines of its book series and every parent series
-    tagged elokuva or tv-sarja; the work needs no tag of its own for
-    these. Links of the same item are joined into one line whoever owns
-    them. Each line has via: {kind: "bookseries", id, name} for the
-    nearest series owning one of its links, null for the work's own
-    line. In /api/adaptations via is always null.
+    tagged elokuva or tv-sarja, and of every short story in it (any
+    edition) tagged so; the work needs no tag of its own for these.
+    Links of the same item are joined into one line whoever owns them.
+    Each line has via: {kind: "bookseries", id, name} for the nearest
+    series owning one of its links, else {kind: "story", id, name: the
+    story's title} for a story owning one (the first in the work's
+    story order), null for the work's own line. In /api/adaptations via
+    is always null.
     """
     return make_api_response(owner_adaptations('work', workid))
 
@@ -119,13 +133,14 @@ def api_work_adaptations_edit(workid: int) -> Response:
     channels, year_start, year_end, running as the sources give them),
     overrides (the fields typed by hand on the line's own row) and
     work_count (works showing the adaptation through that row: their own
-    links or their series chain's). Every line
+    links, their series chain's or their stories'). Every line
     (also in the public routes) has overridden (the field names typed by
     hand) and target ({source, source_id}: the row its overrides go to).
-    The lines the work inherits from its series are included, with via as
-    in the public route; each link has inherited (true: the series holds
-    it, also when the work holds it too) and own (true: the work holds
-    it). The form locks the details of a line whose via is set.
+    The lines the work inherits from its series and stories are
+    included, with via as in the public route; each link has inherited
+    (true: a series or story holds it, also when the work holds it too)
+    and own (true: the work holds it). The form locks the details of a
+    line whose via is set.
     """
     return make_api_response(adaptations_edit('work', workid))
 
@@ -340,7 +355,9 @@ def api_story_adaptations_edit(storyid: int) -> Response:
     @apiPermission admin
     @apiDescription As GET /api/works/:id/adaptations/edit, for the
     story's own lines (every link inherited false and own true, via
-    null). 404 for an unknown story.
+    null); work_count counts the collections showing the adaptation
+    (through the story or links of their own). 404 for an unknown
+    story.
     """
     return make_api_response(adaptations_edit('story', storyid))
 

@@ -35,7 +35,8 @@ from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
 from app.orm_decl import (Adaptation, Bookseries, BookseriesLink,
                           BookseriesTag, Log, ShortStory, StoryLink,
-                          StoryTag, Tag, Work, WorkLink, WorkTag)
+                          StoryTag, Tag, Work, WorkLink, WorkTag,
+                          _work_shortstory_view)
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
@@ -386,14 +387,33 @@ def series_chain(session: Any,  # pylint: disable=unused-argument
     return chain
 
 
+def _tagged_stories(session: Any, work: Any) -> List[Any]:
+    """ The tagged stories in the work (`work_shortstory`), in the
+    work's story order. Stories loaded with the work (a listing loads
+    them for every work at once) are used as they are; else one query
+    fetches the tagged ones with their links and tags. """
+    if 'stories' in work.__dict__:
+        stories = work.stories
+    else:
+        view = _work_shortstory_view
+        stories = session.query(ShortStory).join(
+            view, view.c.shortstory_id == ShortStory.id).filter(
+                view.c.work_id == work.id,
+                ShortStory.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))
+        ).options(selectinload(ShortStory.links),
+                  selectinload(ShortStory.tags)).order_by(
+                      view.c.order_num, ShortStory.id).all()
+    return [s for s in stories if _is_tagged(s)]
+
+
 def owner_lines(session: Any, kind: OwnerKind, obj: Any,
                 rows: Optional[Dict[Tuple[str, str], Any]] = None,
                 private: bool = False,
                 inherited: bool = True) -> List[Dict[str, Any]]:
     """ A work's, series' or story's adaptation lines: its own links (if
-    it is tagged) and, for a work, its series chain's links (each series
-    only if tagged), joined in one pass. The work needs no tag of its own
-    for inherited lines.
+    it is tagged) and, for a work, its series chain's links and the links
+    of the stories in it (each series or story only if tagged), joined in
+    one pass. The work needs no tag of its own for inherited lines.
     `rows`: the adaptation rows already loaded for a listing (else they
     are queried).
     `private`: keep the source values, joined rows and link owners the
@@ -404,6 +424,8 @@ def owner_lines(session: Any, kind: OwnerKind, obj: Any,
         for series in series_chain(session, obj):
             if _is_tagged(series):
                 links += _owned_links('bookseries', series)
+        for story in _tagged_stories(session, obj):
+            links += _owned_links('story', story)
     if not links:
         return []
     lines = _lines(links, _rows_for(session, links) if rows is None
@@ -562,14 +584,30 @@ def _by_series(works: List[Any]) -> Dict[int, List[Any]]:
 
 def _tree_links(chain: List[int], tree: List[int], members: List[Any],
                 series_links: Dict[int, List[OwnedLink]],
-                work_links: Dict[int, List[OwnedLink]]) -> List[OwnedLink]:
+                work_links: Dict[int, List[OwnedLink]],
+                stories_in: Dict[int, List[OwnedLink]]) -> List[OwnedLink]:
     """ The links a series' lines are built over: the series and its
     parents (`chain`), its tagged sub-series (`tree` after the series),
-    its and their tagged works (`members`). The maps hold the tagged
-    owners only. """
+    its and their tagged works (`members`), and the tagged stories in
+    any of those works (`stories_in`: work id -> the stories' links, in
+    story id order), so a line a work shows through the series and a
+    story keeps the story's link here. The maps hold the tagged owners
+    only. """
     return [link for sid in chain for link in series_links.get(sid, [])] \
         + [link for sid in tree[1:] for link in series_links.get(sid, [])] \
-        + [link for w in members for link in work_links.get(w.id, [])]
+        + [link for w in members for link in work_links.get(w.id, [])] \
+        + [link for w in members for link in stories_in.get(w.id, [])]
+
+
+def _stories_in(stories: List[Any]) -> Dict[int, List[OwnedLink]]:
+    """ Work id -> the links of the given (tagged) stories in it, the
+    stories in id order. """
+    found: Dict[int, List[OwnedLink]] = {}
+    for story in sorted(stories, key=lambda s: s.id):
+        links = _owned_links('story', story)
+        for work in story.works:
+            found.setdefault(work.id, []).extend(links)
+    return found
 
 
 def series_page_lines(session: Any, obj: Any) -> List[Dict[str, Any]]:
@@ -586,15 +624,21 @@ def series_page_lines(session: Any, obj: Any) -> List[Dict[str, Any]]:
         Bookseries.tags.any(tagged)).options(
             selectinload(Bookseries.links)).all()
     works = session.query(Work).filter(
-        Work.bookseries_id.in_(tree), Work.tags.any(tagged)).options(
-            selectinload(Work.links)).all()
+        Work.bookseries_id.in_(tree)).options(
+            selectinload(Work.links), selectinload(Work.tags)).all()
     by_series = _by_series(works)
     # the works in the listing's order, so the lines come out the same
     members = [w for sid in tree for w in by_series.get(sid, [])]
+    stories = session.query(ShortStory).filter(
+        ShortStory.works.any(Work.bookseries_id.in_(tree)),
+        ShortStory.tags.any(tagged)).options(
+            selectinload(ShortStory.links),
+            selectinload(ShortStory.works)).all()
     links = _tree_links(
         chain, tree, members,
         {s.id: _owned_links('bookseries', s) for s in series},
-        {w.id: _owned_links('work', w) for w in works})
+        {w.id: _owned_links('work', w) for w in works if _is_tagged(w)},
+        _stories_in(stories))
     return _series_lines(links, _rows_for(session, links),
                          _owner('bookseries', obj), chain[1:])
 
@@ -628,10 +672,41 @@ def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
     return items
 
 
+def _story_lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
+                 own: Owner) -> List[Dict[str, Any]]:
+    """ The story's lines: those holding a link of the story. Its
+    collections' links and their series chains' are in the pass: a
+    collection's link joined with the story's line shows here (the
+    collection's item drops the line), and a line joined with a series'
+    line has that series as its via and is left to the series' item
+    (series win over stories, as on the work page). """
+    return _public([
+        ln for ln in _lines(links, rows, own=own) if ln['_via'] is None
+        and any(own in x['_owners'] for x in ln['links'])])
+
+
+def _story_item(story: Any, lines: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """ A story item; filters use the story's own authors, genres and
+    year. """
+    return {
+        'owner_kind': 'story', 'id': story.id, 'title': story.title,
+        'pubyear': story.pubyear,
+        'authors': [p.name for p in story.authors],
+        'genres': [{'abbr': g.abbr, 'name': g.name} for g in story.genres],
+        'collections': [{'id': w.id, 'title': w.title, 'pubyear': w.pubyear}
+                        for w in sorted(story.works, key=lambda w: (
+                            w.pubyear is None, w.pubyear or 0, w.id))],
+        'lines': lines,
+    }
+
+
 def adaptation_listing() -> ResponseType:
-    """ Every tagged work and book series with adaptation lines of its
-    own, for the Sovitukset page. A line joined with a series' line is
-    shown once, on the item of the series highest up the chain. """
+    """ Every tagged work, book series and short story with adaptation
+    lines of its own, for the Sovitukset page. A line joined with a
+    series' line is shown once, on the item of the series highest up the
+    chain; a collection's line joined with a story's line is shown on the
+    story's item; a line holding both a series' and a story's link goes
+    to the series. """
     session = new_session()
     try:
         # each kind of data in one query: a fixed number of queries
@@ -646,6 +721,14 @@ def adaptation_listing() -> ResponseType:
             Bookseries.tags.any(tagged)).options(
                 selectinload(Bookseries.links),
                 selectinload(Bookseries.tags)).all() if _parsed_links(s)}
+        stories = [s for s in session.query(ShortStory).filter(
+            ShortStory.tags.any(tagged)).options(
+                selectinload(ShortStory.links),
+                selectinload(ShortStory.tags),
+                selectinload(ShortStory.genres),
+                selectinload(ShortStory.authors),
+                selectinload(ShortStory.works)).all() if _parsed_links(s)]
+        stories_in = _stories_in(stories)
         parents: Dict[int, Optional[int]] = dict(session.query(
             Bookseries.id, Bookseries.parent_id).all())
         series_links = {sid: _owned_links('bookseries', s)
@@ -660,15 +743,17 @@ def adaptation_listing() -> ResponseType:
         def links_of(tree: List[int],
                      members: List[Any]) -> List[OwnedLink]:
             return _tree_links(_chain_ids(tree[0], parents), tree, members,
-                               series_links, work_links)
+                               series_links, work_links, stories_in)
         rows = _rows_for(session, [
             p for w in works for p in _parsed_links(w)] + [
-            link for links in series_links.values() for link in links])
+            link for links in series_links.values() for link in links] + [
+            p for s in stories for p in _parsed_links(s)])
         covers = _covers(session, works)
         result = []
         for work in works:
             lines = _own_lines(
-                work_links[work.id] + chain_links(work.bookseries_id),
+                work_links[work.id] + chain_links(work.bookseries_id)
+                + stories_in.get(work.id, []),
                 rows, _owner('work', work))
             if not lines:
                 continue
@@ -676,6 +761,15 @@ def adaptation_listing() -> ResponseType:
         result += _series_items(series, parents,
                                 _series_works(session, series, parents),
                                 rows, links_of)
+        for story in stories:
+            lines = _story_lines(
+                _owned_links('story', story) + [
+                    link for w in story.works
+                    for link in work_links.get(w.id, [])
+                    + chain_links(w.bookseries_id)],
+                rows, _owner('story', story))
+            if lines:
+                result.append(_story_item(story, lines))
     except SQLAlchemyError as exp:
         app.logger.error(f'adaptation_listing: {exp}')
         return ResponseType('adaptation_listing: Tietokantavirhe.',
@@ -882,12 +976,18 @@ def _pair(url: str) -> Tuple[str, str]:
 def _showing_works(session: Any) -> Tuple[Dict[Tuple[str, str], Any],
                                           List[set]]:
     """ The adaptation rows, and for each work that shows adaptations (its
-    own, as a tagged work, or its series chain's) the (source, id) pairs
-    its lines reach. A fixed number of queries: every series is loaded,
-    so the works' chains need none. """
+    own, as a tagged work, its series chain's or its stories') the
+    (source, id) pairs its lines reach. A fixed number of queries: every
+    series is loaded, so the works' chains need none, and the works'
+    stories come with them. """
     series = session.query(Bookseries).options(
         selectinload(Bookseries.links), selectinload(Bookseries.tags)).all()
     tagged = [s for s in series if _is_tagged(s) and _parsed_links(s)]
+    stories = [s for s in session.query(ShortStory).filter(
+        ShortStory.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).options(
+            selectinload(ShortStory.links),
+            selectinload(ShortStory.works)).all() if _parsed_links(s)]
+    collections = {w.id for s in stories for w in s.works}
     children: Dict[Optional[int], List[int]] = {}
     for one in series:
         children.setdefault(one.parent_id, []).append(one.id)
@@ -900,9 +1000,12 @@ def _showing_works(session: Any) -> Tuple[Dict[Tuple[str, str], Any],
             todo += children.get(sid, [])
     works = session.query(Work).filter(
         Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))
-        | Work.bookseries_id.in_(below)).options(
-            selectinload(Work.links), selectinload(Work.tags)).all()
-    rows = _rows_for(session, [p for o in works + tagged
+        | Work.bookseries_id.in_(below)
+        | Work.id.in_(collections)).options(
+            selectinload(Work.links), selectinload(Work.tags),
+            selectinload(Work.stories).selectinload(ShortStory.links),
+            selectinload(Work.stories).selectinload(ShortStory.tags)).all()
+    rows = _rows_for(session, [p for o in works + tagged + stories
                                for p in _parsed_links(o)])
     reached = [{pair for line in owner_lines(session, 'work', w, rows,
                                              private=True)
