@@ -3134,6 +3134,28 @@ overrides; `_all_overrides` maps the OWN_IDS rows to their overrides;
 | `test_new_line_does_not_copy_series_link` | new line (key null) with the series' TMDb link and another IMDb link | 200; the work gets only the IMDb link |
 | `test_add_from_wikidata_shown_through_series` | Lisää sovitus of the series' film on the untagged work: preview, save | `existing`, no links, no tag; the save adds no links or tag |
 
+### Sovitukset listing with series items (5 tests, `tests/api/test_adaptations_owners.py`)
+
+`GET /api/adaptations` with `owner_kind` and book series items; no line
+is listed twice. Fixture `listing` (on top of `owned`) also removes the
+PREFIX works' genres and clears the PREFIX series' `parent_id` before
+and after. `_book` makes a work of a series with title, bookseriesorder,
+pubyear, author_str and an optional genre (`_genres`: the first two
+genres by id); `_item` finds an item by `owner_kind` and id.
+`test_listing_work_row_drops_series_film` uses fixture `inherited`.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_listing_series_item` | tagged series with the TMDb link, two works (order 2 and 1, genre 1) and a work of an untagged sub-series (genre 2) | exact key set; `works` in series order, sub-series last; `authors` once each, the first work's first; `years`; genres union in order; one own line, `via` null; no item for the sub-series |
+| `test_listing_work_row_drops_series_film` | Siilo 3097 with the Silo TMDb link, 364 tagged with the Silo article | the work item absent or without the Silo line; the series item has the article's line (only the series' link), `via` null, 3097 among its works (Review Focus 2) |
+| `test_listing_work_own_line_stays` | a work of a tagged series with an IMDb link of another item | work key set (every old field plus `owner_kind`), its own IMDb line, `bookseries` |
+| `test_listing_subseries_dupe_shown_in_parent_only` | parent with the TMDb link, child with the IMDb link of the same item and another IMDb link; then without the other link | parent: the TMDb line with only its own link, the child's work in `works`; child: only the other line; then no child item |
+| `test_listing_query_count_fixed` | one series item with a work; then another series, a tagged sub-series and three tagged works with links | the listing's query count is unchanged |
+
+`tests/api/test_adaptations.py::test_listing_shape` expects
+`owner_kind` in the work item's key set and picks the work item by
+`owner_kind`.
+
 ---
 
 ## Book Suggestion Tests

@@ -440,34 +440,174 @@ def _covers(session: Any, works: List[Any]) -> Dict[int, str]:
     return covers
 
 
+def _chain_ids(start: Optional[int],
+               parents: Dict[int, Optional[int]]) -> List[int]:
+    """ The series and its parents by id; stops on a cycle. """
+    chain: List[int] = []
+    while start is not None and start not in chain:
+        chain.append(start)
+        start = parents.get(start)
+    return chain
+
+
+def _children(parents: Dict[int, Optional[int]]) -> Dict[int, List[int]]:
+    found: Dict[int, List[int]] = {}
+    for sid, parent in parents.items():
+        if parent is not None:
+            found.setdefault(parent, []).append(sid)
+    return found
+
+
+def _subtree(top: int, children: Dict[int, List[int]]) -> List[int]:
+    """ The series and every sub-series below it, the series first. """
+    found: List[int] = []
+    todo = [top]
+    while todo:
+        sid = todo.pop()
+        if sid not in found:
+            found.append(sid)
+            # depth first: a sub-series' own sub-series come right after it
+            todo.extend(reversed(children.get(sid, [])))
+    return found
+
+
+def _series_works(session: Any, series: Dict[int, Any],
+                  parents: Dict[int, Optional[int]]) -> List[Any]:
+    """ The works of the listed series and their sub-series, one query. """
+    if not series:
+        return []
+    children = _children(parents)
+    below = {sid for top in series for sid in _subtree(top, children)}
+    return session.query(Work).filter(Work.bookseries_id.in_(below)).options(
+        selectinload(Work.genres)).all()
+
+
+def _own_lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
+               own: Owner) -> List[Dict[str, Any]]:
+    """ The lines that are the owner's own: a line joined with a series
+    line further up the chain is shown on that series' item. """
+    if not any(o == own for *_, o in links):
+        return []
+    return _public([ln for ln in _lines(links, rows, own=own)
+                    if ln['_via'] is None])
+
+
+def _series_item(obj: Any, members: List[Any],
+                 lines: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """ A series item; filters use its works' authors, genres and years. """
+    genres: List[Dict[str, Any]] = []
+    for genre in (g for w in members for g in w.genres):
+        entry = {'abbr': genre.abbr, 'name': genre.name}
+        if entry not in genres:
+            genres.append(entry)
+    return {
+        'owner_kind': 'bookseries', 'id': obj.id, 'name': obj.name,
+        'genres': genres,
+        'authors': list(dict.fromkeys(
+            w.author_str for w in members if w.author_str)),
+        'years': list(dict.fromkeys(
+            w.pubyear for w in members if w.pubyear)),
+        'works': [{'id': w.id, 'title': w.title, 'pubyear': w.pubyear}
+                  for w in members],
+        'lines': lines,
+    }
+
+
+def _work_item(work: Any, lines: List[Dict[str, Any]],
+               src: Optional[str]) -> Dict[str, Any]:
+    return {
+        'owner_kind': 'work',
+        'id': work.id, 'title': work.title, 'pubyear': work.pubyear,
+        'author_str': work.author_str,
+        'genres': [{'abbr': g.abbr, 'name': g.name} for g in work.genres],
+        'bookseries': ({'id': work.bookseries.id,
+                        'name': work.bookseries.name}
+                       if work.bookseries else None),
+        'cover': ({'image_src': src, 'thumb_src': thumb_src(src)}
+                  if src else None),
+        'lines': lines,
+    }
+
+
+def _by_series(works: List[Any]) -> Dict[int, List[Any]]:
+    """ Each series' own works in series order. """
+    found: Dict[int, List[Any]] = {}
+    for work in works:
+        found.setdefault(work.bookseries_id, []).append(work)
+    for group in found.values():
+        group.sort(key=lambda w: (w.bookseriesorder is None,
+                                  w.bookseriesorder or 0,
+                                  w.pubyear or 0, w.id))
+    return found
+
+
+def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
+                  works: List[Any], rows: Dict[Tuple[str, str], Any],
+                  chain_links: Callable[[Optional[int]], List[OwnedLink]]
+                  ) -> List[Dict[str, Any]]:
+    """ One item per listed series: its own lines and every work of it
+    and its sub-series, in series order. """
+    children = _children(parents)
+    by_series = _by_series(works)
+
+    def first_year(sid: int) -> Tuple[bool, int, int]:
+        years = [w.pubyear for w in by_series.get(sid, []) if w.pubyear]
+        return (not years, min(years) if years else 0, sid)
+    for kids in children.values():
+        kids.sort(key=first_year)
+    items = []
+    for sid, obj in series.items():
+        lines = _own_lines(chain_links(sid), rows,
+                           _owner('bookseries', obj))
+        if not lines:
+            continue
+        members = [w for s in _subtree(sid, children)
+                   for w in by_series.get(s, [])]
+        items.append(_series_item(obj, members, lines))
+    return items
+
+
 def adaptation_listing() -> ResponseType:
-    """ Every tagged work with adaptation lines, for the Sovitukset page. """
+    """ Every tagged work and book series with adaptation lines of its
+    own, for the Sovitukset page. A line joined with a series' line is
+    shown once, on the item of the series highest up the chain. """
     session = new_session()
     try:
-        # links, tags, genres and series in one query each, the rows in one: a fixed number of
-        # queries however many works there are
-        works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).options(
-            selectinload(Work.links), selectinload(Work.tags), selectinload(Work.genres),
+        # each kind of data in one query: a fixed number of queries
+        # however many works and series there are
+        tagged = Tag.id.in_(list(ADAPTATION_TAGS))
+        works = session.query(Work).filter(Work.tags.any(tagged)).options(
+            selectinload(Work.links), selectinload(Work.tags),
+            selectinload(Work.genres),
             selectinload(Work.bookseries)).all()
         works = [w for w in works if _parsed_links(w)]
-        rows = _rows_for(session, [p for w in works for p in _parsed_links(w)])
+        series = {s.id: s for s in session.query(Bookseries).filter(
+            Bookseries.tags.any(tagged)).options(
+                selectinload(Bookseries.links),
+                selectinload(Bookseries.tags)).all() if _parsed_links(s)}
+        parents: Dict[int, Optional[int]] = dict(session.query(
+            Bookseries.id, Bookseries.parent_id).all())
+        series_links = {sid: _owned_links('bookseries', s)
+                        for sid, s in series.items()}
+
+        def chain_links(start: Optional[int]) -> List[OwnedLink]:
+            return [link for sid in _chain_ids(start, parents)
+                    for link in series_links.get(sid, [])]
+        rows = _rows_for(session, [
+            p for w in works for p in _parsed_links(w)] + [
+            link for links in series_links.values() for link in links])
         covers = _covers(session, works)
         result = []
         for work in works:
-            lines = work_adaptation_lines(session, work, rows,
-                                          inherited=False)
+            lines = _own_lines(
+                _owned_links('work', work) + chain_links(work.bookseries_id),
+                rows, _owner('work', work))
             if not lines:
                 continue
-            src = covers.get(work.id)
-            result.append({
-                'id': work.id, 'title': work.title, 'pubyear': work.pubyear,
-                'author_str': work.author_str,
-                'genres': [{'abbr': g.abbr, 'name': g.name} for g in work.genres],
-                'bookseries': ({'id': work.bookseries.id, 'name': work.bookseries.name}
-                               if work.bookseries else None),
-                'cover': {'image_src': src, 'thumb_src': thumb_src(src)} if src else None,
-                'lines': lines,
-            })
+            result.append(_work_item(work, lines, covers.get(work.id)))
+        result += _series_items(series, parents,
+                                _series_works(session, series, parents),
+                                rows, chain_links)
     except SQLAlchemyError as exp:
         app.logger.error(f'adaptation_listing: {exp}')
         return ResponseType('adaptation_listing: Tietokantavirhe.',

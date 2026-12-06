@@ -688,3 +688,182 @@ def test_add_from_wikidata_shown_through_series(
     assert _work_links(bare) == []
     tags = admin_client.get(f'/api/works/{bare}').json['tags']
     assert not {t['id'] for t in tags} & set(impl.ADAPTATION_TAGS)
+
+
+# --- Sovitukset listing: series items, no repeats (Task 6) -------------
+# Series and works made here have PREFIX names; their genres, links, tags
+# and rows are removed afterwards.
+
+GENRE_IDS = 'SELECT id FROM suomisf.genre ORDER BY id LIMIT 2'
+
+
+def _clean_listing():
+    p = PREFIX + '%'
+    _sql('DELETE FROM suomisf.workgenre WHERE work_id IN '
+         '(SELECT id FROM suomisf.work WHERE title LIKE :p)', p=p)
+    _sql('UPDATE suomisf.bookseries SET parent_id = NULL '
+         'WHERE name LIKE :p', p=p)
+
+
+@pytest.fixture
+def listing(owned):
+    _clean_listing()
+    yield
+    _clean_listing()
+
+
+def _genres():
+    session = new_session()
+    try:
+        return [tuple(r) for r in session.execute(text(
+            'SELECT id, abbr, name FROM suomisf.genre ORDER BY id '
+            'LIMIT 2'))]
+    finally:
+        session.close()
+
+
+def _book(series_id, title, order, year, author, genre_id=None):
+    wid = _new_work(series_id)
+    _sql('UPDATE suomisf.work SET title = :t, bookseriesorder = :o, '
+         'pubyear = :y, author_str = :a WHERE id = :w',
+         t=f'{PREFIX} {title}', o=order, y=year, a=author, w=wid)
+    if genre_id is not None:
+        _sql('INSERT INTO suomisf.workgenre (work_id, genre_id) '
+             'VALUES (:w, :g)', w=wid, g=genre_id)
+    return wid
+
+
+def _listing(client):
+    resp = client.get('/api/adaptations')
+    assert resp.status_code == 200, resp.data
+    return resp.json
+
+
+def _item(items, kind, item_id):
+    found = [i for i in items
+             if i['owner_kind'] == kind and i['id'] == item_id]
+    return found[0] if found else None
+
+
+def test_listing_series_item(admin_client, listing):  # noqa: F811
+    (g1, a1, n1), (g2, a2, n2) = _genres()
+    _tmdb_row()
+    sid = _new_series('kirjat')
+    _tag_series(sid, S_TMDB)
+    sub = _new_series('alasarja', parent_id=sid)
+    second = _book(sid, 'toinen', 2, 1990, 'Kirjoittaja, B', g1)
+    first = _book(sid, 'eka', 1, 1980, 'Kirjoittaja, A', g1)
+    third = _book(sub, 'kolmas', 1, 2000, 'Kirjoittaja, B', g2)
+    items = _listing(admin_client)
+    item = _item(items, 'bookseries', sid)
+    assert set(item) == {'owner_kind', 'id', 'name', 'genres', 'authors',
+                         'years', 'works', 'lines'}
+    assert item['name'] == f'{PREFIX} kirjat'
+    assert item['works'] == [
+        {'id': first, 'title': f'{PREFIX} eka', 'pubyear': 1980},
+        {'id': second, 'title': f'{PREFIX} toinen', 'pubyear': 1990},
+        {'id': third, 'title': f'{PREFIX} kolmas', 'pubyear': 2000}]
+    assert item['authors'] == ['Kirjoittaja, A', 'Kirjoittaja, B']
+    assert item['years'] == [1980, 1990, 2000]
+    assert item['genres'] == [{'abbr': a1, 'name': n1},
+                              {'abbr': a2, 'name': n2}]
+    assert [ln['key'] for ln in item['lines']] == [f'tmdb:{S_TMDB_ID}']
+    assert item['lines'][0]['via'] is None
+    assert item['lines'][0]['links'] == [{'source': 'tmdb', 'url': S_TMDB}]
+    # untagged sub-series without links of its own: no item
+    assert _item(items, 'bookseries', sub) is None
+    assert all(i['owner_kind'] in ('work', 'bookseries') for i in items)
+
+
+def test_listing_work_row_drops_series_film(
+        admin_client, inherited):  # noqa: F811
+    """ Siilo (3097) has the Silo TMDb link, its series the Silo article:
+    one item, shown on the series item only. The series item is built
+    from the series' links (as the series page), so its line is the
+    article's. """
+    _silo_rows()
+    _sql('INSERT INTO suomisf.worklink (work_id, link) VALUES (3097, :u)',
+         u=SILO_TMDB)
+    _tag_series(SILO, SILO_WIKIPEDIA)
+    items = _listing(admin_client)
+    work = _item(items, 'work', 3097)
+    assert work is None or 'tmdb:tv/125988' not in [
+        ln['key'] for ln in work['lines']]
+    series = _item(items, 'bookseries', SILO)
+    assert [ln['key'] for ln in series['lines']] == [
+        f'wikipedia:{SILO_WIKIPEDIA_ID}']
+    assert series['lines'][0]['orig_title'] == 'Silo'
+    assert series['lines'][0]['links'] == [
+        {'source': 'wikipedia', 'url': SILO_WIKIPEDIA}]
+    assert series['lines'][0]['via'] is None
+    assert 3097 in [w['id'] for w in series['works']]
+
+
+def test_listing_work_own_line_stays(admin_client, listing):  # noqa: F811
+    """ A work's line that joins nothing of its series stays on its row,
+    with every work field and owner_kind. """
+    _tmdb_row()
+    sid = _new_series('oma')
+    _tag_series(sid, S_TMDB)
+    wid = _book(sid, 'oma', 1, 1999, 'Kirjoittaja, A')
+    _work_link(wid, S_OTHER_IMDB)
+    work = _item(_listing(admin_client), 'work', wid)
+    assert set(work) == {'owner_kind', 'id', 'title', 'pubyear',
+                         'author_str', 'genres', 'bookseries', 'cover',
+                         'lines'}
+    assert [ln['key'] for ln in work['lines']] == ['imdb:tt99999932']
+    assert work['bookseries'] == {'id': sid, 'name': f'{PREFIX} oma'}
+
+
+def test_listing_subseries_dupe_shown_in_parent_only(
+        admin_client, listing):  # noqa: F811
+    """ The sub-series' IMDb link is the parent's TMDb item; the
+    sub-series' other line stays on its own item. """
+    _tmdb_row()
+    parent = _new_series('ylä')
+    child = _new_series('ala', parent_id=parent)
+    _tag_series(parent, S_TMDB)
+    _tag_series(child, S_IMDB)
+    _sql('INSERT INTO suomisf.bookserieslink (bookseries_id, link) '
+         'VALUES (:s, :u)', s=child, u=S_OTHER_IMDB)
+    wid = _book(child, 'ala', 1, 2001, 'Kirjoittaja, C')
+    items = _listing(admin_client)
+    top = _item(items, 'bookseries', parent)
+    assert [ln['key'] for ln in top['lines']] == [f'tmdb:{S_TMDB_ID}']
+    assert [x['url'] for x in top['lines'][0]['links']] == [S_TMDB]
+    assert [w['id'] for w in top['works']] == [wid]
+    sub = _item(items, 'bookseries', child)
+    assert [ln['key'] for ln in sub['lines']] == ['imdb:tt99999932']
+    # without the other link the sub-series has no item at all
+    _sql('DELETE FROM suomisf.bookserieslink WHERE bookseries_id = :s '
+         'AND link = :u', s=child, u=S_OTHER_IMDB)
+    assert _item(_listing(admin_client), 'bookseries', child) is None
+
+
+def test_listing_query_count_fixed(admin_client, listing):  # noqa: F811
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+
+    def count_listing():
+        calls = []
+        listener = lambda *args: calls.append(1)  # noqa: E731
+        event.listen(Engine, 'before_cursor_execute', listener)
+        try:
+            _listing(admin_client)
+        finally:
+            event.remove(Engine, 'before_cursor_execute', listener)
+        return len(calls)
+    (g1, _, _), (g2, _, _) = _genres()
+    _tmdb_row()
+    one = _new_series('yksi')
+    _tag_series(one, S_TMDB)
+    _book(one, 'a', 1, 1990, 'Kirjoittaja, A', g1)
+    before = count_listing()
+    two = _new_series('kaksi')
+    _tag_series(two, S_IMDB)
+    sub = _new_series('kaksi ala', parent_id=two)
+    _tag_series(sub, S_OTHER_IMDB)
+    for n, series in enumerate((two, sub, sub)):
+        wid = _book(series, f'b{n}', n, 2000 + n, 'Kirjoittaja, B', g2)
+        _work_link(wid, S_OTHER_IMDB)
+    assert count_listing() == before

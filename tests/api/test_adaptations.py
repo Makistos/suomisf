@@ -197,8 +197,11 @@ def test_tag_removed_leaves_listing(admin_client, restore, monkeypatch):
 def test_listing_shape(admin_client, restore, monkeypatch):
     monkeypatch.setattr(impl, 'default_readers', Readers())
     _set_links(admin_client, 2949, [DUNE_TMDB])
-    entry = next(w for w in admin_client.get('/api/adaptations').json if w['id'] == 2949)
-    assert set(entry) == {'id', 'title', 'pubyear', 'author_str', 'genres', 'bookseries', 'cover', 'lines'}
+    entry = next(w for w in admin_client.get('/api/adaptations').json
+                 if w['owner_kind'] == 'work' and w['id'] == 2949)
+    assert set(entry) == {'owner_kind', 'id', 'title', 'pubyear',
+                          'author_str', 'genres', 'bookseries', 'cover',
+                          'lines'}
     assert entry['bookseries'] == {'id': 620, 'name': 'Dyyni'}
     assert entry['author_str'] == 'Herbert, Frank'
     assert entry['lines'][0]['key'] == 'tmdb:movie/841'

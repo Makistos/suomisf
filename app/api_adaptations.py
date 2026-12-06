@@ -31,6 +31,19 @@ def api_adaptations() -> Response:
     running, directors, channels, links ({source, url}), read (false for
     an item not read yet or that failed, and for an IMDb-only line) and
     tmdb_data (the details came from TMDb: show the TMDb credit).
+    Every item has owner_kind: "work" (the fields above) or "bookseries":
+    a book series tagged elokuva or tv-sarja with adaptation links, with
+    id, name, genres (its works', each once), authors (its works'
+    author_str, each once; the first is the first work's, for sorting),
+    years (its works' pubyears, each once), works ([{id, title, pubyear}]
+    of the series and every sub-series, in series order: bookseriesorder,
+    sub-series after the series' own works, by their first year) and
+    lines. No line is listed twice: an item lists only the lines that are
+    its own (via null). A work's line joined with a line of its series
+    chain is listed on that series' item instead, a sub-series' line
+    joined with its parent's on the parent's item, and an item without
+    own lines is left out. A series item's lines are built from its own
+    and its parent series' links, as on the series page.
     """
     return make_api_response(adaptation_listing())
 
