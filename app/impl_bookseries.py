@@ -3,15 +3,65 @@ from typing import Any, Union
 from sqlalchemy.exc import SQLAlchemyError
 from marshmallow import exceptions
 from app.impl_links import links_have_changed, links_old_value
-from app.impl_logs import log_and_commit, log_changes
+from app.impl_logs import log_and_commit, log_changes, log_tag_change
 
-from app.orm_decl import (Bookseries, BookseriesLink, Work)
+from app.orm_decl import (Bookseries, BookseriesLink, BookseriesTag, Tag,
+                          Work)
 from app.model import (BookseriesSchema, BookseriesBriefSchema)
 from app.route_helpers import new_session
 from app.impl import ResponseType, check_int
 from app import app
 from app.types import HttpResponseCode
 from app.names import clean_name
+
+
+def _set_tags(session: Any, bookseries: Bookseries, tags: Any,
+              old_values: Union[dict, None]) -> Union[ResponseType, None]:
+    """Make the series' tags the given [{id}|{name}] list.
+
+    A tag without an id (or id 0) is created, as the work save does, unless
+    a tag with the name exists. Changed tags are added to old_values.
+    Nothing is committed.
+    """
+    try:
+        ids = []
+        for tag in tags:
+            tag_id = tag.get('id') or 0
+            if tag_id == 0:
+                name = clean_name(tag.get('name') or '')
+                if name == '':
+                    continue
+                found = session.query(Tag).filter(Tag.name == name).first()
+                if not found:
+                    found = Tag(name=name, type_id=1)
+                    session.add(found)
+                    session.flush()
+                    log_changes(session, obj=found, action='Uusi')
+                tag_id = found.id
+            if tag_id not in ids:
+                ids.append(tag_id)
+        existing = session.query(BookseriesTag)\
+            .filter(BookseriesTag.bookseries_id == bookseries.id).all()
+        old_ids = [x.tag_id for x in existing]
+        if set(old_ids) == set(ids):
+            return None
+        for row in existing:
+            if row.tag_id not in ids:
+                session.delete(row)
+        for tag_id in ids:
+            if tag_id not in old_ids:
+                session.add(BookseriesTag(bookseries_id=bookseries.id,
+                                          tag_id=tag_id))
+        if old_values is not None:
+            old_names = session.query(Tag.name)\
+                .filter(Tag.id.in_(old_ids)).order_by(Tag.name).all()
+            old_values['Asiasanat'] = ','.join(x[0] for x in old_names)
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error(f'Exception in bookseries _set_tags: {exp}')
+        return ResponseType('Tietokantavirhe tallennettaessa asiasanoja.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    return None
 
 
 def filter_bookseries(query: str) -> ResponseType:
@@ -195,6 +245,19 @@ def bookseries_create(params: Any) -> ResponseType:
             return ResponseType('Tietokantavirhe.',
                                 HttpResponseCode.INTERNAL_SERVER_ERROR.value)
 
+    if data.get('tags'):
+        error = _set_tags(session, bookseries, data['tags'], None)
+        if error:
+            return error
+        try:
+            session.commit()
+        except SQLAlchemyError as exp:
+            session.rollback()
+            app.logger.error('Exception in BookseriesCreate (tags): '
+                             + str(exp))
+            return ResponseType('BookseriesCreate: Tietokantavirhe.',
+                                HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+
     log_and_commit(session, obj=bookseries, action='Uusi')
 
     return ResponseType(str(bookseries.id), HttpResponseCode.CREATED.value)
@@ -314,6 +377,19 @@ def bookseries_update(params: Any) -> ResponseType:
                 return ResponseType(
                     'BookseriesUpdate: Tietokantavirhe.',
                     HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    if 'tags' in data:
+        error = _set_tags(session, bookseries, data['tags'], old_values)
+        if error:
+            return error
+        try:
+            session.commit()
+        except SQLAlchemyError as exp:
+            session.rollback()
+            app.logger.error('Exception in BookseriesUpdate (tags): '
+                             + str(exp))
+            return ResponseType(
+                'BookseriesUpdate: Tietokantavirhe.',
+                HttpResponseCode.INTERNAL_SERVER_ERROR.value)
     log_id = log_and_commit(session,
                             obj=bookseries,
                             old_values=old_values,
@@ -373,6 +449,9 @@ def bookseries_delete(series_id: str) -> ResponseType:
         session.query(BookseriesLink)\
             .filter(BookseriesLink.bookseries_id == bookseries_id)\
             .delete()
+        session.query(BookseriesTag)\
+            .filter(BookseriesTag.bookseries_id == bookseries_id)\
+            .delete()
         session.delete(bookseries)
         session.commit()
     except SQLAlchemyError as exp:
@@ -411,3 +490,59 @@ def add_bookseries(name: str) -> Union[int, None]:
         session.rollback()
         app.logger.error('Exception in AddBookseries: ' + str(exp))
         return None
+
+
+def bookseries_tag_add(series_id: int, tag_id: int) -> ResponseType:
+    """Add a tag to a book series (PUT /api/bookseries/<id>/tags/<tagid>)."""
+    session = new_session()
+    try:
+        series = session.query(Bookseries)\
+            .filter(Bookseries.id == series_id).first()
+        if not series:
+            return ResponseType('Kirjasarjaa ei löydy',
+                                HttpResponseCode.NOT_FOUND.value)
+        if not session.query(Tag).filter(Tag.id == tag_id).first():
+            return ResponseType('Asiasanaa ei löydy',
+                                HttpResponseCode.NOT_FOUND.value)
+        if session.query(BookseriesTag).filter(
+                BookseriesTag.bookseries_id == series_id,
+                BookseriesTag.tag_id == tag_id).first():
+            return ResponseType('Asiasana on jo kirjasarjalla',
+                                HttpResponseCode.OK.value)
+        session.add(BookseriesTag(bookseries_id=series_id, tag_id=tag_id))
+        log_tag_change(session, series, tag_id, True)
+        session.commit()
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error('Exception in BookseriesTagAdd: ' + str(exp))
+        return ResponseType('BookseriesTagAdd: Tietokantavirhe.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    return ResponseType('Asiasana lisätty kirjasarjalle',
+                        HttpResponseCode.OK.value)
+
+
+def bookseries_tag_remove(series_id: int, tag_id: int) -> ResponseType:
+    """Remove a tag from a series (DELETE /api/bookseries/<id>/tags/<tagid>).
+    """
+    session = new_session()
+    try:
+        row = session.query(BookseriesTag).filter(
+            BookseriesTag.bookseries_id == series_id,
+            BookseriesTag.tag_id == tag_id).first()
+        if not row:
+            return ResponseType(
+                'Asiasanaa ei löydy kirjasarjalta. '
+                f'series_id={series_id}, tag_id={tag_id}.',
+                HttpResponseCode.BAD_REQUEST.value)
+        series = session.query(Bookseries)\
+            .filter(Bookseries.id == series_id).first()
+        session.delete(row)
+        log_tag_change(session, series, tag_id, False)
+        session.commit()
+    except SQLAlchemyError as exp:
+        session.rollback()
+        app.logger.error('Exception in BookseriesTagRemove: ' + str(exp))
+        return ResponseType('BookseriesTagRemove: Tietokantavirhe.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    return ResponseType('Asiasana poistettu kirjasarjalta',
+                        HttpResponseCode.OK.value)

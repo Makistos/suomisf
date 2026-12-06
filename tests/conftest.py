@@ -150,6 +150,8 @@ def apply_test_migrations():
     _apply_migration_057()
     # Apply migration 058 (Sovitukset: details typed by hand)
     _apply_migration_058()
+    # Apply migration 059 (tags on book series)
+    _apply_migration_059()
 
 
 MIGRATIONS_DIR = os.path.join(
@@ -228,6 +230,10 @@ MIGRATION_057_SQL = os.path.join(
 
 MIGRATION_058_SQL = os.path.join(
     MIGRATIONS_DIR, '058_adaptation_overrides.sql'
+)
+
+MIGRATION_059_SQL = os.path.join(
+    MIGRATIONS_DIR, '059_bookseriestag.sql'
 )
 
 
@@ -315,6 +321,19 @@ def _apply_migration_058():
     if result.returncode != 0:
         raise RuntimeError(f"Migration 058 failed: {result.stderr[:400]}")
     print("[setup] Migration 058 applied")
+
+
+def _apply_migration_059():
+    """Apply migration 059 SQL (tags on book series)."""
+    print("[setup] Applying migration 059...")
+    result = subprocess.run(
+        ['psql', '-U', DB_USER, '-d', TEST_DB_NAME, '-f', MIGRATION_059_SQL,
+         '-v', 'ON_ERROR_STOP=1'],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"Migration 059 failed: {result.stderr[:400]}")
+    print("[setup] Migration 059 applied")
 
 
 def _apply_migration_055():

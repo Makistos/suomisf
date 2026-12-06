@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 from marshmallow import exceptions
 from app.orm_decl import (Tag, ArticleTag, IssueTag, Bookseries, Edition,
                           EditionContributor, Work, WorkContributor,
-                          PersonTag, StoryTag, TagImportOmit,
+                          PersonTag, StoryTag, BookseriesTag, TagImportOmit,
                           TagImportReplace, TagType, WorkTag)
 from app.impl_kirjasampo import import_name
 from app.model import (TAG_WORK_FIELDS, TagBriefSchema, TagSchema,
@@ -133,6 +133,7 @@ def tag_list_quick() -> ResponseType:
                 'workcount': 10,
                 'articlecount': 5,
                 'storycount': 2,
+                'seriescount': 1,
                     'id': 1,
                     'name': 'example_type'
             },
@@ -156,7 +157,9 @@ SELECT
     (SELECT COUNT(*) FROM articletag WHERE articletag.tag_id = tag.id)
     AS articlecount,
     (SELECT COUNT(*) FROM storytag WHERE storytag.tag_id = tag.id)
-    AS storycount
+    AS storycount,
+    (SELECT COUNT(*) FROM bookseriestag WHERE bookseriestag.tag_id = tag.id)
+    AS seriescount
 
 FROM tag
 LEFT JOIN tagtype ON tag.type_id = tagtype.id
@@ -177,6 +180,7 @@ ORDER BY tag.name;
                 'workcount': tag.workcount,
                 'articlecount': tag.articlecount,
                 'storycount': tag.storycount,
+                'seriescount': tag.seriescount,
                 'type': {
                     'id': tag.typeid,
                     'name': tag.typename
@@ -218,6 +222,7 @@ def _tag_page_loaders() -> List[Any]:
     return [
         *_work_loaders(selectinload(Tag.works)),
         selectinload(Tag.stories),
+        selectinload(Tag.bookseries),
         selectinload(Tag.articles),
         selectinload(Tag.magazines),
         selectinload(Tag.people),
@@ -259,6 +264,7 @@ def tag_info(tag_id: int) -> ResponseType:
     try:
         schema = TagSchema()
         retval = schema.dump(tag)
+        retval['bookseries'].sort(key=lambda x: x['name'].casefold())
     except exceptions.MarshmallowError as exp:
         app.logger.error(f'TagInfo schema error (id: {tag_id}): ' + str(exp))
         return ResponseType('TagInfo: Skeemavirhe.',
@@ -485,6 +491,14 @@ def tag_delete(tag_id: int) -> ResponseType:
         return ResponseType('Asiasanaa käytetään novelleiden kanssa.',
                             HttpResponseCode.BAD_REQUEST.value)
 
+    series_tags = session.query(BookseriesTag)\
+        .filter(BookseriesTag.tag_id == tag_id).all()
+    if series_tags:
+        app.logger.error(f'TagDelete: Tag is attached to book series. \
+                         Id = {tag_id}.')
+        return ResponseType('Asiasanaa käytetään kirjasarjojen kanssa.',
+                            HttpResponseCode.BAD_REQUEST.value)
+
     work_tags = session.query(WorkTag).filter(WorkTag.tag_id == tag_id).all()
     if work_tags:
         app.logger.error(f'TagDelete: Tag is attached to works. \
@@ -652,6 +666,21 @@ def tag_merge(id_to: int, id_from: int) -> ResponseType:
             .filter(StoryTag.tag_id == id_from)\
             .delete()
 
+        # Book series tag
+        to_tags = session.query(BookseriesTag)\
+            .filter(BookseriesTag.tag_id == id_to)\
+            .all()
+
+        session.query(BookseriesTag)\
+            .filter(BookseriesTag.tag_id == id_from)\
+            .filter(BookseriesTag.bookseries_id.notin_(
+                [x.bookseries_id for x in to_tags]))\
+            .update({BookseriesTag.tag_id: id_to}, synchronize_session=False)
+
+        session.query(BookseriesTag)\
+            .filter(BookseriesTag.tag_id == id_from)\
+            .delete()
+
         # Issue tag
         to_tags = session.query(IssueTag)\
             .filter(IssueTag.tag_id == id_to)\
@@ -753,6 +782,7 @@ WITH uses AS (
     SELECT tag_id, count(*) AS n FROM (
         SELECT tag_id FROM worktag
         UNION ALL SELECT tag_id FROM storytag
+        UNION ALL SELECT tag_id FROM bookseriestag
         UNION ALL SELECT tag_id FROM articletag) links
     GROUP BY tag_id)
 SELECT s.kind, s.reason, s.name_score, s.containment, s.shared, s.status,

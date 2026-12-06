@@ -84,6 +84,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary, the book index's series filter and orders | 9 |
+| api/test_bookseries_tags.py | Tags on book series: save, PUT/DELETE /api/bookseries/:id/tags/:tagid, log, tag page, counts, merge, delete | 12 |
 | api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
 | api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
 | api/test_latestfeed.py | Latest additions (sort=added, GET /api/latesteditions) and GET /api/changefeed | 7 |

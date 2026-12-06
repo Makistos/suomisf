@@ -569,11 +569,21 @@ bad id, 404 for an unknown series. Public.
 #### POST /api/bookseries
 Create a new book series. Requires admin authentication.
 
+Both `POST` and `PUT` accept `tags: [{id}|{name}]` like the story save: the series gets exactly these tags, a tag with no id
+(or id 0) is created (type Aihe) unless the name exists. A changed list is logged as `Asiasanat`.
+
 #### PUT /api/bookseries
-Update an existing book series. Requires admin authentication.
+Update an existing book series. Requires admin authentication. See `POST` for `tags`.
 
 #### GET /api/bookseries/{bookseriesid}
-Get detailed information about a specific book series.
+Get detailed information about a specific book series. Includes `tags: [{id, name, type}]`.
+
+#### PUT /api/bookseries/{seriesid}/tags/{tagid}
+Add a tag to a book series (harmless if it is there). Requires admin authentication. 400 for a bad id, 404 for an unknown
+series or tag. Logged.
+
+#### DELETE /api/bookseries/{seriesid}/tags/{tagid}
+Remove a tag from a book series. Requires admin authentication. 400 for a bad id or if the series lacks the tag. Logged.
 
 #### DELETE /api/bookseries/{bookseriesid}
 Delete a book series. Requires admin authentication.
@@ -621,7 +631,7 @@ Filter publication series by name pattern.
 Get list of all tags.
 
 #### GET /api/tagsquick
-Get a quick list of tags.
+Get a quick list of tags, with `workcount`, `articlecount`, `storycount` and `seriescount` (book series).
 
 #### GET /api/tagindex
 One group of the tag list for the new tag list page, with counts and no works. Public.
@@ -640,7 +650,8 @@ or an unknown sort.
 Create a new tag. Requires admin authentication.
 
 #### GET /api/tags/{tag_id}
-Get detailed information about a specific tag.
+Get detailed information about a specific tag. `bookseries` is `[{id, name}]`, the series with the tag, by name.
+A tag used by a book series can't be deleted (400); merging moves the series to the kept tag.
 
 #### GET /api/tags/form/{tag_id}
 Get tag form data.

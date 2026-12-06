@@ -16,7 +16,8 @@ from app.impl import ResponseType
 from app.impl_bookseriespage import bookseries_index, bookseries_summary
 from app.impl_bookseries import (list_bookseries, bookseries_create,
                                  bookseries_update, bookseries_delete,
-                                 get_bookseries, filter_bookseries)
+                                 get_bookseries, filter_bookseries,
+                                 bookseries_tag_add, bookseries_tag_remove)
 from app.types import HttpResponseCode
 import json
 import bleach
@@ -176,3 +177,26 @@ def api_filterbookseries(pattern: str) -> Response:
         return make_api_response(response)
     retval = filter_bookseries(pattern)
     return make_api_response(retval)
+
+
+@app.route('/api/bookseries/<seriesid>/tags/<tagid>',
+           methods=['put', 'delete'])
+@jwt_admin_required()  # type: ignore
+def api_tagtobookseries(seriesid: str, tagid: str) -> Response:
+    """
+    Add a tag to a book series (PUT) or remove it (DELETE). Admin only.
+
+    Returns 400 for a bad id, 404 for an unknown series or tag (PUT), 400 if
+    the series has no such tag (DELETE). The change is logged.
+    """
+    try:
+        series_id = int(seriesid)
+        tag_id = int(tagid)
+    except (TypeError, ValueError):
+        app.logger.error(
+            f'api_tagtobookseries: Invalid id. {seriesid}, {tagid}.')
+        return make_api_response(ResponseType(
+            'Virheellinen tunniste', HttpResponseCode.BAD_REQUEST.value))
+    func = bookseries_tag_add if request.method == 'PUT' \
+        else bookseries_tag_remove
+    return make_api_response(func(series_id, tag_id))

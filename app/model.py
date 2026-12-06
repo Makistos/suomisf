@@ -532,6 +532,8 @@ class BookseriesSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
         only=('id', 'name')))
     subseries = ma.List(fields.Nested(lambda: BookseriesBriefSchema(
         only=('id', 'name'))))
+    tags = ma.List(fields.Nested(lambda: TagBriefSchema(
+        only=('id', 'name', 'type'))))
 
 
 class PubseriesLinkSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
@@ -725,6 +727,8 @@ class TagSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
     stories = ma.List(fields.Nested(ShortBriefSchema))
     magazines = ma.List(fields.Nested(MagazineBriefSchema))
     people = ma.List(fields.Nested(PersonBriefSchema))
+    bookseries = ma.List(fields.Nested(lambda: BookseriesBriefSchema(
+        only=('id', 'name'))))
     type = fields.Nested(TagTypeSchema)
 
 

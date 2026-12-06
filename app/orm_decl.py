@@ -317,6 +317,17 @@ class Bookseries(Base):
                           back_populates="subseries")
     subseries = relationship("Bookseries",
                              back_populates="partof")
+    tags = relationship('Tag', secondary='bookseriestag',
+                        uselist=True, viewonly=True)
+
+
+class BookseriesTag(Base):
+    """ Book series tags. """
+    __tablename__ = 'bookseriestag'
+    bookseries_id = Column(Integer, ForeignKey('bookseries.id'),
+                           nullable=False, primary_key=True)
+    tag_id = Column(Integer, ForeignKey('tag.id'), nullable=False,
+                    primary_key=True)
 
 
 class BookseriesLink(Base):
@@ -1441,6 +1452,9 @@ class Tag(Base):
         'Article', secondary='articletag', uselist=True, viewonly=True)
     stories = relationship(
         'ShortStory', secondary='storytag', uselist=True, viewonly=True)
+    bookseries = relationship(
+        'Bookseries', secondary='bookseriestag', uselist=True,
+        viewonly=True)
     magazines = relationship(
         'Magazine', secondary='magazinetag', uselist=True, viewonly=True)
     people = relationship('Person', secondary='persontag',
