@@ -2965,6 +2965,21 @@ links and rows are put back afterwards.
 | `test_rejected_wikipedia_row_is_no_line` | stored row with a "ei elokuva eikä sarja" error | no lines |
 | `test_running_wikipedia_series_is_refreshed_through_its_reader` | running article row 31 days old | `refresh` calls the `wikipedia` reader |
 
+### Lisää sovitus stores the article (12 tests, `tests/api/test_adaptations.py`)
+
+Work 1 (untagged); its links, tags and the rows are put back afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_add_stores_the_finnish_article_instead_of_wikidata` | Q114819 whose item lists a fi article; save | links to add: Wikipedia, TMDb, IMDb, Elonet, IA; the article saved as `Wikipedia`; no Wikidata link; a `wikipedia` row with `ext_ids.wikidata`; one line |
+| `test_add_stores_the_english_article_when_there_is_no_finnish_one` | only an en article | the en address added; its row stored |
+| `test_add_without_article_keeps_the_wikidata_link` | no fi/en article | the Wikidata link added; no `wikipedia` row |
+| `test_add_when_the_work_has_the_wikidata_link_adds_the_article` | work already has the Wikidata link | existing; the article added; one line with both |
+| `test_add_when_the_work_has_the_article_is_existing` | work already has the stored article | existing; the article not added again |
+| `test_add_from_a_wikipedia_address[...]` | the fi article as canonical, with spaces and no scheme, encoded on the mobile host with a fragment | 200; qid Q114819; only the `wikipedia` reader called, with the canonical id |
+| `test_add_from_a_book_article_400` | the novel's fi article; save | 400 "ei elokuva eikä sarja…"; no row |
+| `test_add_other_wikipedia_addresses_400[...]` | sv article, `/w/index.php?title=` | 400 naming "Wikipedia-osoite" |
+
 ### Admin filter (1 test, `tests/api/test_works_extra.py`)
 
 | Test | Input | Assertions |

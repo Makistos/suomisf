@@ -54,14 +54,18 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     @apiName Add Work Adaptation From Wikidata
     @apiGroup Adaptation
     @apiPermission admin
-    @apiBody {String} qid Wikidata id or address of a film or series (Q114819).
+    @apiBody {String} qid Wikidata id or address of a film or series
+    (Q114819), or the address of its Finnish or English Wikipedia article.
     @apiBody {Boolean} [save=false] false: preview only; true: add the links and tag.
-    @apiDescription Reads the item (details; TMDb, IMDb, Elonet and Internet
-    Archive ids) and answers qid, kind, title_fi, orig_title, year_start,
+    @apiDescription Reads the item (details; Finnish, else English,
+    Wikipedia article; TMDb, IMDb, Elonet and Internet Archive ids). The
+    article is linked instead of the item (the item when it has neither)
+    and stored as a row, which makes the link an adaptation link. Answers qid, kind, title_fi, orig_title, year_start,
     year_end, running, directors, channels, existing (the work already has
-    this adaptation by its Wikidata, TMDb or IMDb link), links_to_add
+    this adaptation by its Wikipedia, Wikidata, TMDb or IMDb link), links_to_add
     ({source, url}, only those the work lacks), tag_to_add ("elokuva",
-    "tv-sarja" or null) and saved. 400: bad id or not a film or series;
+    "tv-sarja" or null) and saved. 400: bad id or address, or not a film or
+    series;
     502: Wikidata did not answer.
     """
     body = request.get_json(silent=True) or {}

@@ -13,6 +13,7 @@ and links on every request. Design: suomisf-ui
 docs/ui-redesign/pages/sovitukset.md.
 """
 
+import dataclasses
 import datetime
 import os
 import re
@@ -349,7 +350,7 @@ def work_adaptations(work_id: int) -> ResponseType:
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
 
 
-# --- Lisää sovitus: add an adaptation to a work from a Wikidata id ---------------------------------------------------
+# --- Lisää sovitus: add an adaptation to a work from a Wikidata id or a Wikipedia address ---------------------------
 
 LINK_DESCRIPTIONS = {'wikidata': 'Wikidata', 'tmdb': 'TMDb', 'imdb': 'IMDb', 'elonet': 'Elonet',
                      'archive': 'Internet Archive', 'wikipedia': 'Wikipedia'}
@@ -363,31 +364,52 @@ def parse_qid(text_in: str) -> Optional[str]:
     return m[1].upper() if m else None
 
 
+def parse_adaptation_input(text_in: str) -> Optional[ParsedLink]:
+    """ What Lisää sovitus was given: a Wikidata item (as parse_qid reads it) or a Finnish or
+    English Wikipedia article address; None otherwise. """
+    qid = parse_qid(text_in)
+    if qid:
+        return {'source': 'wikidata', 'source_id': qid}
+    parsed = parse_adaptation_link(text_in)
+    return parsed if parsed and parsed['source'] == 'wikipedia' else None
+
+
 def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
                         readers: Optional[Readers] = None) -> ResponseType:
-    """ Preview (save False) or add (save True) the adaptation behind a Wikidata item.
+    """ Preview (save False) or add (save True) the adaptation behind a Wikidata item or a
+    Wikipedia article.
 
     Reads the item every time, so a save never trusts an earlier preview. The adaptation
-    is the work's existing one when its Wikidata, TMDb or IMDb link is already there;
-    then only the missing links are added. Links are added with the source's own
-    address; the work gets the elokuva / tv-sarja tag if it has neither.
+    is the work's existing one when its Wikipedia, Wikidata, TMDb or IMDb link is already
+    there; then only the missing links are added. The item's Finnish, else English,
+    Wikipedia article is linked instead of the item (the item only when it has neither),
+    and stored as a row so that the link counts as an adaptation link. Links are added
+    with the source's own address; the work gets the elokuva / tv-sarja tag if it has neither.
     """
-    qid = parse_qid(qid_text)
-    if not qid:
-        return ResponseType('Anna Wikidata-tunniste (esim. Q114819).', HttpResponseCode.BAD_REQUEST.value)
+    given = parse_adaptation_input(qid_text)
+    if not given:
+        return ResponseType('Anna Wikidata-tunniste (esim. Q114819) tai suomen- tai englanninkielinen '
+                            'Wikipedia-osoite.', HttpResponseCode.BAD_REQUEST.value)
     session = new_session()
     work = session.get(Work, work_id)
     if work is None:
         return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
     try:
-        data = (readers or default_readers())['wikidata'](qid)
+        data = (readers or default_readers())[given['source']](given['source_id'])
     except NotAnAdaptation as exp:
         return ResponseType(str(exp), HttpResponseCode.BAD_REQUEST.value)
     except AdaptationReadError as exp:
-        app.logger.warning(f'wikidata_adaptation({work_id}, {qid}): {exp}')
+        app.logger.warning(f'wikidata_adaptation({work_id}, {given["source_id"]}): {exp}')
         return ResponseType('Wikidataa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)
+    qid = given['source_id'] if given['source'] == 'wikidata' else data.ext_ids.get('wikidata')
+    if not qid:
+        app.logger.warning(f'wikidata_adaptation({work_id}, {given["source_id"]}): no item id')
+        return ResponseType('Wikidataa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)
+    # the item's own article (fi, else en); a given article only if the item lists none
+    article = data.ext_ids.get('wikipedia') or (given['source_id'] if given['source'] == 'wikipedia' else None)
 
-    wanted: List[ParsedLink] = [{'source': 'wikidata', 'source_id': qid}]
+    item: ParsedLink = {'source': 'wikidata', 'source_id': qid}
+    wanted: List[ParsedLink] = [{'source': 'wikipedia', 'source_id': article} if article else item]
     if data.tmdb_id:
         wanted.append({'source': 'tmdb', 'source_id': data.tmdb_id})
     if data.imdb_id:
@@ -396,8 +418,8 @@ def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
         if data.ext_ids.get(source):
             wanted.append({'source': source, 'source_id': data.ext_ids[source]})  # type: ignore[typeddict-item]
     present = {(p['source'], p['source_id']) for p, _ in _parsed_links(work)}
-    existing = any((w['source'], w['source_id']) in present for w in wanted
-                   if w['source'] in ('wikidata', 'tmdb', 'imdb'))
+    existing = any((w['source'], w['source_id']) in present for w in wanted + [item]
+                   if w['source'] in ('wikipedia', 'wikidata', 'tmdb', 'imdb'))
     to_add = [w for w in wanted if (w['source'], w['source_id']) not in present]
     tag_names = {name: tag_id for tag_id, name in ADAPTATION_TAGS.items()}
     tag_to_add = None if _is_tagged(work) else ('elokuva' if data.kind == 'film' else 'tv-sarja')
@@ -412,6 +434,10 @@ def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
                 session.add(WorkTag(work_id=work_id, tag_id=tag_names[tag_to_add]))
             # the item just read is stored as is: no second read, and a row read before 056 gets its ids
             _store(session, 'wikidata', qid, lambda _: data)
+            if article:
+                # the article's row makes its link an adaptation link
+                by_article = dataclasses.replace(data, ext_ids={**data.ext_ids, 'wikidata': qid})
+                _store(session, 'wikipedia', article, lambda _: by_article)
             session.flush()
             if to_add:
                 log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})

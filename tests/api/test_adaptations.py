@@ -26,7 +26,8 @@ NOVEL_WIKIDATA = 'https://www.wikidata.org/wiki/Q190192'
 DUNE_WIKIPEDIA_ID = 'fi:Dyyni_(vuoden_1984_elokuva)'
 DUNE_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(vuoden_1984_elokuva)'
 NOVEL_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(romaani)'
-TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192', DUNE_WIKIPEDIA_ID, 'fi:Dyyni_(romaani)')
+TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192', DUNE_WIKIPEDIA_ID, 'fi:Dyyni_(romaani)',
+                   'en:Dune_(1984_film)')
 ELONET = 'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
 ARCHIVE = 'https://archive.org/details/lost_world'
 
@@ -516,3 +517,95 @@ def test_running_wikipedia_series_is_refreshed_through_its_reader(admin_client, 
     readers = Readers(wikipedia=lambda sid: got)
     impl.refresh(session, datetime.datetime.now(), readers=readers())
     assert ('wikipedia', DUNE_WIKIPEDIA_ID) in readers.calls
+
+
+# --- Lisää sovitus stores the Wikipedia article (2026-12-06) ------------------------------------------------
+
+DUNE_EN_ID = 'en:Dune_(1984_film)'
+DUNE_WP_FULL = AdaptationData(**{**DUNE_FULL.__dict__,
+                                 'ext_ids': {**DUNE_FULL.ext_ids, '_v': '1', 'wikipedia': DUNE_WIKIPEDIA_ID}})
+
+
+def _wikipedia_rows():
+    session = new_session()
+    return {r.source_id: r for r in session.query(Adaptation).filter(Adaptation.source == 'wikipedia').all()}
+
+
+def test_add_stores_the_finnish_article_instead_of_wikidata(admin_client, work1, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_WP_FULL))
+    body = _add(admin_client, 'Q114819', True).json
+    assert [x['source'] for x in body['links_to_add']] == ['wikipedia', 'tmdb', 'imdb', 'elonet', 'archive']
+    links = {x['link']: x['description'] for x in admin_client.get('/api/works/1').json['links']}
+    assert links[DUNE_WIKIPEDIA] == 'Wikipedia'
+    assert not any('wikidata.org' in url for url in links)
+    row = _wikipedia_rows()[DUNE_WIKIPEDIA_ID]
+    assert (row.kind, row.title_fi, row.ext_ids['wikidata']) == ('film', 'Dyyni', 'Q114819')
+    lines = admin_client.get('/api/works/1/adaptations').json
+    assert len(lines) == 1
+    assert [x['source'] for x in lines[0]['links']] == ['tmdb', 'wikipedia', 'imdb', 'elonet', 'archive']
+
+
+def test_add_stores_the_english_article_when_there_is_no_finnish_one(admin_client, work1, monkeypatch):
+    en = AdaptationData(**{**DUNE_FULL.__dict__, 'ext_ids': {'_v': '1', 'wikipedia': DUNE_EN_ID}})
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: en))
+    body = _add(admin_client, 'Q114819', True).json
+    assert body['links_to_add'][0] == {'source': 'wikipedia', 'url': 'https://en.wikipedia.org/wiki/Dune_(1984_film)'}
+    assert DUNE_EN_ID in _wikipedia_rows()
+
+
+def test_add_without_article_keeps_the_wikidata_link(admin_client, work1, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_FULL))
+    body = _add(admin_client, 'Q114819', True).json
+    assert body['links_to_add'][0] == {'source': 'wikidata', 'url': 'https://www.wikidata.org/wiki/Q114819'}
+    assert _wikipedia_rows() == {}
+
+
+def test_add_when_the_work_has_the_wikidata_link_adds_the_article(admin_client, work1, monkeypatch):
+    """ An adaptation added before 2026-12-06: the article joins it, the Wikidata link stays (the conversion
+    script tidies it). """
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_WP_FULL))
+    _set_links(admin_client, 1, [DUNE_WIKIDATA])
+    body = _add(admin_client, 'Q114819', True).json
+    assert body['existing'] is True
+    assert body['links_to_add'][0]['source'] == 'wikipedia'
+    lines = admin_client.get('/api/works/1/adaptations').json
+    assert len(lines) == 1
+    assert {'wikipedia', 'wikidata'} <= {x['source'] for x in lines[0]['links']}
+
+
+def test_add_when_the_work_has_the_article_is_existing(admin_client, work1, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: DUNE_WP_FULL))
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, DUNE_BY_WIKIPEDIA)
+    _set_links(admin_client, 1, [DUNE_WIKIPEDIA])
+    body = _add(admin_client, 'Q114819', False).json
+    assert body['existing'] is True
+    assert 'wikipedia' not in [x['source'] for x in body['links_to_add']]
+
+
+@pytest.mark.parametrize('text', [DUNE_WIKIPEDIA, 'fi.wikipedia.org/wiki/Dyyni (vuoden 1984 elokuva)',
+                                  'https://fi.m.wikipedia.org/wiki/Dyyni_%28vuoden_1984_elokuva%29#Juoni'])
+def test_add_from_a_wikipedia_address(admin_client, work1, monkeypatch, text):
+    by_article = AdaptationData(**{**DUNE_WP_FULL.__dict__,
+                                   'ext_ids': {**DUNE_WP_FULL.ext_ids, 'wikidata': 'Q114819'}})
+    readers = Readers(wikipedia=lambda sid: by_article)
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    resp = _add(admin_client, text, False)
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    assert resp.json['qid'] == 'Q114819'
+    assert readers.calls == [('wikipedia', DUNE_WIKIPEDIA_ID)]
+
+
+def test_add_from_a_book_article_400(admin_client, work1, monkeypatch):
+    def book(sid):
+        raise NotAnAdaptation('ei elokuva eikä sarja: Q190192')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikipedia=book))
+    resp = _add(admin_client, NOVEL_WIKIPEDIA, True)
+    assert resp.status_code == 400 and resp.json['msg'].startswith('ei elokuva eikä sarja')
+    assert _wikipedia_rows() == {}
+
+
+@pytest.mark.parametrize('text', ['https://sv.wikipedia.org/wiki/Dune', 'https://fi.wikipedia.org/w/index.php?title=Dyyni'])
+def test_add_other_wikipedia_addresses_400(admin_client, work1, text):
+    resp = _add(admin_client, text, False)
+    assert resp.status_code == 400
+    assert 'Wikipedia-osoite' in resp.json['msg']
