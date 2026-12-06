@@ -560,6 +560,45 @@ def _by_series(works: List[Any]) -> Dict[int, List[Any]]:
     return found
 
 
+def _tree_links(chain: List[int], tree: List[int], members: List[Any],
+                series_links: Dict[int, List[OwnedLink]],
+                work_links: Dict[int, List[OwnedLink]]) -> List[OwnedLink]:
+    """ The links a series' lines are built over: the series and its
+    parents (`chain`), its tagged sub-series (`tree` after the series),
+    its and their tagged works (`members`). The maps hold the tagged
+    owners only. """
+    return [link for sid in chain for link in series_links.get(sid, [])] \
+        + [link for sid in tree[1:] for link in series_links.get(sid, [])] \
+        + [link for w in members for link in work_links.get(w.id, [])]
+
+
+def series_page_lines(session: Any, obj: Any) -> List[Dict[str, Any]]:
+    """ A series' lines for its page, built as its Sovitukset item's:
+    its works' and sub-series' links join its lines, and a line of a
+    series above it is left to that series. """
+    parents: Dict[int, Optional[int]] = dict(session.query(
+        Bookseries.id, Bookseries.parent_id).all())
+    chain = _chain_ids(obj.id, parents)
+    tree = _subtree(obj.id, _children(parents))
+    tagged = Tag.id.in_(list(ADAPTATION_TAGS))
+    series = session.query(Bookseries).filter(
+        Bookseries.id.in_(set(chain) | set(tree)),
+        Bookseries.tags.any(tagged)).options(
+            selectinload(Bookseries.links)).all()
+    works = session.query(Work).filter(
+        Work.bookseries_id.in_(tree), Work.tags.any(tagged)).options(
+            selectinload(Work.links)).all()
+    by_series = _by_series(works)
+    # the works in the listing's order, so the lines come out the same
+    members = [w for sid in tree for w in by_series.get(sid, [])]
+    links = _tree_links(
+        chain, tree, members,
+        {s.id: _owned_links('bookseries', s) for s in series},
+        {w.id: _owned_links('work', w) for w in works})
+    return _series_lines(links, _rows_for(session, links),
+                         _owner('bookseries', obj), chain[1:])
+
+
 def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
                   works: List[Any], rows: Dict[Tuple[str, str], Any],
                   links_of: Callable[[List[int], List[Any]],
@@ -620,11 +659,8 @@ def adaptation_listing() -> ResponseType:
 
         def links_of(tree: List[int],
                      members: List[Any]) -> List[OwnedLink]:
-            # the series and its parents, its tagged sub-series, its works
-            return chain_links(tree[0]) + [
-                link for sid in tree[1:]
-                for link in series_links.get(sid, [])] + [
-                link for w in members for link in work_links.get(w.id, [])]
+            return _tree_links(_chain_ids(tree[0], parents), tree, members,
+                               series_links, work_links)
         rows = _rows_for(session, [
             p for w in works for p in _parsed_links(w)] + [
             link for links in series_links.values() for link in links])
@@ -648,15 +684,17 @@ def adaptation_listing() -> ResponseType:
 
 
 def owner_adaptations(kind: OwnerKind, owner_id: int) -> ResponseType:
-    """ One work's or series' adaptation lines, for its page. """
+    """ One work's or series' adaptation lines, for its page (a series'
+    as series_page_lines builds them). """
     session = new_session()
     try:
         obj = owner_object(session, kind, owner_id)
         if obj is None:
             return ResponseType(OWNER_SPECS[kind].not_found,
                                 HttpResponseCode.NOT_FOUND.value)
-        return ResponseType(owner_lines(session, kind, obj),
-                            HttpResponseCode.OK.value)
+        lines = series_page_lines(session, obj) \
+            if kind == 'bookseries' else owner_lines(session, kind, obj)
+        return ResponseType(lines, HttpResponseCode.OK.value)
     except SQLAlchemyError as exp:
         app.logger.error(f'owner_adaptations({kind} {owner_id}): {exp}')
         return ResponseType('owner_adaptations: Tietokantavirhe.',

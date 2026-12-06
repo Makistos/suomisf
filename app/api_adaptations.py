@@ -185,10 +185,13 @@ def api_bookseries_adaptations(seriesid: int) -> Response:
     @apiName Get Bookseries Adaptations
     @apiGroup Adaptation
     @apiPermission none
-    @apiDescription The series' own adaptation lines (when it is tagged
+    @apiDescription The series' adaptation lines (when it is tagged
     elokuva or tv-sarja), shaped as in /api/works/:id/adaptations with via
-    null; an empty list for a series without any. Lines of parent series
-    are not included. 404 for an unknown series.
+    null and built as its item on /api/adaptations: the own links of its
+    tagged works, its sub-series' works and its tagged sub-series join
+    its lines; a line holding a link of a tagged parent series is that
+    series' and not included. An empty list for a series without any.
+    404 for an unknown series.
     """
     return make_api_response(owner_adaptations('bookseries', seriesid))
 

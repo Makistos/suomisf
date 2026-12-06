@@ -895,3 +895,46 @@ def test_listing_query_count_fixed(admin_client, listing):  # noqa: F811
         wid = _book(series, f'b{n}', n, 2000 + n, 'Kirjoittaja, B', g2)
         _work_link(wid, S_OTHER_IMDB)
     assert count_listing() == before
+
+
+# --- Part 2 final review fixes -----------------------------------------
+
+
+def test_series_page_joins_work_links(
+        admin_client, inherited):  # noqa: F811
+    """ Siilo (3097) has the Silo TMDb link, its series the Silo
+    article: the series page shows the line as the Sovitukset series
+    block does, with the work's TMDb link and the TMDb data. """
+    _silo_rows()
+    _sql('INSERT INTO suomisf.worklink (work_id, link) VALUES (3097, :u)',
+         u=SILO_TMDB)
+    _tag_series(SILO, SILO_WIKIPEDIA)
+    resp = admin_client.get(f'/api/bookseries/{SILO}/adaptations')
+    assert resp.status_code == 200, resp.data
+    assert [ln['key'] for ln in resp.json] == ['tmdb:tv/125988']
+    line = resp.json[0]
+    assert line['tmdb_data'] is True and line['via'] is None
+    assert line['links'] == [
+        {'source': 'tmdb', 'url': SILO_TMDB},
+        {'source': 'wikipedia', 'url': SILO_WIKIPEDIA}]
+    listed = _item(_listing(admin_client), 'bookseries', SILO)
+    assert listed['lines'] == resp.json
+
+
+def test_series_page_line_of_a_series_above_hidden(
+        admin_client, listing):  # noqa: F811
+    """ The sub-series' IMDb link is the parent's TMDb item: the line is
+    the parent's (its page shows both links); the sub-series page shows
+    only its other line. """
+    _tmdb_row()
+    parent = _new_series('ylä')
+    child = _new_series('ala', parent_id=parent)
+    _tag_series(parent, S_TMDB)
+    _tag_series(child, S_IMDB)
+    _sql('INSERT INTO suomisf.bookserieslink (bookseries_id, link) '
+         'VALUES (:s, :u)', s=child, u=S_OTHER_IMDB)
+    top = admin_client.get(f'/api/bookseries/{parent}/adaptations').json
+    assert [ln['key'] for ln in top] == [f'tmdb:{S_TMDB_ID}']
+    assert [x['url'] for x in top[0]['links']] == [S_TMDB, S_IMDB]
+    sub = admin_client.get(f'/api/bookseries/{child}/adaptations').json
+    assert [ln['key'] for ln in sub] == ['imdb:tt99999932']

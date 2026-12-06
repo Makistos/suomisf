@@ -3157,6 +3157,15 @@ genres by id); `_item` finds an item by `owner_kind` and id.
 `owner_kind` in the work item's key set and picks the work item by
 `owner_kind`.
 
+### Part 2 final review fixes (2 tests, `tests/api/test_adaptations_owners.py`)
+
+Fixtures `inherited` (the Siilo case) and `listing` as above.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_series_page_joins_work_links` | Siilo 3097 with the Silo TMDb link, 364 tagged with the Silo article | `GET /api/bookseries/364/adaptations`: one line `tmdb:tv/125988` with the work's TMDb link and the article, `tmdb_data` true, `via` null; equal to the series item's lines on `GET /api/adaptations` |
+| `test_series_page_line_of_a_series_above_hidden` | parent with the TMDb link, tagged child with the IMDb link of the same item and another IMDb link | parent page: the TMDb line with both links; child page: only the other IMDb line |
+
 ---
 
 ## Book Suggestion Tests

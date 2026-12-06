@@ -592,7 +592,9 @@ Delete a book series. Requires admin authentication.
 #### Book series adaptations (Sovitukset)
 The series' own films and TV series, mirroring the work routes
 `/api/works/{id}/adaptations…` (full descriptions in `app/api_adaptations.py`):
-- `GET /api/bookseries/{id}/adaptations`: the series' lines (tagged elokuva / tv-sarja), `via` null. Public. 404 for an
+- `GET /api/bookseries/{id}/adaptations`: the series' lines (tagged elokuva / tv-sarja), `via` null, built as its item on
+  `GET /api/adaptations`: the own links of its tagged works, sub-series works and tagged sub-series join its lines (one
+  film, one look), and a line holding a link of a tagged series above it is left to that series. Public. 404 for an
   unknown series.
 - `POST /api/bookseries/{id}/adaptations/wikidata` (Lisää sovitus): `{qid, save}`; links and the tag go to the series,
   logged in its history.
