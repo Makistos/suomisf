@@ -32,7 +32,7 @@ from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
-from app.orm_decl import Adaptation, Tag, Work, WorkLink, WorkTag
+from app.orm_decl import Adaptation, Log, Tag, Work, WorkLink, WorkTag
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
@@ -718,3 +718,73 @@ def remove_work_adaptation(work_id: int, body: Dict[str, Any]) -> ResponseType:
         return ResponseType('Poisto epäonnistui.', HttpResponseCode.INTERNAL_SERVER_ERROR.value)
     session.expire(work)
     return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
+
+
+# --- One-off: adaptations' Wikidata links become Wikipedia links (scripts/convert_wikidata_adaptation_links.py) ---
+
+_ROW_FIELDS = ('kind', 'orig_title', 'title_fi', 'year_start', 'year_end', 'running', 'directors', 'channels',
+               'imdb_id', 'tmdb_id', 'fetched_at', 'error')
+
+
+def convert_wikidata_links(session: Any, apply: bool, user_id: Optional[int] = None,
+                           read: Callable[[str], AdaptationData] = read_wikidata) -> List[str]:
+    """ Swaps each Wikidata link of a film or series (book items untouched) for the item's Finnish,
+    else English, Wikipedia article; deletes it when the work already has that article. The article
+    gets a row copied from the item's (no read) with the item's overrides moved to it, and each work's
+    history a 'Linkit' row in user_id's name. The article comes from the item's row when stored, else
+    from one read per item. apply False changes nothing; a second run finds nothing to do. One report
+    line per link: converted / removed / kept (no article) / failed. """
+    if apply and not user_id:
+        raise ValueError('--apply needs the admin user id for the history rows')
+    items = {r.source_id: r for r in session.query(Adaptation).filter(Adaptation.source == 'wikidata')
+             if r.kind is not None and not (r.error or '').startswith(NOT_AN_ADAPTATION)}
+    articles: Dict[str, Optional[str]] = {}
+    report: List[str] = []
+    works = session.query(Work).filter(Work.links.any(WorkLink.link.ilike('%wikidata.org%'))).options(
+        selectinload(Work.links)).order_by(Work.id).all()
+    for work in works:
+        old_links = links_old_value(work.links)
+        changed = False
+        for link in list(work.links):
+            parsed = parse_adaptation_link(link.link)
+            if not parsed or parsed['source'] != 'wikidata' or parsed['source_id'] not in items:
+                continue
+            qid = parsed['source_id']
+            item = items[qid]
+            if qid not in articles:
+                try:
+                    articles[qid] = (item.ext_ids or {}).get('wikipedia') or read(qid).ext_ids.get('wikipedia')
+                except AdaptationReadError as exp:
+                    report.append(f'failed {work.id} {work.title}: {qid}: {exp}')
+                    continue
+            article = articles[qid]
+            if not article:
+                report.append(f'kept {work.id} {work.title}: {qid} has no Finnish or English article')
+                continue
+            url = canonical_url({'source': 'wikipedia', 'source_id': article})
+            duplicate = any(url == u for other, u in _work_link_urls(work) if other is not link)
+            report.append(f"{'removed' if duplicate else 'converted'} {work.id} {work.title}: {link.link} -> {url}")
+            if not apply:
+                continue
+            if duplicate:
+                session.delete(link)
+            else:
+                link.link, link.description = url, LINK_DESCRIPTIONS['wikipedia']
+            changed = True
+            row = session.query(Adaptation).filter_by(source='wikipedia', source_id=article).first()
+            if row is None:
+                row = Adaptation(source='wikipedia', source_id=article,
+                                 **{f: getattr(item, f) for f in _ROW_FIELDS},
+                                 ext_ids={**(item.ext_ids or {}), 'wikidata': qid, 'wikipedia': article})
+                session.add(row)
+            if item.overrides:
+                row.overrides = {**(row.overrides or {}), **item.overrides}
+                item.overrides = {}
+        if changed:
+            session.add(Log(table_name='Teos', field_name='Linkit', table_id=work.id, object_name=work.title[:200],
+                            action='Päivitys', user_id=user_id, old_value=old_links[:499],
+                            date=datetime.datetime.now(datetime.timezone.utc)))
+            session.flush()
+    if apply:
+        session.commit()
+    return report

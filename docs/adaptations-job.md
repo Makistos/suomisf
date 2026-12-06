@@ -66,3 +66,27 @@ created in `public` again; other models still follow the search path.
    ```
 
    The log: `journalctl --user -u suomisf-adaptations`.
+
+## Wikipedia links (one-off, 2026-12-06)
+
+Lisää sovitus now links a film's Finnish (else English) Wikipedia article
+instead of its Wikidata item (migrations 057 and 058). Adaptations added
+before that keep their Wikidata links until
+`scripts/convert_wikidata_adaptation_links.py` swaps them: each Wikidata link
+of a film or series becomes the item's article (deleted when the work already
+has it), the article gets a copy of the item's row, any details typed by hand
+move with it, and each work's history gets a `Linkit` row. Book items and
+items with no fi/en article stay as they are (listed as `kept`).
+
+1. Deploy the backend and run migrations 057 and 058 first.
+2. **Dry run** (writes nothing; one line per link):
+   `pdm run python scripts/convert_wikidata_adaptation_links.py`
+3. **Apply**, naming the admin whose name the histories show:
+   `pdm run python scripts/convert_wikidata_adaptation_links.py --apply --user-id <id>`
+4. Run it again: it should report nothing to change.
+
+Without `--prod` it uses `DATABASE_URL`, so on the production server it
+works on production with the app's own user. `--prod` uses the similarity
+jobs' `tag_similarity` user, which may only read `worklink` and cannot write
+`log`: `--apply` needs a user that can update and delete `worklink` rows,
+insert into `log` and insert/update `adaptation`.

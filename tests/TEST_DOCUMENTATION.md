@@ -3006,6 +3006,24 @@ Works 2949 and 3272 (tagged elokuva); links, tags and rows put back afterwards.
 
 `test_listing_shape` now also expects `overridden` and `target` on each line.
 
+### Converting Wikidata links (9 tests, `tests/test_convert_wikidata_links.py`)
+
+`convert_wikidata_links` (scripts/convert_wikidata_adaptation_links.py) on
+links and rows created on work 2949 and removed afterwards (also the history
+rows written); the Wikidata reads are stand-ins.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_dry_run_reports_and_writes_nothing` | Wikidata film link | a `converted` line with the article; links and rows unchanged |
+| `test_apply_converts_copies_the_row_moves_overrides_and_logs` | the same with an override, `--apply` | the article as `Wikipedia`, no Wikidata link; a `wikipedia` row copied (with `ext_ids.wikidata`) holding the override, the item's emptied; a `Linkit` history row in the admin's name; the line shows the article and the override |
+| `test_the_article_already_on_the_work_removes_the_wikidata_link` | the work has both | the Wikidata link deleted; the article once; a `removed` line |
+| `test_book_items_are_left_alone` | a rejected (book) item | link kept; no read; no report line |
+| `test_item_without_article_is_kept_and_listed` | item with no fi/en article | link kept; a `kept` line |
+| `test_stored_article_is_used_without_a_read` | the item's row knows its article | converted without a read |
+| `test_second_run_does_nothing` | apply twice | the second run reports nothing and reads nothing |
+| `test_read_failure_is_reported_and_changes_nothing` | the read fails | link kept; a `failed` line |
+| `test_apply_needs_a_user` | apply without a user | `ValueError` |
+
 ### Admin filter (1 test, `tests/api/test_works_extra.py`)
 
 | Test | Input | Assertions |
