@@ -78,12 +78,14 @@ has it), the article gets a copy of the item's row, any details typed by hand
 move with it, and each work's history gets a `Linkit` row. Book items and
 items with no fi/en article stay as they are (listed as `kept`).
 
-1. Deploy the backend and run migrations 057 and 058 first.
+1. Run migrations 057 and 058, then deploy the backend (in this order: see
+   "Deploying a change with a migration").
 2. **Dry run** (writes nothing; one line per link):
    `pdm run python scripts/convert_wikidata_adaptation_links.py`
 3. **Apply**, naming the admin whose name the histories show:
    `pdm run python scripts/convert_wikidata_adaptation_links.py --apply --user-id <id>`
 4. Run it again: it should report nothing to change.
+5. Deploy the frontend (Muokkaa sovituksia needs the new backend routes).
 
 Without `--prod` it uses `DATABASE_URL`, so on the production server it
 works on production with the app's own user. `--prod` uses the similarity
