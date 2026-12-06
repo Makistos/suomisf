@@ -589,6 +589,23 @@ Remove a tag from a book series. Requires admin authentication. 400 for a bad id
 #### DELETE /api/bookseries/{bookseriesid}
 Delete a book series. Requires admin authentication.
 
+#### Book series adaptations (Sovitukset)
+The series' own films and TV series, mirroring the work routes
+`/api/works/{id}/adaptations…` (full descriptions in `app/api_adaptations.py`):
+- `GET /api/bookseries/{id}/adaptations`: the series' lines (tagged elokuva / tv-sarja), `via` null. Public. 404 for an
+  unknown series.
+- `POST /api/bookseries/{id}/adaptations/wikidata` (Lisää sovitus): `{qid, save}`; links and the tag go to the series,
+  logged in its history.
+- `GET /api/bookseries/{id}/adaptations/edit`: edit data; `work_count` counts the works of the series and its sub-series
+  and works with their own links to the adaptation.
+- `PUT /api/bookseries/{id}/adaptations`: `{key, links, overrides}`; 409 for a line no longer on the series.
+- `POST /api/bookseries/{id}/adaptations/remove`: `{key, remove_tag}`; 409 as above.
+
+All but the first require admin authentication. A work's edit data includes the lines it inherits from its series:
+each link has `inherited`, the line `via`; a work save or remove changes only the work's own links (400
+"Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for an inherited link dropped or changed, or overrides on a row
+reached only through the series; 409 for a remove of a line with none of the work's own links).
+
 #### GET /api/filter/bookseries/{pattern}
 Filter book series by name pattern.
 

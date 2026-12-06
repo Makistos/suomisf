@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import text
 
 import app.impl_adaptations as impl
-from app.adaptation_sources import AdaptationReadError
+from app.adaptation_sources import AdaptationData, AdaptationReadError
 from app.orm_decl import Adaptation
 from app.route_helpers import new_session
 
@@ -300,3 +300,289 @@ def test_existing_work_lines_unchanged(
         'tmdb_data': True, 'overridden': [],
         'target': {'source': 'tmdb', 'source_id': 'tv/125988'},
         'via': None}]
+
+
+# --- Series routes and the work editor with inherited links (Task 5) ---
+# Every series, work and row here is made by the test (PREFIX names, the
+# OWN_IDS source ids) and removed afterwards.
+
+S_TMDB_ID = 'tv/99999932'
+S_TMDB = 'https://www.themoviedb.org/tv/99999932'
+S_IMDB_ID = 'tt99999931'
+S_IMDB = 'https://www.imdb.com/title/tt99999931/'
+S_OTHER_IMDB = 'https://www.imdb.com/title/tt99999932/'
+S_WIKI_ID = 'en:Sovsarjatesti_(TV_series)'
+S_WIKI = 'https://en.wikipedia.org/wiki/Sovsarjatesti_(TV_series)'
+S_QID = 'Q99999931'
+OWN_IDS = (S_TMDB_ID, S_IMDB_ID, 'tt99999932', S_WIKI_ID, S_QID)
+SERIES_MSG = 'Kirjasarjan linkkejä muokataan kirjasarjan sivulla.'
+
+SERIES_TV = AdaptationData(
+    kind='tv', orig_title='Sovsarjatesti', title_fi=None, year_start=2023,
+    year_end=None, running=True, channels=['Apple TV+'],
+    imdb_id=S_IMDB_ID, tmdb_id=S_TMDB_ID, ext_ids={'wikipedia': S_WIKI_ID})
+
+
+def _clean_owned():
+    p = PREFIX + '%'
+    works = 'SELECT id FROM suomisf.work WHERE title LIKE :p'
+    _sql(f'DELETE FROM suomisf.worklink WHERE work_id IN ({works})', p=p)
+    _sql(f'DELETE FROM suomisf.worktag WHERE work_id IN ({works})', p=p)
+    _sql("DELETE FROM suomisf.log WHERE table_name = 'Teos' "
+         'AND object_name LIKE :p', p=p)
+    _sql('DELETE FROM suomisf.work WHERE title LIKE :p', p=p)
+    _sql('DELETE FROM suomisf.adaptation WHERE source_id = ANY(:ids)',
+         ids=list(OWN_IDS))
+    _clean()
+
+
+@pytest.fixture
+def owned(monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers(
+        tmdb=lambda sid: SERIES_TV, wikidata=lambda qid: SERIES_TV,
+        wikipedia=lambda sid: SERIES_TV))
+    _clean_owned()
+    yield
+    _clean_owned()
+
+
+def _tmdb_row(overrides=None):
+    session = new_session()
+    session.add(Adaptation(
+        source='tmdb', source_id=S_TMDB_ID, kind='tv',
+        orig_title='Sovsarjatesti', year_start=2023, running=True,
+        channels=['Apple TV+'], directors=[], imdb_id=S_IMDB_ID,
+        ext_ids={}, overrides=overrides or {}))
+    session.commit()
+    session.close()
+
+
+def _work_link(work_id, link, tag=True):
+    _sql('INSERT INTO suomisf.worklink (work_id, link) VALUES (:w, :u)',
+         w=work_id, u=link)
+    if tag:
+        _sql('INSERT INTO suomisf.worktag (work_id, tag_id) '
+             'VALUES (:w, :t) ON CONFLICT DO NOTHING', w=work_id, t=TV_TAG)
+
+
+def _link_rows(table, column, owner_id):
+    session = new_session()
+    try:
+        return sorted(r[0] for r in session.execute(text(
+            f'SELECT link FROM suomisf.{table} WHERE {column} = :i'),
+            {'i': owner_id}))
+    finally:
+        session.close()
+
+
+def _series_links(series_id):
+    return _link_rows('bookserieslink', 'bookseries_id', series_id)
+
+
+def _work_links(work_id):
+    return _link_rows('worklink', 'work_id', work_id)
+
+
+def _series_tagged(series_id):
+    session = new_session()
+    try:
+        return session.execute(text(
+            'SELECT count(*) FROM suomisf.bookseriestag WHERE '
+            'bookseries_id = :s AND tag_id = :t'),
+            {'s': series_id, 't': TV_TAG}).scalar() == 1
+    finally:
+        session.close()
+
+
+def _series_log(series_id):
+    from app.orm_decl import Log
+    session = new_session()
+    try:
+        return [r.field_name for r in session.query(Log).filter(
+            Log.table_name == 'Kirjasarja', Log.table_id == series_id)]
+    finally:
+        session.close()
+
+
+def _overrides():
+    session = new_session()
+    try:
+        row = session.query(Adaptation).filter_by(
+            source='tmdb', source_id=S_TMDB_ID).one()
+        return dict(row.overrides or {})
+    finally:
+        session.close()
+
+
+def _series_with_line():
+    """ A tagged series with the TMDb link and two works (one tagged, with
+    its own IMDb link of the same item; one untagged, without links). """
+    _tmdb_row()
+    sid = _new_series('kirjat')
+    _tag_series(sid, S_TMDB)
+    own, bare = _new_work(sid), _new_work(sid)
+    _work_link(own, S_IMDB)
+    return sid, own, bare
+
+
+def _put(client, path, key, links, overrides=None):
+    return client.put(path, data={'key': key, 'links': links,
+                                  'overrides': overrides or {}})
+
+
+def test_series_add_from_wikidata(admin_client, owned):  # noqa: F811
+    sid = _new_series('lisää')
+    url = f'/api/bookseries/{sid}/adaptations/wikidata'
+    resp = admin_client.post(url, data={'qid': S_QID, 'save': False})
+    assert resp.status_code == 200, resp.data
+    assert resp.json['tag_to_add'] == 'tv-sarja'
+    assert [x['url'] for x in resp.json['links_to_add']] == [
+        S_WIKI, S_TMDB, S_IMDB]
+    assert _series_links(sid) == [] and not _series_tagged(sid)
+
+    resp = admin_client.post(url, data={'qid': S_QID, 'save': True})
+    assert resp.status_code == 200 and resp.json['saved'] is True
+    assert _series_links(sid) == sorted([S_WIKI, S_TMDB, S_IMDB])
+    assert _series_tagged(sid)
+    assert 'Linkit' in _series_log(sid)
+    lines = admin_client.get(f'/api/bookseries/{sid}/adaptations').json
+    assert [ln['key'] for ln in lines] == [f'tmdb:{S_TMDB_ID}']
+    assert lines[0]['via'] is None
+    # the same item again: nothing more to add
+    again = admin_client.post(url, data={'qid': S_QID, 'save': False})
+    assert again.json['existing'] is True
+    assert again.json['links_to_add'] == [] and again.json['tag_to_add'] \
+        is None
+
+
+def test_series_edit_save_remove(admin_client, owned):  # noqa: F811
+    sid, own, bare = _series_with_line()
+    base = f'/api/bookseries/{sid}/adaptations'
+    edit = admin_client.get(base + '/edit')
+    assert edit.status_code == 200, edit.data
+    line = edit.json[0]
+    assert line['key'] == f'tmdb:{S_TMDB_ID}' and line['via'] is None
+    assert line['links'] == [
+        {'source': 'tmdb', 'url': S_TMDB, 'inherited': False}]
+    resp = _put(admin_client, base, line['key'], [S_TMDB, S_IMDB],
+                {'title_fi': 'Sarja!'})
+    assert resp.status_code == 200, resp.data
+    assert _series_links(sid) == sorted([S_TMDB, S_IMDB])
+    assert _overrides() == {'title_fi': 'Sarja!'}
+    assert {'Linkit', 'Sovitus'} <= set(_series_log(sid))
+    # every work of the series shows the override
+    assert [ln['title_fi'] for ln in _api_lines(admin_client, bare)] == [
+        'Sarja!']
+
+    resp = admin_client.post(base + '/remove', data={
+        'key': line['key'], 'remove_tag': True})
+    assert resp.status_code == 200 and resp.json == []
+    assert _series_links(sid) == [] and not _series_tagged(sid)
+    assert 'Asiasanat' in _series_log(sid)
+    assert _api_lines(admin_client, bare) == []
+    # the work's own IMDb link stays, a line of its own now
+    assert _work_links(own) == [S_IMDB]
+
+
+def test_series_stale_line_409(admin_client, owned):  # noqa: F811
+    sid, _, _ = _series_with_line()
+    base = f'/api/bookseries/{sid}/adaptations'
+    assert _put(admin_client, base, 'tmdb:tv/1', [S_TMDB]).status_code \
+        == 409
+    assert admin_client.post(base + '/remove', data={
+        'key': 'tmdb:tv/1'}).status_code == 409
+    assert _series_links(sid) == [S_TMDB]
+
+
+def test_series_routes_unknown_404(admin_client, owned):  # noqa: F811
+    assert admin_client.get(
+        '/api/bookseries/0/adaptations').status_code == 404
+    assert admin_client.get(
+        '/api/bookseries/0/adaptations/edit').status_code == 404
+
+
+def test_series_edit_routes_need_admin(client, owned):
+    sid = _new_series('oikeudet')
+    base = f'/api/bookseries/{sid}/adaptations'
+    assert client.get(base).status_code == 200
+    assert client.get(base + '/edit').status_code in (401, 403, 422)
+    assert _put(client, base, None, [S_TMDB]).status_code in (
+        401, 403, 422)
+    assert client.post(base + '/remove', data={
+        'key': 'x'}).status_code in (401, 403, 422)
+    assert client.post(base + '/wikidata', data={
+        'qid': S_QID}).status_code in (401, 403, 422)
+
+
+def test_work_edit_marks_inherited_links(admin_client, owned):  # noqa: F811
+    sid, own, bare = _series_with_line()
+    via = {'kind': 'bookseries', 'id': sid, 'name': f'{PREFIX} kirjat'}
+    line = admin_client.get(f'/api/works/{own}/adaptations/edit').json[0]
+    assert line['via'] == via
+    assert line['links'] == [
+        {'source': 'tmdb', 'url': S_TMDB, 'inherited': True},
+        {'source': 'imdb', 'url': S_IMDB, 'inherited': False}]
+    # an untagged work of the series: the line, every link inherited
+    lines = admin_client.get(f'/api/works/{bare}/adaptations/edit').json
+    assert [ln['via'] for ln in lines] == [via]
+    assert [x['inherited'] for x in lines[0]['links']] == [True]
+    # the public listing of the work page has no inherited flags
+    assert 'inherited' not in _api_lines(admin_client, own)[0]['links'][0]
+
+
+def test_work_remove_keeps_series_links(admin_client, owned):  # noqa: F811
+    """ Review Focus 3: only the work's own links go. """
+    sid, own, bare = _series_with_line()
+    _sql("UPDATE suomisf.adaptation SET overrides = '{\"title_fi\": "
+         "\"Sarja\"}' WHERE source_id = :s", s=S_TMDB_ID)
+    key = f'tmdb:{S_TMDB_ID}'
+    resp = admin_client.post(f'/api/works/{own}/adaptations/remove',
+                             data={'key': key, 'remove_tag': True})
+    assert resp.status_code == 200, resp.data
+    assert _work_links(own) == []
+    assert _series_links(sid) == [S_TMDB]
+    assert _overrides() == {'title_fi': 'Sarja'}
+    # still shown through the series, on both works
+    assert [x['inherited'] for x in resp.json[0]['links']] == [True]
+    for work_id in (own, bare):
+        lines = _api_lines(admin_client, work_id)
+        assert [(ln['key'], ln['title_fi']) for ln in lines] == [
+            (key, 'Sarja')]
+    # nothing of the work's own is left on the line
+    assert admin_client.post(f'/api/works/{own}/adaptations/remove',
+                             data={'key': key}).status_code == 409
+    assert _series_links(sid) == [S_TMDB]
+
+
+def test_work_save_refuses_inherited_link_change(
+        admin_client, owned):  # noqa: F811
+    sid, own, _ = _series_with_line()
+    path, key = f'/api/works/{own}/adaptations', f'tmdb:{S_TMDB_ID}'
+    for links in ([S_IMDB], [S_IMDB, 'https://www.themoviedb.org/tv/1']):
+        resp = _put(admin_client, path, key, links)
+        assert resp.status_code == 400, resp.data
+        assert resp.json['msg'] == SERIES_MSG
+    # the target row (TMDb) is reached only through the series
+    resp = _put(admin_client, path, key, [S_TMDB, S_IMDB],
+                {'title_fi': 'Ei'})
+    assert resp.status_code == 400 and resp.json['msg'] == SERIES_MSG
+    assert _work_links(own) == [S_IMDB] and _overrides() == {}
+    # an unchanged inherited link is ignored: only the own link changes
+    resp = _put(admin_client, path, key, [S_TMDB, S_OTHER_IMDB])
+    assert resp.status_code == 200, resp.data
+    assert _work_links(own) == [S_OTHER_IMDB]
+    assert _series_links(sid) == [S_TMDB]
+
+
+def test_work_count_includes_inheriting_works(
+        admin_client, owned):  # noqa: F811
+    """ Two works of the series, one of its sub-series and another work
+    with the same TMDb link of its own. """
+    sid, _, _ = _series_with_line()
+    _new_work(_new_series('alasarja', parent_id=sid))
+    other = _new_work(None)
+    _work_link(other, S_TMDB)
+    counts = [admin_client.get(path).json[0]['work_count'] for path in (
+        f'/api/bookseries/{sid}/adaptations/edit',
+        f'/api/works/{other}/adaptations/edit')]
+    assert counts == [4, 4]

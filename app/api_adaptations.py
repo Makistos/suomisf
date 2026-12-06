@@ -8,8 +8,9 @@ from flask import Response, request
 from app import app
 from app.api_helpers import make_api_response
 from app.api_jwt import jwt_admin_required
-from app.impl_adaptations import (adaptation_listing, remove_work_adaptation, save_work_adaptation,
-                                  wikidata_adaptation, work_adaptations, work_adaptations_edit)
+from app.impl_adaptations import (adaptation_listing, adaptations_edit,
+                                  owner_adaptations, remove_adaptation,
+                                  save_adaptation, wikidata_adaptation)
 
 
 @app.route('/api/adaptations', methods=['get'])
@@ -51,7 +52,7 @@ def api_work_adaptations(workid: int) -> Response:
     nearest series owning one of its links, null for the work's own
     line. In /api/adaptations via is always null.
     """
-    return make_api_response(work_adaptations(workid))
+    return make_api_response(owner_adaptations('work', workid))
 
 
 @app.route('/api/works/<int:workid>/adaptations/wikidata', methods=['post'])
@@ -77,7 +78,8 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     502: Wikidata did not answer.
     """
     body = request.get_json(silent=True) or {}
-    return make_api_response(wikidata_adaptation(workid, str(body.get('qid') or ''), bool(body.get('save'))))
+    return make_api_response(wikidata_adaptation(
+        'work', workid, str(body.get('qid') or ''), bool(body.get('save'))))
 
 
 @app.route('/api/works/<int:workid>/adaptations/edit', methods=['get'])
@@ -92,11 +94,15 @@ def api_work_adaptations_edit(workid: int) -> Response:
     each also with source_data (kind, title_fi, orig_title, directors,
     channels, year_start, year_end, running as the sources give them),
     overrides (the fields typed by hand on the line's own row) and
-    work_count (works showing the adaptation through that row). Every line
+    work_count (works showing the adaptation through that row: their own
+    links or their series chain's). Every line
     (also in the public routes) has overridden (the field names typed by
     hand) and target ({source, source_id}: the row its overrides go to).
+    The lines the work inherits from its series are included, with via as
+    in the public route; each link has inherited (true: the series' link,
+    edited on the series page; a link both own is false).
     """
-    return make_api_response(work_adaptations_edit(workid))
+    return make_api_response(adaptations_edit('work', workid))
 
 
 @app.route('/api/works/<int:workid>/adaptations', methods=['put'])
@@ -117,12 +123,18 @@ def api_work_adaptation_save(workid: int) -> Response:
     year_start, year_end, running); {} returns every field to the source.
     Stored on the line's own row, so every work showing it sees them.
     @apiDescription Answers the edit data as GET .../adaptations/edit.
+    Only the work's own links of the line are replaced: an inherited link
+    (from its series) in links is ignored when unchanged; a body that
+    drops or changes one, or overrides that differ from those stored on a
+    row the line reaches only through inherited links, answers 400
+    "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." (from a story:
+    "Novellin linkkejä muokataan novellin sivulla.").
     400: a bad link or field (the message names it), an article that is not
     a film or series, a work without the elokuva / tv-sarja tag; 409: the
     line is no longer on the work; 502: Wikipedia did not answer.
     """
     body = request.get_json(silent=True) or {}
-    return make_api_response(save_work_adaptation(workid, body))
+    return make_api_response(save_adaptation('work', workid, body))
 
 
 @app.route('/api/works/<int:workid>/adaptations/remove', methods=['post'])
@@ -137,8 +149,111 @@ def api_work_adaptation_remove(workid: int) -> Response:
     @apiBody {Boolean} [remove_tag=false] Also remove the elokuva / tv-sarja
     tag when no line is left.
     @apiDescription Removes the line's links from this work only; the shared
-    details and overrides stay for other works. Answers the edit data as
-    GET .../adaptations/edit. 409: the line is no longer on the work.
+    details and overrides stay for other works, and links the work inherits
+    from its series stay. Answers the edit data as
+    GET .../adaptations/edit. 409: the line is no longer on the work, or
+    none of its links is the work's own.
     """
     body = request.get_json(silent=True) or {}
-    return make_api_response(remove_work_adaptation(workid, body))
+    return make_api_response(remove_adaptation('work', workid, body))
+
+
+@app.route('/api/bookseries/<int:seriesid>/adaptations', methods=['get'])
+def api_bookseries_adaptations(seriesid: int) -> Response:
+    """
+    @api {get} /api/bookseries/:id/adaptations One series' adaptations
+    @apiName Get Bookseries Adaptations
+    @apiGroup Adaptation
+    @apiPermission none
+    @apiDescription The series' own adaptation lines (when it is tagged
+    elokuva or tv-sarja), shaped as in /api/works/:id/adaptations with via
+    null; an empty list for a series without any. Lines of parent series
+    are not included. 404 for an unknown series.
+    """
+    return make_api_response(owner_adaptations('bookseries', seriesid))
+
+
+@app.route('/api/bookseries/<int:seriesid>/adaptations/wikidata',
+           methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_bookseries_adaptation_wikidata(seriesid: int) -> Response:
+    """
+    @api {post} /api/bookseries/:id/adaptations/wikidata Lisää sovitus
+    (series)
+    @apiName Add Bookseries Adaptation From Wikidata
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} qid As in POST /api/works/:id/adaptations/wikidata.
+    @apiBody {Boolean} [save=false] false: preview only; true: add.
+    @apiDescription As POST /api/works/:id/adaptations/wikidata, for a
+    book series: the links are added to the series (logged in its
+    history), tag_to_add is the tag the series gets, existing looks at the
+    series' own links. Same answers and errors; 404 for an unknown series.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(wikidata_adaptation(
+        'bookseries', seriesid, str(body.get('qid') or ''),
+        bool(body.get('save'))))
+
+
+@app.route('/api/bookseries/<int:seriesid>/adaptations/edit',
+           methods=['get'])
+@jwt_admin_required()  # type: ignore
+def api_bookseries_adaptations_edit(seriesid: int) -> Response:
+    """
+    @api {get} /api/bookseries/:id/adaptations/edit Muokkaa sovituksia:
+    data (series)
+    @apiName Get Bookseries Adaptations For Editing
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiDescription As GET /api/works/:id/adaptations/edit, for the
+    series' own lines (every link inherited false, via null). work_count
+    counts every work showing the adaptation: the works of the series and
+    its sub-series, and works with links of their own to it. 404 for an
+    unknown series.
+    """
+    return make_api_response(adaptations_edit('bookseries', seriesid))
+
+
+@app.route('/api/bookseries/<int:seriesid>/adaptations', methods=['put'])
+@jwt_admin_required()  # type: ignore
+def api_bookseries_adaptation_save(seriesid: int) -> Response:
+    """
+    @api {put} /api/bookseries/:id/adaptations Muokkaa sovituksia: save a
+    line (series)
+    @apiName Save Bookseries Adaptation
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} [key] The line's key; null adds a new line.
+    @apiBody {String[]} links The line's links, as for a work.
+    @apiBody {Object} [overrides] The fields typed by hand, as for a work.
+    @apiDescription As PUT /api/works/:id/adaptations, for a book series:
+    the links are the series' links (logged in its history), the
+    overrides show on every work of the series. 400 also for a series
+    without the elokuva / tv-sarja tag; 404 for an unknown series; 409:
+    the line is no longer on the series.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(save_adaptation('bookseries', seriesid, body))
+
+
+@app.route('/api/bookseries/<int:seriesid>/adaptations/remove',
+           methods=['post'])
+@jwt_admin_required()  # type: ignore
+def api_bookseries_adaptation_remove(seriesid: int) -> Response:
+    """
+    @api {post} /api/bookseries/:id/adaptations/remove Muokkaa sovituksia:
+    remove a line (series)
+    @apiName Remove Bookseries Adaptation
+    @apiGroup Adaptation
+    @apiPermission admin
+    @apiBody {String} key The line's key.
+    @apiBody {Boolean} [remove_tag=false] Also remove the series'
+    elokuva / tv-sarja tag when no line is left.
+    @apiDescription As POST /api/works/:id/adaptations/remove, for a book
+    series: removes the line's links from the series (logged in its
+    history); its works stop showing it, works' own links stay. 409: the
+    line is no longer on the series.
+    """
+    body = request.get_json(silent=True) or {}
+    return make_api_response(remove_adaptation('bookseries', seriesid, body))

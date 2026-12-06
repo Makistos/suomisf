@@ -33,7 +33,8 @@ from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
-from app.orm_decl import (Adaptation, Bookseries, Log, ShortStory, Tag, Work,
+from app.orm_decl import (Adaptation, Bookseries, BookseriesLink,
+                          BookseriesTag, Log, ShortStory, Tag, Work,
                           WorkLink, WorkTag)
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
@@ -239,8 +240,8 @@ def _via(line: Dict[str, Any], order: List[Owner]) -> Optional[Owner]:
     return None
 
 
-def _lines(links: List[OwnedLink],
-           rows: Dict[Tuple[str, str], Any]) -> List[Dict[str, Any]]:
+def _lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
+           own: Optional[Owner] = None) -> List[Dict[str, Any]]:
     """ One line per adaptation (spec point 7): TMDb first, then Wikipedia and Wikidata, then IMDb links
     join by IMDb id. A Wikipedia link without a usable row is no adaptation link. """
     lines: Dict[str, Dict[str, Any]] = {}
@@ -300,7 +301,9 @@ def _lines(links: List[OwnedLink],
                 line['tmdb_data'] = source == 'tmdb'
             _add_link(line, source, url, sid, owner)
             lines[key] = line
-    order = list({id(o): o for _, _, o in links}.values())
+    # the owner whose page this is is no line's via
+    order = [o for o in {id(o): o for _, _, o in links}.values()
+             if o != own]
     for line in lines.values():
         _apply_overrides(line, rows)
         line['_via'] = _via(line, order)
@@ -404,7 +407,7 @@ def owner_lines(session: Any, kind: OwnerKind, obj: Any,
     if not links:
         return []
     lines = _lines(links, _rows_for(session, links) if rows is None
-                   else rows)
+                   else rows, own=_owner(kind, obj))
     return lines if private else _public(lines)
 
 
@@ -472,17 +475,19 @@ def adaptation_listing() -> ResponseType:
     return ResponseType(result, HttpResponseCode.OK.value)
 
 
-def work_adaptations(work_id: int) -> ResponseType:
-    """ One work's adaptation lines, for its page. """
+def owner_adaptations(kind: OwnerKind, owner_id: int) -> ResponseType:
+    """ One work's or series' adaptation lines, for its page. """
     session = new_session()
     try:
-        work = session.get(Work, work_id)
-        if work is None:
-            return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
-        return ResponseType(work_adaptation_lines(session, work), HttpResponseCode.OK.value)
+        obj = owner_object(session, kind, owner_id)
+        if obj is None:
+            return ResponseType(OWNER_SPECS[kind].not_found,
+                                HttpResponseCode.NOT_FOUND.value)
+        return ResponseType(owner_lines(session, kind, obj),
+                            HttpResponseCode.OK.value)
     except SQLAlchemyError as exp:
-        app.logger.error(f'work_adaptations({work_id}): {exp}')
-        return ResponseType('work_adaptations: Tietokantavirhe.',
+        app.logger.error(f'owner_adaptations({kind} {owner_id}): {exp}')
+        return ResponseType('owner_adaptations: Tietokantavirhe.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
 
 
@@ -491,6 +496,42 @@ def work_adaptations(work_id: int) -> ResponseType:
 LINK_DESCRIPTIONS = {'wikidata': 'Wikidata', 'tmdb': 'TMDb', 'imdb': 'IMDb', 'elonet': 'Elonet',
                      'archive': 'Internet Archive', 'wikipedia': 'Wikipedia'}
 _QID = re.compile(r'^(?:(?:https?://)?(?:www\.|m\.)?wikidata\.org/(?:wiki|entity)/)?(Q\d+)/?(?:[?#].*)?$', re.IGNORECASE)
+
+
+@dataclasses.dataclass(frozen=True)
+class OwnerSpec:
+    """ Where an owner's links and tags are stored and how it is named. """
+    link_class: Type[Any]
+    tag_class: Type[Any]
+    fk: str  # the owner's id column in both tables
+    name_field: str  # for the change history
+    not_found: str
+    no_tag: str
+
+
+# Owners the edit routes serve; a story is one entry more (Task 8).
+OWNER_SPECS: Dict[str, OwnerSpec] = {
+    'work': OwnerSpec(WorkLink, WorkTag, 'work_id', 'title',
+                      'Teosta ei löydy.',
+                      'Teokselta puuttuu tagi elokuva tai tv-sarja.'),
+    'bookseries': OwnerSpec(
+        BookseriesLink, BookseriesTag, 'bookseries_id', 'name',
+        'Kirjasarjaa ei löydy.',
+        'Kirjasarjalta puuttuu tagi elokuva tai tv-sarja.'),
+}
+
+# A work's links of a line that come from its series or a story are
+# edited there; the answer when a work save tries to change one.
+INHERITED_REFUSALS = {
+    'bookseries': 'Kirjasarjan linkkejä muokataan kirjasarjan sivulla.',
+    'story': 'Novellin linkkejä muokataan novellin sivulla.',
+}
+
+
+def _new_link(spec: OwnerSpec, owner_id: int, parsed: ParsedLink) -> Any:
+    return spec.link_class(**{spec.fk: owner_id},
+                           link=canonical_url(parsed),
+                           description=LINK_DESCRIPTIONS[parsed['source']])
 
 
 def parse_qid(text_in: str) -> Optional[str]:
@@ -510,36 +551,41 @@ def parse_adaptation_input(text_in: str) -> Optional[ParsedLink]:
     return parsed if parsed and parsed['source'] == 'wikipedia' else None
 
 
-def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
+def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
+                        save: bool,
                         readers: Optional[Readers] = None) -> ResponseType:
-    """ Preview (save False) or add (save True) the adaptation behind a Wikidata item or a
-    Wikipedia article.
+    """ Preview (save False) or add (save True) to a work or series the
+    adaptation behind a Wikidata item or a Wikipedia article.
 
-    Reads the item every time, so a save never trusts an earlier preview. The adaptation
-    is the work's existing one when its Wikipedia, Wikidata, TMDb or IMDb link is already
-    there; then only the missing links are added. The item's Finnish, else English,
-    Wikipedia article is linked instead of the item (the item only when it has neither),
-    and stored as a row so that the link counts as an adaptation link. Links are added
-    with the source's own address; the work gets the elokuva / tv-sarja tag if it has neither.
+    Reads the item every time, so a save never trusts an earlier preview.
+    The adaptation is the owner's existing one when its own Wikipedia,
+    Wikidata, TMDb or IMDb link is already there; then only the missing
+    links are added. The item's Finnish, else English, Wikipedia article
+    is linked instead of the item (the item only when it has neither),
+    and stored as a row so that the link counts as an adaptation link.
+    Links are added with the source's own address; the owner gets the
+    elokuva / tv-sarja tag if it has neither.
     """
     given = parse_adaptation_input(qid_text)
     if not given:
         return ResponseType('Anna Wikidata-tunniste (esim. Q114819) tai suomen- tai englanninkielinen '
                             'Wikipedia-osoite.', HttpResponseCode.BAD_REQUEST.value)
+    spec = OWNER_SPECS[kind]
     session = new_session()
-    work = session.get(Work, work_id)
-    if work is None:
-        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
+    owner = owner_object(session, kind, owner_id)
+    if owner is None:
+        return ResponseType(spec.not_found, HttpResponseCode.NOT_FOUND.value)
+    where = f'wikidata_adaptation({kind} {owner_id}, {given["source_id"]})'
     try:
         data = (readers or default_readers())[given['source']](given['source_id'])
     except NotAnAdaptation as exp:
         return ResponseType(str(exp), HttpResponseCode.BAD_REQUEST.value)
     except AdaptationReadError as exp:
-        app.logger.warning(f'wikidata_adaptation({work_id}, {given["source_id"]}): {exp}')
+        app.logger.warning(f'{where}: {exp}')
         return ResponseType('Wikidataa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)
     qid = given['source_id'] if given['source'] == 'wikidata' else data.ext_ids.get('wikidata')
     if not qid:
-        app.logger.warning(f'wikidata_adaptation({work_id}, {given["source_id"]}): no item id')
+        app.logger.warning(f'{where}: no item id')
         return ResponseType('Wikidataa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)
     # the item's own article (fi, else en); a given article only if the item lists none
     article = data.ext_ids.get('wikipedia') or (given['source_id'] if given['source'] == 'wikipedia' else None)
@@ -553,21 +599,23 @@ def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
     for source in ('elonet', 'archive'):
         if data.ext_ids.get(source):
             wanted.append({'source': source, 'source_id': data.ext_ids[source]})  # type: ignore[typeddict-item]
-    present = {(p['source'], p['source_id']) for p, _ in _parsed_links(work)}
+    present = {(p['source'], p['source_id'])
+               for p, _ in _parsed_links(owner)}
     existing = any((w['source'], w['source_id']) in present for w in wanted + [item]
                    if w['source'] in ('wikipedia', 'wikidata', 'tmdb', 'imdb'))
     to_add = [w for w in wanted if (w['source'], w['source_id']) not in present]
     tag_names = {name: tag_id for tag_id, name in ADAPTATION_TAGS.items()}
-    tag_to_add = None if _is_tagged(work) else ('elokuva' if data.kind == 'film' else 'tv-sarja')
+    tag_to_add = None if _is_tagged(owner) else (
+        'elokuva' if data.kind == 'film' else 'tv-sarja')
 
     if save:
         try:
-            old_links = links_old_value(work.links)
+            old_links = links_old_value(owner.links)
             for w in to_add:
-                session.add(WorkLink(work_id=work_id, link=canonical_url(w),
-                                     description=LINK_DESCRIPTIONS[w['source']]))
+                session.add(_new_link(spec, owner_id, w))
             if tag_to_add:
-                session.add(WorkTag(work_id=work_id, tag_id=tag_names[tag_to_add]))
+                session.add(spec.tag_class(**{spec.fk: owner_id},
+                                           tag_id=tag_names[tag_to_add]))
             # the item just read is stored as is: no second read, and a row read before 056 gets its ids
             _store(session, 'wikidata', qid, lambda _: data)
             if article:
@@ -576,13 +624,14 @@ def wikidata_adaptation(work_id: int, qid_text: str, save: bool,
                 _store(session, 'wikipedia', article, lambda _: by_article)
             session.flush()
             if to_add:
-                log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})
+                log_changes(session, obj=owner, name_field=spec.name_field,
+                            old_values={'Linkit': old_links})
             session.commit()
         except SQLAlchemyError as exp:
             session.rollback()
-            app.logger.error(f'wikidata_adaptation({work_id}, {qid}) save: {exp}')
+            app.logger.error(f'{where} save: {exp}')
             return ResponseType('Tallennus epäonnistui.', HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-        read_new_adaptations(work_id, readers=readers)
+        read_new_adaptations(owner_id, kind=kind, readers=readers)
 
     return ResponseType({
         'qid': qid, 'kind': data.kind, 'title_fi': data.title_fi, 'orig_title': data.orig_title,
@@ -599,37 +648,80 @@ STALE = 'Sovitus on muuttunut, avaa lomake uudelleen.'
 READABLE = ('tmdb', 'wikidata', 'wikipedia')
 
 
-def _edit_lines(session: Any, work: Any) -> List[Dict[str, Any]]:
-    """ The work's lines with what the edit form needs: the source's values, the overrides of the
-    line's own row, and how many works show the adaptation through that row. """
-    lines = work_adaptation_lines(session, work, private=True,
-                                  inherited=False)
+def _pair(url: str) -> Tuple[str, str]:
+    """ (source, source_id) of a line's link (its address is canonical). """
+    parsed = parse_adaptation_link(url)
+    return (parsed['source'], parsed['source_id']) if parsed else ('', url)
+
+
+def _showing_works(session: Any) -> Tuple[Dict[Tuple[str, str], Any],
+                                          List[set]]:
+    """ The adaptation rows, and for each work that shows adaptations (its
+    own, as a tagged work, or its series chain's) the (source, id) pairs
+    its lines reach. A fixed number of queries: every series is loaded,
+    so the works' chains need none. """
+    series = session.query(Bookseries).options(
+        selectinload(Bookseries.links), selectinload(Bookseries.tags)).all()
+    tagged = [s for s in series if _is_tagged(s) and _parsed_links(s)]
+    children: Dict[Optional[int], List[int]] = {}
+    for one in series:
+        children.setdefault(one.parent_id, []).append(one.id)
+    below: set = set()
+    todo = [s.id for s in tagged]
+    while todo:
+        sid = todo.pop()
+        if sid not in below:
+            below.add(sid)
+            todo += children.get(sid, [])
+    works = session.query(Work).filter(
+        Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))
+        | Work.bookseries_id.in_(below)).options(
+            selectinload(Work.links), selectinload(Work.tags)).all()
+    rows = _rows_for(session, [p for o in works + tagged
+                               for p in _parsed_links(o)])
+    reached = [{pair for line in owner_lines(session, 'work', w, rows,
+                                             private=True)
+                for pair in line['_srcs']} for w in works]
+    return rows, reached
+
+
+def _edit_lines(session: Any, kind: OwnerKind,
+                obj: Any) -> List[Dict[str, Any]]:
+    """ The owner's lines with what the edit form needs: the source's
+    values, the overrides of the line's own row, how many works show the
+    adaptation through that row, and which links are inherited (a work's
+    links of its series or a story, edited there). """
+    lines = owner_lines(session, kind, obj, private=True)
     if not lines:
         return []
-    works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).options(
-        selectinload(Work.links), selectinload(Work.tags)).all()
-    rows = _rows_for(session, [p for w in works for p in _parsed_links(w)])
-    reached = [{pair for line in _lines(_owned_links('work', w), rows)
-                for pair in line['_srcs']} for w in works]
+    own = _owner(kind, obj)
+    rows, reached = _showing_works(session)
     result = []
     for line in lines:
         target = _key_pair(line['key'])
         row = rows.get(target)
-        result.append({**{k: v for k, v in line.items() if not k.startswith('_')},
-                       'links': _strip_owners(line['links']),
-                       'source_data': line['_source'],
-                       'overrides': dict(row.overrides or {}) if row is not None else {},
-                       'work_count': max(1, sum(target in pairs for pairs in reached))})
+        result.append({
+            **{k: v for k, v in line.items() if not k.startswith('_')},
+            'links': [{'source': x['source'], 'url': x['url'],
+                       'inherited': own not in x['_owners']}
+                      for x in line['links']],
+            'via': line['_via'],
+            'source_data': line['_source'],
+            'overrides': dict(row.overrides or {}) if row is not None
+            else {},
+            'work_count': max(1, sum(target in pairs for pairs in reached))})
     return result
 
 
-def work_adaptations_edit(work_id: int) -> ResponseType:
+def adaptations_edit(kind: OwnerKind, owner_id: int) -> ResponseType:
     """ GET data of the Muokkaa sovituksia form. """
     session = new_session()
-    work = session.get(Work, work_id)
-    if work is None:
-        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
-    return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
+    obj = owner_object(session, kind, owner_id)
+    if obj is None:
+        return ResponseType(OWNER_SPECS[kind].not_found,
+                            HttpResponseCode.NOT_FOUND.value)
+    return ResponseType(_edit_lines(session, kind, obj),
+                        HttpResponseCode.OK.value)
 
 
 def _clean_overrides(raw: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -662,19 +754,34 @@ def _clean_overrides(raw: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]
     return out, None
 
 
-def _work_link_urls(work: Any) -> List[Tuple[Any, Optional[str]]]:
-    """ Each of the work's links with its canonical adaptation address (None for other links). """
+def _link_urls(owner: Any) -> List[Tuple[Any, Optional[str]]]:
+    """ Each of the owner's links with its canonical adaptation address
+    (None for other links). """
     result = []
-    for link in work.links:
+    for link in owner.links:
         parsed = parse_adaptation_link(link.link)
         result.append((link, canonical_url(parsed) if parsed else None))
     return result
 
 
-def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[Readers] = None) -> ResponseType:
-    """ Saves one line of the form: its links (replacing the line's links on the work; key None adds a
-    new line) and its overrides (the complete set, on the line's own row; other rows of the line lose
-    theirs, so nothing hidden keeps applying). A new Wikipedia article must be a film or series. """
+def _refusal(owner: Optional[Owner]) -> ResponseType:
+    kind = owner['kind'] if owner else 'bookseries'
+    return ResponseType(INHERITED_REFUSALS[kind],
+                        HttpResponseCode.BAD_REQUEST.value)
+
+
+def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
+                    readers: Optional[Readers] = None) -> ResponseType:
+    """ Saves one line of the form: its links (replacing the owner's own
+    links of the line; key None adds a new line) and its overrides (the
+    complete set, on the line's own row; other rows of the line lose
+    theirs, so nothing hidden keeps applying). A new Wikipedia article
+    must be a film or series.
+
+    On a work, the links it inherits (from its series or a story) stay
+    as they are: an unchanged one in the body is ignored, a dropped one
+    is refused, and so are overrides when the line's own row is reached
+    only through inherited links; those are edited on the owner's page. """
     key, links_in = body.get('key'), body.get('links')
     if key is not None and not isinstance(key, str):
         return ResponseType('Virheellinen sovitus.', HttpResponseCode.BAD_REQUEST.value)
@@ -691,20 +798,35 @@ def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[R
     if overrides is None:
         return ResponseType(error, HttpResponseCode.BAD_REQUEST.value)
     readers = readers or default_readers()
+    spec = OWNER_SPECS[kind]
     session = new_session()
-    work = session.get(Work, work_id)
-    if work is None:
-        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
-    if not _is_tagged(work):
-        return ResponseType('Teokselta puuttuu tagi elokuva tai tv-sarja.', HttpResponseCode.BAD_REQUEST.value)
+    obj = owner_object(session, kind, owner_id)
+    if obj is None:
+        return ResponseType(spec.not_found, HttpResponseCode.NOT_FOUND.value)
+    own = _owner(kind, obj)
     old_urls: set = set()
+    # url -> its owner, for the line's links that are not the owner's own
+    inherited: Dict[str, Owner] = {}
     if key is not None:
-        line = next((ln for ln in work_adaptation_lines(
-            session, work, private=True, inherited=False)
-            if ln['key'] == key), None)
+        line = next((ln for ln in owner_lines(session, kind, obj,
+                                              private=True)
+                     if ln['key'] == key), None)
         if line is None:
             return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
-        old_urls = {x['url'] for x in line['links']}
+        for x in line['links']:
+            if own in x['_owners']:
+                old_urls.add(x['url'])
+            else:
+                inherited[x['url']] = x['_owners'][0]
+        dropped = [o for url, o in inherited.items() if url not in new]
+        if dropped:
+            return _refusal(dropped[0])
+    if not _is_tagged(obj):
+        return ResponseType(spec.no_tag, HttpResponseCode.BAD_REQUEST.value)
+    wanted = set(new)
+    for url in inherited:
+        del new[url]
+    where = f'save_adaptation({kind} {owner_id})'
     try:
         # a new article must be a film or series before anything is saved
         for url, parsed in new.items():
@@ -720,24 +842,25 @@ def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[R
                 return ResponseType(str(exp), HttpResponseCode.BAD_REQUEST.value)
             except AdaptationReadError as exp:
                 session.rollback()
-                app.logger.warning(f'save_work_adaptation({work_id}): {exp}')
+                app.logger.warning(f'{where}: {exp}')
                 return ResponseType('Wikipediaa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)
             _store(session, 'wikipedia', parsed['source_id'], lambda _, d=data: d)
 
-        old_links = links_old_value(work.links)
+        old_links = links_old_value(obj.links)
         removed = old_urls - set(new)
         links_changed = False
-        for link, url in _work_link_urls(work):
+        for link, url in _link_urls(obj):
             if url in removed:
                 session.delete(link)
                 links_changed = True
-        present = {url for _, url in _work_link_urls(work) if url and url not in removed}
+        present = {url for _, url in _link_urls(obj)
+                   if url and url not in removed}
         for url, parsed in new.items():
             if url not in present:
-                session.add(WorkLink(work_id=work_id, link=url, description=LINK_DESCRIPTIONS[parsed['source']]))
+                session.add(_new_link(spec, owner_id, parsed))
                 links_changed = True
         session.flush()
-        session.expire(work, ['links'])
+        session.expire(obj, ['links'])
         # new items are read now, so the line and its own row are known
         known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
         for parsed in new.values():
@@ -745,9 +868,10 @@ def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[R
                 _store(session, parsed['source'], parsed['source_id'], readers[parsed['source']])
         session.flush()
 
-        line = next((ln for ln in work_adaptation_lines(
-            session, work, private=True, inherited=False)
-                     if any(x['url'] in new for x in ln['links'])), None)
+        line = next((ln for ln in owner_lines(session, kind, obj,
+                                              private=True)
+                     if any(x['url'] in wanted for x in ln['links'])),
+                    None)
         if line is None:
             session.rollback()
             return ResponseType('Linkeistä ei syntynyt sovitusta (Wikidata-kohde ei ole elokuva eikä sarja).',
@@ -755,69 +879,101 @@ def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[R
         target = _key_pair(line['key'])
         rows = {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
             tuple_(Adaptation.source, Adaptation.source_id).in_(line['_srcs'] + [target]))}
+        own_pairs = {_pair(x['url']) for x in line['links']
+                     if own in x['_owners']}
+        # rows reached by an inherited link belong to the page it comes from
+        others = {_pair(x['url']) for x in line['links']
+                  if own not in x['_owners']}
         in_effect = {f: line[f] for f in line['overridden']}
-        for pair, row in rows.items():
-            if pair != target and row.overrides:
-                row.overrides = {}
-        if target not in rows:
-            if target[0] in READABLE:
-                _store(session, target[0], target[1], readers[target[0]])
-                session.flush()
-                rows[target] = session.query(Adaptation).filter_by(source=target[0], source_id=target[1]).one()
-            else:
-                # an IMDb, Elonet or IA link is never read: the row only holds the overrides
-                rows[target] = Adaptation(source=target[0], source_id=target[1])
-                session.add(rows[target])
-        rows[target].overrides = dict(overrides)
-        session.flush()
+        if target not in own_pairs:
+            stored = dict(rows[target].overrides or {}) \
+                if target in rows else {}
+            # a new line joining an inherited one may leave them out
+            if overrides != stored and (key is not None or overrides):
+                session.rollback()
+                return _refusal(line['_via'])
+        else:
+            for pair, row in rows.items():
+                if pair != target and pair not in others and row.overrides:
+                    row.overrides = {}
+            if target not in rows:
+                if target[0] in READABLE:
+                    _store(session, target[0], target[1], readers[target[0]])
+                    session.flush()
+                    rows[target] = session.query(Adaptation).filter_by(
+                        source=target[0], source_id=target[1]).one()
+                else:
+                    # an IMDb, Elonet or IA link is never read: the row
+                    # only holds the overrides
+                    rows[target] = Adaptation(source=target[0],
+                                              source_id=target[1])
+                    session.add(rows[target])
+            rows[target].overrides = dict(overrides)
+            session.flush()
+            if in_effect != overrides:
+                title = line['_source']['title_fi'] \
+                    or line['_source']['orig_title'] or line['key']
+                change = json.dumps(in_effect, ensure_ascii=False)
+                log_changes(session, obj=obj, name_field=spec.name_field,
+                            old_values={'Sovitus': f'{title}: {change}'})
         if links_changed:
-            log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})
-        if in_effect != overrides:
-            title = line['_source']['title_fi'] or line['_source']['orig_title'] or line['key']
-            log_changes(session, obj=work, name_field='title',
-                        old_values={'Sovitus': f'{title}: {json.dumps(in_effect, ensure_ascii=False)}'})
+            log_changes(session, obj=obj, name_field=spec.name_field,
+                        old_values={'Linkit': old_links})
         session.commit()
     except SQLAlchemyError as exp:
         session.rollback()
-        app.logger.error(f'save_work_adaptation({work_id}): {exp}')
+        app.logger.error(f'{where}: {exp}')
         return ResponseType('Tallennus epäonnistui.', HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-    return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
+    return ResponseType(_edit_lines(session, kind, obj),
+                        HttpResponseCode.OK.value)
 
 
-def remove_work_adaptation(work_id: int, body: Dict[str, Any]) -> ResponseType:
-    """ Removes one line's links from the work (every stored variant of each address). The shared
-    rows and their overrides stay. remove_tag removes elokuva / tv-sarja when no line is left. """
+def remove_adaptation(kind: OwnerKind, owner_id: int,
+                      body: Dict[str, Any]) -> ResponseType:
+    """ Removes the owner's own links of one line (every stored variant of
+    each address); a work's inherited links stay, and a line with none of
+    the owner's own is stale (409). The shared rows and their overrides
+    stay. remove_tag removes elokuva / tv-sarja when the owner has no own
+    line left. """
     key = body.get('key')
+    spec = OWNER_SPECS[kind]
     session = new_session()
-    work = session.get(Work, work_id)
-    if work is None:
-        return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
-    line = next((ln for ln in work_adaptation_lines(
-        session, work, inherited=False) if ln['key'] == key), None)
-    if line is None:
+    obj = owner_object(session, kind, owner_id)
+    if obj is None:
+        return ResponseType(spec.not_found, HttpResponseCode.NOT_FOUND.value)
+    own = _owner(kind, obj)
+    line = next((ln for ln in owner_lines(session, kind, obj, private=True)
+                 if ln['key'] == key), None)
+    urls = {x['url'] for x in line['links'] if own in x['_owners']} \
+        if line else set()
+    if not urls:
         return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
-    urls = {x['url'] for x in line['links']}
     try:
-        old_links = links_old_value(work.links)
-        for link, url in _work_link_urls(work):
+        old_links = links_old_value(obj.links)
+        for link, url in _link_urls(obj):
             if url in urls:
                 session.delete(link)
         session.flush()
-        session.expire(work, ['links'])
-        log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})
-        if body.get('remove_tag') is True and not work_adaptation_lines(
-                session, work, inherited=False):
-            for work_tag in session.query(WorkTag).filter(WorkTag.work_id == work_id,
-                                                          WorkTag.tag_id.in_(list(ADAPTATION_TAGS))).all():
-                session.delete(work_tag)
-                log_tag_change(session, work, work_tag.tag_id, False, name_field='title')
+        session.expire(obj, ['links'])
+        log_changes(session, obj=obj, name_field=spec.name_field,
+                    old_values={'Linkit': old_links})
+        if body.get('remove_tag') is True and not owner_lines(
+                session, kind, obj, inherited=False):
+            fk = getattr(spec.tag_class, spec.fk)
+            for tag in session.query(spec.tag_class).filter(
+                    fk == owner_id,
+                    spec.tag_class.tag_id.in_(list(ADAPTATION_TAGS))).all():
+                session.delete(tag)
+                log_tag_change(session, obj, tag.tag_id, False,
+                               name_field=spec.name_field)
         session.commit()
     except SQLAlchemyError as exp:
         session.rollback()
-        app.logger.error(f'remove_work_adaptation({work_id}): {exp}')
+        app.logger.error(f'remove_adaptation({kind} {owner_id}): {exp}')
         return ResponseType('Poisto epäonnistui.', HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-    session.expire(work)
-    return ResponseType(_edit_lines(session, work), HttpResponseCode.OK.value)
+    session.expire(obj)
+    return ResponseType(_edit_lines(session, kind, obj),
+                        HttpResponseCode.OK.value)
 
 
 # --- One-off: adaptations' Wikidata links become Wikipedia links (scripts/convert_wikidata_adaptation_links.py) ---
@@ -875,7 +1031,8 @@ def convert_wikidata_links(session: Any, apply: bool, user_id: Optional[int] = N
                 say(f'kept {work.id} {work.title}: {qid} has no Finnish or English article')
                 continue
             url = canonical_url({'source': 'wikipedia', 'source_id': article})
-            duplicate = any(url == u for other, u in _work_link_urls(work) if other is not link)
+            duplicate = any(url == u for other, u in _link_urls(work)
+                            if other is not link)
             say(f"{'removed' if duplicate else 'converted'} {work.id} {work.title}: {link.link} -> {url}")
             if not apply:
                 continue

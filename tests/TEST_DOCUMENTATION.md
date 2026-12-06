@@ -3098,6 +3098,30 @@ tv-sarja and one link; `_new_series` / `_new_work` make PREFIX rows.
 | `test_untagged_series_gives_nothing` | 364 has the TMDb link but no tag | 3098 has no lines |
 | `test_existing_work_lines_unchanged` | 3272 with its own TMDb link | the exact line dict as before plus `via: None` |
 
+### Series adaptation routes and inherited links in the work editor (9 tests, `tests/api/test_adaptations_owners.py`)
+
+`/api/bookseries/:id/adaptations…` and the work edit, save and remove
+routes with series links. Everything is made by the tests: fixture `owned`
+sets stand-in readers that answer `SERIES_TV` (a TV series with TMDb
+`tv/99999932`, IMDb `tt99999931`, English article
+`en:Sovsarjatesti_(TV_series)`) and removes, before and after, the PREFIX
+works with their links, tags and history, the PREFIX series (`_clean`) and
+the `OWN_IDS` rows. `_series_with_line` stores the TMDb row and makes a
+series tagged tv-sarja with the TMDb link, a work of it tagged tv-sarja
+with its own IMDb link of the same item, and an untagged work of it.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_series_add_from_wikidata` | Lisää sovitus `Q99999931` on an untagged series: preview, save, preview again | preview: tag tv-sarja, links Wikipedia, TMDb, IMDb, nothing saved; save: the three series links, the tag, `Linkit` in the series' history, one line with `via` null; again: `existing`, nothing to add |
+| `test_series_edit_save_remove` | series edit data; save the line with the IMDb link and `title_fi`; remove with `remove_tag` | links `inherited` false, `via` null; series links TMDb + IMDb, override stored, `Linkit` and `Sovitus` logged; the untagged work shows the override; remove: no series links, no tag, `Asiasanat` logged, the work's line gone, the other work's own IMDb link kept |
+| `test_series_stale_line_409` | save and remove an unknown key on the series | 409 both; series links unchanged |
+| `test_series_routes_unknown_404` | series 0 | public and edit route 404 |
+| `test_series_edit_routes_need_admin` | anonymous client | public route 200; edit, save, remove, wikidata 401/403/422 |
+| `test_work_edit_marks_inherited_links` | edit data of both works | tagged work: one line, `via` the series, TMDb `inherited` true, IMDb false; untagged work: the line, every link inherited; the public route has no `inherited` |
+| `test_work_remove_keeps_series_links` | override on the TMDb row; remove the line on the tagged work; remove again | 200; the work's IMDb link gone, the series link and the override stay, both works still show the line; the second remove 409 (Review Focus 3) |
+| `test_work_save_refuses_inherited_link_change` | save without the series link, with it changed, with changed overrides (the TMDb row is reached only through the series); then with the IMDb link changed | 400 "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." three times, nothing changed; last 200: only the work's own link changes, the series link is not copied |
+| `test_work_count_includes_inheriting_works` | the two works, a work of a sub-series, another work with its own TMDb link | `work_count` 4 from the series' and from that work's edit data |
+
 ---
 
 ## Book Suggestion Tests
