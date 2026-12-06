@@ -778,9 +778,8 @@ def test_listing_series_item(admin_client, listing):  # noqa: F811
 def test_listing_work_row_drops_series_film(
         admin_client, inherited):  # noqa: F811
     """ Siilo (3097) has the Silo TMDb link, its series the Silo article:
-    one item, shown on the series item only. The series item is built
-    from the series' links (as the series page), so its line is the
-    article's. """
+    one line, shown on the series item only, with the work's TMDb link
+    and the TMDb data. """
     _silo_rows()
     _sql('INSERT INTO suomisf.worklink (work_id, link) VALUES (3097, :u)',
          u=SILO_TMDB)
@@ -790,10 +789,11 @@ def test_listing_work_row_drops_series_film(
     assert work is None or 'tmdb:tv/125988' not in [
         ln['key'] for ln in work['lines']]
     series = _item(items, 'bookseries', SILO)
-    assert [ln['key'] for ln in series['lines']] == [
-        f'wikipedia:{SILO_WIKIPEDIA_ID}']
-    assert series['lines'][0]['orig_title'] == 'Silo'
-    assert series['lines'][0]['links'] == [
+    assert [ln['key'] for ln in series['lines']] == ['tmdb:tv/125988']
+    line = series['lines'][0]
+    assert line['tmdb_data'] is True and line['orig_title'] == 'Silo'
+    assert line['links'] == [
+        {'source': 'tmdb', 'url': SILO_TMDB},
         {'source': 'wikipedia', 'url': SILO_WIKIPEDIA}]
     assert series['lines'][0]['via'] is None
     assert 3097 in [w['id'] for w in series['works']]
@@ -838,6 +838,32 @@ def test_listing_subseries_dupe_shown_in_parent_only(
     _sql('DELETE FROM suomisf.bookserieslink WHERE bookseries_id = :s '
          'AND link = :u', s=child, u=S_OTHER_IMDB)
     assert _item(_listing(admin_client), 'bookseries', child) is None
+
+
+def test_listing_subseries_work_joins_parent_line(
+        admin_client, listing):  # noqa: F811
+    """ A tagged work of an untagged sub-series has the IMDb link of the
+    parent's TMDb item: the parent's line carries it, the work has no
+    item, an unrelated tagged work's link stays out of the series. """
+    _tmdb_row()
+    parent = _new_series('ylä')
+    child = _new_series('ala', parent_id=parent)
+    _tag_series(parent, S_TMDB)
+    wid = _book(child, 'ala', 1, 2001, 'Kirjoittaja, C')
+    _work_link(wid, S_IMDB)
+    other = _book(child, 'muu', 2, 2002, 'Kirjoittaja, C')
+    _work_link(other, S_OTHER_IMDB)
+    items = _listing(admin_client)
+    top = _item(items, 'bookseries', parent)
+    assert [ln['key'] for ln in top['lines']] == [f'tmdb:{S_TMDB_ID}']
+    assert top['lines'][0]['links'] == [
+        {'source': 'tmdb', 'url': S_TMDB},
+        {'source': 'imdb', 'url': S_IMDB}]
+    assert top['lines'][0]['via'] is None
+    assert _item(items, 'work', wid) is None
+    assert [ln['key'] for ln in _item(items, 'work', other)['lines']] == [
+        'imdb:tt99999932']
+    assert _item(items, 'bookseries', child) is None
 
 
 def test_listing_query_count_fixed(admin_client, listing):  # noqa: F811

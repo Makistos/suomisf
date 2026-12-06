@@ -42,8 +42,11 @@ def api_adaptations() -> Response:
     its own (via null). A work's line joined with a line of its series
     chain is listed on that series' item instead, a sub-series' line
     joined with its parent's on the parent's item, and an item without
-    own lines is left out. A series item's lines are built from its own
-    and its parent series' links, as on the series page.
+    own lines is left out. A series item's lines are built in one pass
+    over its own links, its tagged parent series' links and the links of
+    its tagged works (sub-series' too), and are the lines that hold a
+    link of the series and join no parent series' line: a line moved off
+    a work row keeps that work's links and data here.
     """
     return make_api_response(adaptation_listing())
 
