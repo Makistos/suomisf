@@ -375,6 +375,8 @@ CHECKS: List[Check] = [
                AND NOT EXISTS (SELECT 1 FROM issuetag x
                                WHERE x.tag_id = t.id)
                AND NOT EXISTS (SELECT 1 FROM persontag x
+                               WHERE x.tag_id = t.id)
+               AND NOT EXISTS (SELECT 1 FROM bookseriestag x
                                WHERE x.tag_id = t.id)""",
           links={'id': 'tags'}),
     Check('magazine_empty', 'Unused records',

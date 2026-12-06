@@ -203,3 +203,20 @@ def test_series_tag_route_requires_admin(api_client):
         401, 403)
     assert api_client.delete('/api/bookseries/1/tags/1').status_code in (
         401, 403)
+
+
+@pytest.mark.parametrize('tags', ['x', {'id': 1}, [1], [None]])
+def test_save_series_rejects_malformed_tags(admin_client, world, tags):
+    response = admin_client.put('/api/bookseries', data={'data': {
+        'id': world['s1'], 'tags': tags}})
+    assert response.status_code == 400, response.data
+    assert 'Virheelliset asiasanat' in str(response.data)
+
+
+@pytest.mark.parametrize('tag_id', [999999, 'abc'])
+def test_save_series_rejects_unknown_tag_id(admin_client, world, tag_id):
+    response = admin_client.put('/api/bookseries', data={'data': {
+        'id': world['s1'], 'tags': [{'id': tag_id}]}})
+    assert response.status_code == 400, response.data
+    assert 'Asiasanaa ei löydy' in str(response.data)
+    assert _series_tag_ids(admin_client, world['s1']) == []

@@ -84,7 +84,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary (with its tags), the book index's series filter and orders | 10 |
-| api/test_bookseries_tags.py | Tags on book series: save, PUT/DELETE /api/bookseries/:id/tags/:tagid, log, tag page, counts, merge, delete | 12 |
+| api/test_bookseries_tags.py | Tags on book series: save, validation, PUT/DELETE /api/bookseries/:id/tags/:tagid, log, tag page, counts, merge, delete | 18 |
 | api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
 | api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
 | api/test_latestfeed.py | Latest additions (sort=added, GET /api/latesteditions) and GET /api/changefeed | 7 |
@@ -2804,11 +2804,38 @@ values come from SQL.
 | `TestBookseriesSummary::test_discworld_facts` | 488 | name; 34 works, none in subseries; author; first Finnish year = SQL = 1993; publishers; no subseries or parent; the top genre's work count |
 | `TestBookseriesSummary::test_subseries_cards_oldest_first_with_counts` | 374 | 10 subseries; each card's work count = SQL; first years ascending; `sub_works` adds them up |
 | `TestBookseriesSummary::test_a_subseries_names_its_parent` | a child of 374 | `partof` = Soturikissat |
+| `TestBookseriesSummary::test_summary_lists_the_series_tags_by_name` | a series with tags | `tags` lists the series' tags ordered by name |
 | `TestBookseriesSummary::test_unknown_and_bad_ids` | 99999999; x | 404; 400 |
 | `TestBookseriesBooks::test_series_order` | bookindex bookseries 488, sort series | 34; numbers 1–4 first; Magian väri first |
 | `TestBookseriesBooks::test_finnish_publication_order` | sort finnish | Noitasiskokset, then Mort; first printing years ascending |
 | `TestBookseriesBooks::test_covers_only_on_request` | without and with covers=1 | no `cover`; `cover` present, some with an image |
 | `TestBookseriesBooks::test_bad_bookseries` | bookseries x | 400 |
+
+---
+
+## Book Series Tag Tests
+
+**File:** `tests/api/test_bookseries_tags.py`
+
+Tags on book series. A fixture makes two series and three tags (names start with `Sarjatagitesti`) through the API and removes them
+afterwards. Series are saved with `PUT /api/bookseries` or the route `PUT/DELETE /api/bookseries/{id}/tags/{tagid}`.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_save_series_tags_and_read_back` | save tags a, b; then only b | `GET /api/bookseries/{id}` lists a and b with id, name, type; a shorter list removes the rest |
+| `test_save_series_creates_new_tag_by_name` | `{id: 0, name}` and `{name}` with the same new name | one tag is created and linked |
+| `test_create_series_with_tags` | POST /api/bookseries with tags | 201; the new series has the tag |
+| `test_series_tag_change_logged` | tags a, then b, then b again | log rows for `Asiasanat` hold the old names ('' then a); an unchanged list adds none |
+| `test_tag_info_lists_series` | tag a on two series | `GET /api/tags/{id}` `bookseries` lists both by name; an unused tag has an empty list |
+| `test_tag_count_includes_series` | tag a on one series | `/api/tagsquick` `seriescount` 1 for a, 0 for b |
+| `test_merge_moves_series_tags` | a and b on series, merge | both series end with the kept tag; two `bookseriestag` rows |
+| `test_delete_refused_when_series_use_tag` | tag c on a series; delete | 400 "Asiasanaa käytetään kirjasarjojen kanssa."; after removing the tag the delete is 200 |
+| `test_delete_series_removes_its_tags` | delete a series with a tag | 200; the tag no longer lists the series |
+| `test_put_delete_series_tag_route` | PUT twice, DELETE twice | 200 each for PUT and the first DELETE; log `Lisätty: ...` once, last `Poistettu: ...`; second DELETE 400 |
+| `test_series_tag_route_errors` | series id x; unknown series; unknown tag | 400; 404; 404 |
+| `test_series_tag_route_requires_admin` | no login | 401 or 403 for PUT and DELETE |
+| `test_save_series_rejects_malformed_tags` | tags `'x'`, `{id: 1}`, `[1]`, `[None]` (4 cases) | 400 "Virheelliset asiasanat."; nothing saved |
+| `test_save_series_rejects_unknown_tag_id` | tag id 999999 or 'abc' (2 cases) | 400 "Asiasanaa ei löydy: ..."; the series keeps no tags |
 
 ---
 

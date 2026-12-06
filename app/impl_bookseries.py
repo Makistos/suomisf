@@ -23,10 +23,18 @@ def _set_tags(session: Any, bookseries: Bookseries, tags: Any,
     a tag with the name exists. Changed tags are added to old_values.
     Nothing is committed.
     """
+    if not isinstance(tags, list) or \
+            not all(isinstance(x, dict) for x in tags):
+        return ResponseType('Virheelliset asiasanat.',
+                            HttpResponseCode.BAD_REQUEST.value)
     try:
         ids = []
         for tag in tags:
             tag_id = tag.get('id') or 0
+            if tag_id != 0 and (not isinstance(tag_id, int)
+                                or session.get(Tag, tag_id) is None):
+                return ResponseType(f'Asiasanaa ei löydy: {tag_id}.',
+                                    HttpResponseCode.BAD_REQUEST.value)
             if tag_id == 0:
                 name = clean_name(tag.get('name') or '')
                 if name == '':
