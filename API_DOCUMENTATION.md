@@ -604,11 +604,13 @@ The series' own films and TV series, mirroring the work routes
 - `POST /api/bookseries/{id}/adaptations/remove`: `{key, remove_tag}`; 409 as above.
 
 All but the first require admin authentication. A work's edit data includes the lines it inherits from its series:
-each link has `inherited`, the line `via`; a work save or remove changes only the work's own links (400
-"Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for an inherited link dropped or changed, or for overrides that
-differ from the stored ones on a line holding any inherited link; a new line's link the series already has is not
-copied; 409 for a remove of a line with none of the work's own links). Lisää sovitus on a work that already shows the
-film through its series answers `existing` with nothing to add.
+each link has `inherited` (a series or story holds it, also when the work holds it too) and `own` (the work holds it),
+the line `via` (the form locks the details whenever it is set); a work save or remove changes only the work's own links
+(400 "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for a link only the series holds dropped or changed, or for
+overrides that differ from those the line had before the save on a line holding any such link; a link both hold may be
+dropped, which removes the work's copy; a new line's link the series already has is not copied; 409 for a remove of a
+line with none of the work's own links). Lisää sovitus on a work that already shows the film through its series answers
+`existing` with nothing to add, `inherited: true` and `via` (the series or story; both are `false` / null otherwise).
 
 #### GET /api/filter/bookseries/{pattern}
 Filter book series by name pattern.

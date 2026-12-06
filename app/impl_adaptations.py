@@ -820,9 +820,10 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
             if w['source'] in ('wikipedia', 'wikidata', 'tmdb', 'imdb')}
     existing = bool(keys & present)
     # a film shown through the series is edited there: nothing to add
-    inherited = any(
-        any(own not in x['_owners'] for x in ln['links'])
-        and keys & {_pair(x['url']) for x in ln['links']} for ln in shown)
+    match = next((ln for ln in shown
+                  if any(own not in x['_owners'] for x in ln['links'])
+                  and keys & {_pair(x['url']) for x in ln['links']}), None)
+    inherited = match is not None
     to_add = [] if inherited else [
         w for w in wanted if (w['source'], w['source_id']) not in present]
     tag_names = {name: tag_id for tag_id, name in ADAPTATION_TAGS.items()}
@@ -860,6 +861,7 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
         'directors': data.directors, 'channels': data.channels, 'existing': existing,
         'links_to_add': [{'source': w['source'], 'url': canonical_url(w)} for w in to_add],
         'tag_to_add': tag_to_add, 'saved': save,
+        'inherited': inherited, 'via': match['_via'] if match else None,
     }, HttpResponseCode.OK.value)
 
 
@@ -910,8 +912,9 @@ def _edit_lines(session: Any, kind: OwnerKind,
                 obj: Any) -> List[Dict[str, Any]]:
     """ The owner's lines with what the edit form needs: the source's
     values, the overrides of the line's own row, how many works show the
-    adaptation through that row, and which links are inherited (a work's
-    links of its series or a story, edited there). """
+    adaptation through that row, and for each link whether it is
+    `inherited` (a series or story of a work holds it, also when the work
+    holds it too) and whether it is the owner's `own`. """
     lines = owner_lines(session, kind, obj, private=True)
     if not lines:
         return []
@@ -924,7 +927,8 @@ def _edit_lines(session: Any, kind: OwnerKind,
         result.append({
             **{k: v for k, v in line.items() if not k.startswith('_')},
             'links': [{'source': x['source'], 'url': x['url'],
-                       'inherited': own not in x['_owners']}
+                       'inherited': any(o != own for o in x['_owners']),
+                       'own': own in x['_owners']}
                       for x in line['links']],
             'via': line['_via'],
             'source_data': line['_source'],
@@ -1001,8 +1005,9 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
 
     On a work, the links it inherits (from its series or a story) stay
     as they are: an unchanged one in the body is ignored, a dropped one
-    is refused, and so are overrides when the line's own row is reached
-    only through inherited links; those are edited on the owner's page. """
+    is refused (a link the work holds too may be dropped: that removes
+    the work's copy), and so are changed overrides when the line holds
+    an inherited link; those are edited on the owner's page. """
     key, links_in = body.get('key'), body.get('links')
     if key is not None and not isinstance(key, str):
         return ResponseType('Virheellinen sovitus.', HttpResponseCode.BAD_REQUEST.value)
@@ -1028,6 +1033,7 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
     old_urls: set = set()
     # url -> its owner, for the line's links that are not the owner's own
     inherited: Dict[str, Owner] = {}
+    shown_overrides: Dict[str, Any] = {}
     shown = owner_lines(session, kind, obj, private=True)
     if key is not None:
         line = next((ln for ln in shown if ln['key'] == key), None)
@@ -1041,6 +1047,11 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
         dropped = [o for url, o in inherited.items() if url not in new]
         if dropped:
             return _refusal(dropped[0])
+        # the overrides the form showed: those of the line as it was
+        # (a save may move the line to another row)
+        before = session.query(Adaptation).filter_by(
+            source=_key_pair(key)[0], source_id=_key_pair(key)[1]).first()
+        shown_overrides = dict(before.overrides or {}) if before else {}
     else:
         # a new line's link already shown through the series stays there
         inherited = {x['url']: x['_owners'][0] for ln in shown
@@ -1110,8 +1121,11 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
             # details of a line holding an inherited link are edited where
             # that link lives: the overrides must come back unchanged (a
             # new line joining an inherited one may leave them out)
-            stored = dict(rows[target].overrides or {}) \
-                if target in rows else {}
+            if key is not None:
+                stored = shown_overrides
+            else:
+                stored = dict(rows[target].overrides or {}) \
+                    if target in rows else {}
             if overrides != stored and (key is not None or overrides):
                 session.rollback()
                 return _refusal(line['_via'])

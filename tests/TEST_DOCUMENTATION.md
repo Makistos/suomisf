@@ -3113,11 +3113,11 @@ with its own IMDb link of the same item, and an untagged work of it.
 | Test | Input | Assertions |
 |------|-------|------------|
 | `test_series_add_from_wikidata` | Lisää sovitus `Q99999931` on an untagged series: preview, save, preview again | preview: tag tv-sarja, links Wikipedia, TMDb, IMDb, nothing saved; save: the three series links, the tag, `Linkit` in the series' history, one line with `via` null; again: `existing`, nothing to add |
-| `test_series_edit_save_remove` | series edit data; save the line with the IMDb link and `title_fi`; remove with `remove_tag` | links `inherited` false, `via` null; series links TMDb + IMDb, override stored, `Linkit` and `Sovitus` logged; the untagged work shows the override; remove: no series links, no tag, `Asiasanat` logged, the work's line gone, the other work's own IMDb link kept |
+| `test_series_edit_save_remove` | series edit data; save the line with the IMDb link and `title_fi`; remove with `remove_tag` | links `inherited` false and `own` true, `via` null; series links TMDb + IMDb, override stored, `Linkit` and `Sovitus` logged; the untagged work shows the override; remove: no series links, no tag, `Asiasanat` logged, the work's line gone, the other work's own IMDb link kept |
 | `test_series_stale_line_409` | save and remove an unknown key on the series | 409 both; series links unchanged |
 | `test_series_routes_unknown_404` | series 0 | public and edit route 404 |
 | `test_series_edit_routes_need_admin` | anonymous client | public route 200; edit, save, remove, wikidata 401/403/422 |
-| `test_work_edit_marks_inherited_links` | edit data of both works | tagged work: one line, `via` the series, TMDb `inherited` true, IMDb false; untagged work: the line, every link inherited; the public route has no `inherited` |
+| `test_work_edit_marks_inherited_links` | edit data of both works | tagged work: one line, `via` the series, TMDb `inherited` true (`own` false), IMDb `inherited` false (`own` true); untagged work: the line, every link inherited; the public route has no `inherited` |
 | `test_work_remove_keeps_series_links` | override on the TMDb row; remove the line on the tagged work; remove again | 200; the work's IMDb link gone, the series link and the override stay, both works still show the line; the second remove 409 (Review Focus 3) |
 | `test_work_save_refuses_inherited_link_change` | save without the series link, with it changed, with changed overrides (the TMDb row is reached only through the series); then with the IMDb link changed | 400 "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." three times, nothing changed; last 200: only the work's own link changes, the series link is not copied |
 | `test_work_count_includes_inheriting_works` | the two works, a work of a sub-series, another work with its own TMDb link | `work_count` 4 from the series' and from that work's edit data |
@@ -3157,14 +3157,17 @@ genres by id); `_item` finds an item by `owner_kind` and id.
 `owner_kind` in the work item's key set and picks the work item by
 `owner_kind`.
 
-### Part 2 final review fixes (2 tests, `tests/api/test_adaptations_owners.py`)
+### Part 2 final review fixes (5 tests, `tests/api/test_adaptations_owners.py`)
 
-Fixtures `inherited` (the Siilo case) and `listing` as above.
+Fixtures `inherited` (the Siilo case), `listing` and `owned` as above.
 
 | Test | Input | Assertions |
 |------|-------|------------|
 | `test_series_page_joins_work_links` | Siilo 3097 with the Silo TMDb link, 364 tagged with the Silo article | `GET /api/bookseries/364/adaptations`: one line `tmdb:tv/125988` with the work's TMDb link and the article, `tmdb_data` true, `via` null; equal to the series item's lines on `GET /api/adaptations` |
 | `test_series_page_line_of_a_series_above_hidden` | parent with the TMDb link, tagged child with the IMDb link of the same item and another IMDb link | parent page: the TMDb line with both links; child page: only the other IMDb line |
+| `test_work_save_own_link_removed_mixed_line` | TMDb row `{title_fi: Y}` owned by the work (target), article row `{}` by the series; save the TMDb line with only the article, echoing `{title_fi: Y}` | 200 (the echo is compared with the line's overrides before the save); the work's TMDb link gone, the series' article kept, no override written, no `Sovitus` log |
+| `test_work_edit_shared_link_inherited_and_own` | `_series_with_line`; the tagged work also gets the series' TMDb link; save without it | edit data: TMDb `inherited` and `own` true, IMDb `own` only, `via` the series; save 200: only the work's copy removed, the series keeps it, the line's TMDb link now `own` false |
+| `test_add_from_wikidata_says_inherited` | Lisää sovitus preview of the series' film on both works, then on the series | works: `inherited` true, `via` the series; series: `existing`, `inherited` false, `via` null |
 
 ---
 

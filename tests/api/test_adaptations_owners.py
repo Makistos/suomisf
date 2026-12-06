@@ -463,7 +463,7 @@ def test_series_edit_save_remove(admin_client, owned):  # noqa: F811
     line = edit.json[0]
     assert line['key'] == f'tmdb:{S_TMDB_ID}' and line['via'] is None
     assert line['links'] == [
-        {'source': 'tmdb', 'url': S_TMDB, 'inherited': False}]
+        {'source': 'tmdb', 'url': S_TMDB, 'inherited': False, 'own': True}]
     resp = _put(admin_client, base, line['key'], [S_TMDB, S_IMDB],
                 {'title_fi': 'Sarja!'})
     assert resp.status_code == 200, resp.data
@@ -520,8 +520,8 @@ def test_work_edit_marks_inherited_links(admin_client, owned):  # noqa: F811
     line = admin_client.get(f'/api/works/{own}/adaptations/edit').json[0]
     assert line['via'] == via
     assert line['links'] == [
-        {'source': 'tmdb', 'url': S_TMDB, 'inherited': True},
-        {'source': 'imdb', 'url': S_IMDB, 'inherited': False}]
+        {'source': 'tmdb', 'url': S_TMDB, 'inherited': True, 'own': False},
+        {'source': 'imdb', 'url': S_IMDB, 'inherited': False, 'own': True}]
     # an untagged work of the series: the line, every link inherited
     lines = admin_client.get(f'/api/works/{bare}/adaptations/edit').json
     assert [ln['via'] for ln in lines] == [via]
@@ -938,3 +938,65 @@ def test_series_page_line_of_a_series_above_hidden(
     assert [x['url'] for x in top[0]['links']] == [S_TMDB, S_IMDB]
     sub = admin_client.get(f'/api/bookseries/{child}/adaptations').json
     assert [ln['key'] for ln in sub] == ['imdb:tt99999932']
+
+
+def test_work_save_own_link_removed_mixed_line(
+        admin_client, owned):  # noqa: F811
+    """ The work owns the TMDb link (the target, overrides
+    {title_fi: Y}), the series the article of the same item. Removing
+    the work's TMDb link moves the line to the article: the echoed
+    overrides are those of the line as it was. """
+    _tmdb_row({'title_fi': 'Y'})
+    _wiki_row({})
+    sid = _new_series('poisto')
+    _tag_series(sid, S_WIKI)
+    work = _new_work(sid)
+    _work_link(work, S_TMDB)
+    resp = _put(admin_client, f'/api/works/{work}/adaptations',
+                f'tmdb:{S_TMDB_ID}', [S_WIKI], {'title_fi': 'Y'})
+    assert resp.status_code == 200, resp.data
+    assert _work_links(work) == [] and _series_links(sid) == [S_WIKI]
+    assert _all_overrides() == {S_TMDB_ID: {'title_fi': 'Y'},
+                                S_WIKI_ID: {}}
+    assert 'Sovitus' not in _work_log(work)
+
+
+def test_work_edit_shared_link_inherited_and_own(
+        admin_client, owned):  # noqa: F811
+    """ A link held by both the work and its series is the series' too
+    (`inherited`) and the work's (`own`); dropping it removes only the
+    work's copy. """
+    sid, own, _ = _series_with_line()
+    _work_link(own, S_TMDB)
+    base = f'/api/works/{own}/adaptations'
+    line = admin_client.get(base + '/edit').json[0]
+    assert line['via']['id'] == sid
+    assert line['links'] == [
+        {'source': 'tmdb', 'url': S_TMDB, 'inherited': True,
+         'own': True},
+        {'source': 'imdb', 'url': S_IMDB, 'inherited': False,
+         'own': True}]
+    resp = _put(admin_client, base, line['key'], [S_IMDB])
+    assert resp.status_code == 200, resp.data
+    assert _work_links(own) == [S_IMDB]
+    assert _series_links(sid) == [S_TMDB]
+    assert resp.json[0]['links'][0] == {
+        'source': 'tmdb', 'url': S_TMDB, 'inherited': True, 'own': False}
+
+
+def test_add_from_wikidata_says_inherited(
+        admin_client, owned):  # noqa: F811
+    sid, own, bare = _series_with_line()
+    via = {'kind': 'bookseries', 'id': sid, 'name': f'{PREFIX} kirjat'}
+    for work_id in (bare, own):
+        resp = admin_client.post(
+            f'/api/works/{work_id}/adaptations/wikidata',
+            data={'qid': S_QID, 'save': False})
+        assert resp.status_code == 200, resp.data
+        assert resp.json['inherited'] is True
+        assert resp.json['via'] == via
+    # the series' own answer: not inherited
+    resp = admin_client.post(f'/api/bookseries/{sid}/adaptations/wikidata',
+                             data={'qid': S_QID, 'save': False})
+    assert resp.json['existing'] is True
+    assert resp.json['inherited'] is False and resp.json['via'] is None

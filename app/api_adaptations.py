@@ -90,8 +90,11 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     year_end, running, directors, channels, existing (the work already has
     this adaptation by its Wikipedia, Wikidata, TMDb or IMDb link), links_to_add
     ({source, url}, only those the work lacks), tag_to_add ("elokuva",
-    "tv-sarja" or null) and saved. A film the work already shows through
-    its series is existing with nothing to add (no links, no tag).
+    "tv-sarja" or null), saved, inherited and via. A film the work
+    already shows through its series (a line holding a link only the
+    series has) is existing with nothing to add (no links, no tag),
+    inherited true and via the series (or story); otherwise inherited is
+    false and via null.
     400: bad id or address, or not a film or
     series;
     502: Wikidata did not answer.
@@ -118,8 +121,9 @@ def api_work_adaptations_edit(workid: int) -> Response:
     (also in the public routes) has overridden (the field names typed by
     hand) and target ({source, source_id}: the row its overrides go to).
     The lines the work inherits from its series are included, with via as
-    in the public route; each link has inherited (true: the series' link,
-    edited on the series page; a link both own is false).
+    in the public route; each link has inherited (true: the series holds
+    it, also when the work holds it too) and own (true: the work holds
+    it). The form locks the details of a line whose via is set.
     """
     return make_api_response(adaptations_edit('work', workid))
 
@@ -136,17 +140,17 @@ def api_work_adaptation_save(workid: int) -> Response:
     @apiBody {String[]} links The line's links (at least one), each a TMDb,
     Wikipedia (fi/en), Wikidata, IMDb, Elonet or Internet Archive address.
     They replace the line's links on the work (removed addresses go in
-    every stored variant); a new Wikipedia article is read at once.
+    every stored variant; a link the series holds too may be dropped:
+    the work's copy goes); a new Wikipedia article is read at once.
     @apiBody {Object} [overrides] The complete set of fields typed by hand
     (kind "film"/"tv"/null, title_fi, orig_title, directors [], channels [],
     year_start, year_end, running); {} returns every field to the source.
     Stored on the line's own row, so every work showing it sees them.
     @apiDescription Answers the edit data as GET .../adaptations/edit.
-    Only the work's own links of the line are replaced: an inherited link
-    (from its series) in links is ignored when unchanged; a body that
-    drops or changes one, or (on a line holding any inherited link)
-    overrides that differ from those stored on the line's own row,
-    answers 400
+    Only the work's own links of the line are replaced: a link only its
+    series holds is ignored when unchanged; a body that drops or changes
+    one, or (on a line holding any such link) overrides that differ from
+    those the line had before the save, answers 400
     "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." (from a story:
     "Novellin linkkejä muokataan novellin sivulla.").
     400: a bad link or field (the message names it), an article that is not
@@ -230,7 +234,8 @@ def api_bookseries_adaptations_edit(seriesid: int) -> Response:
     @apiGroup Adaptation
     @apiPermission admin
     @apiDescription As GET /api/works/:id/adaptations/edit, for the
-    series' own lines (every link inherited false, via null). work_count
+    series' own lines (every link inherited false and own true, via
+    null). work_count
     counts every work showing the adaptation: the works of the series and
     its sub-series, and works with links of their own to it. 404 for an
     unknown series.
