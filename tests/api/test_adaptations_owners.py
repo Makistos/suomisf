@@ -586,3 +586,105 @@ def test_work_count_includes_inheriting_works(
         f'/api/bookseries/{sid}/adaptations/edit',
         f'/api/works/{other}/adaptations/edit')]
     assert counts == [4, 4]
+
+
+# --- Fix round 1: overrides, line lookup, new lines, Lisää sovitus -----
+
+
+def _wiki_row(overrides):
+    """ The series' English article of the same item (knows the TMDb id),
+    with overrides typed on it. """
+    session = new_session()
+    session.add(Adaptation(
+        source='wikipedia', source_id=S_WIKI_ID, kind='tv',
+        orig_title='Sovsarjatesti', year_start=2023, running=True,
+        channels=[], directors=[], tmdb_id=S_TMDB_ID, ext_ids={},
+        overrides=overrides))
+    session.commit()
+    session.close()
+
+
+def _all_overrides():
+    session = new_session()
+    try:
+        return {r.source_id: dict(r.overrides or {}) for r in session.query(
+            Adaptation).filter(Adaptation.source_id.in_(OWN_IDS))}
+    finally:
+        session.close()
+
+
+def _work_log(work_id):
+    from app.orm_decl import Log
+    session = new_session()
+    try:
+        return [r.field_name for r in session.query(Log).filter(
+            Log.table_name == 'Teos', Log.table_id == work_id)]
+    finally:
+        session.close()
+
+
+def test_work_save_mixed_line_overrides_unchanged(
+        admin_client, owned):  # noqa: F811
+    """ The work owns the target (TMDb), the series the article row with
+    its own override: the work can't reset or copy the overrides. """
+    _tmdb_row({'year_start': 2024})
+    _wiki_row({'title_fi': 'X'})
+    sid = _new_series('seka')
+    _tag_series(sid, S_WIKI)
+    work = _new_work(sid)
+    _work_link(work, S_TMDB)
+    path, key = f'/api/works/{work}/adaptations', f'tmdb:{S_TMDB_ID}'
+    before = _all_overrides()
+    resp = _put(admin_client, path, key, [S_TMDB, S_WIKI], {})
+    assert resp.status_code == 400 and resp.json['msg'] == SERIES_MSG
+    assert _all_overrides() == before and _work_log(work) == []
+    resp = _put(admin_client, path, key, [S_TMDB, S_IMDB, S_WIKI],
+                {'year_start': 2024})
+    assert resp.status_code == 200, resp.data
+    assert _work_links(work) == sorted([S_TMDB, S_IMDB])
+    assert _all_overrides() == before
+    assert 'Sovitus' not in _work_log(work)
+
+
+def test_work_save_finds_the_own_line_split_off(
+        admin_client, owned):  # noqa: F811
+    """ The own IMDb link changed to one of another item: the overrides go
+    to that new line, not to the series' line. """
+    sid, own, _ = _series_with_line()
+    _sql("UPDATE suomisf.adaptation SET overrides = '{\"title_fi\": "
+         "\"Sarja\"}' WHERE source_id = :s", s=S_TMDB_ID)
+    resp = _put(admin_client, f'/api/works/{own}/adaptations',
+                f'tmdb:{S_TMDB_ID}', [S_TMDB, S_OTHER_IMDB],
+                {'title_fi': 'Oma'})
+    assert resp.status_code == 200, resp.data
+    assert _work_links(own) == [S_OTHER_IMDB]
+    assert _all_overrides() == {S_TMDB_ID: {'title_fi': 'Sarja'},
+                                'tt99999932': {'title_fi': 'Oma'}}
+    assert sorted(ln['key'] for ln in resp.json) == [
+        'imdb:tt99999932', f'tmdb:{S_TMDB_ID}']
+
+
+def test_new_line_does_not_copy_series_link(
+        admin_client, owned):  # noqa: F811
+    sid, own, _ = _series_with_line()
+    resp = _put(admin_client, f'/api/works/{own}/adaptations', None,
+                [S_TMDB, S_OTHER_IMDB])
+    assert resp.status_code == 200, resp.data
+    assert _work_links(own) == sorted([S_IMDB, S_OTHER_IMDB])
+    assert _series_links(sid) == [S_TMDB]
+
+
+def test_add_from_wikidata_shown_through_series(
+        admin_client, owned):  # noqa: F811
+    _, _, bare = _series_with_line()
+    url = f'/api/works/{bare}/adaptations/wikidata'
+    resp = admin_client.post(url, data={'qid': S_QID, 'save': False})
+    assert resp.status_code == 200, resp.data
+    assert resp.json['existing'] is True
+    assert resp.json['links_to_add'] == [] and resp.json['tag_to_add'] \
+        is None
+    assert admin_client.post(url, data={
+        'qid': S_QID, 'save': True}).status_code == 200
+    assert _work_links(bare) == []
+    tags = admin_client.get(f'/api/works/{bare}').json['tags']
+    assert not {t['id'] for t in tags} & set(impl.ADAPTATION_TAGS)

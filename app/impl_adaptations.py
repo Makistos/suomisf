@@ -599,13 +599,24 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
     for source in ('elonet', 'archive'):
         if data.ext_ids.get(source):
             wanted.append({'source': source, 'source_id': data.ext_ids[source]})  # type: ignore[typeddict-item]
+    # already there = shown by the owner: its own links and, for a work,
+    # the lines it inherits from its series
+    own = _owner(kind, owner)
+    shown = owner_lines(session, kind, owner, private=True)
     present = {(p['source'], p['source_id'])
-               for p, _ in _parsed_links(owner)}
-    existing = any((w['source'], w['source_id']) in present for w in wanted + [item]
-                   if w['source'] in ('wikipedia', 'wikidata', 'tmdb', 'imdb'))
-    to_add = [w for w in wanted if (w['source'], w['source_id']) not in present]
+               for p, _ in _parsed_links(owner)} | {
+                   _pair(x['url']) for ln in shown for x in ln['links']}
+    keys = {(w['source'], w['source_id']) for w in wanted + [item]
+            if w['source'] in ('wikipedia', 'wikidata', 'tmdb', 'imdb')}
+    existing = bool(keys & present)
+    # a film shown through the series is edited there: nothing to add
+    inherited = any(
+        any(own not in x['_owners'] for x in ln['links'])
+        and keys & {_pair(x['url']) for x in ln['links']} for ln in shown)
+    to_add = [] if inherited else [
+        w for w in wanted if (w['source'], w['source_id']) not in present]
     tag_names = {name: tag_id for tag_id, name in ADAPTATION_TAGS.items()}
-    tag_to_add = None if _is_tagged(owner) else (
+    tag_to_add = None if _is_tagged(owner) or inherited else (
         'elokuva' if data.kind == 'film' else 'tv-sarja')
 
     if save:
@@ -807,10 +818,9 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
     old_urls: set = set()
     # url -> its owner, for the line's links that are not the owner's own
     inherited: Dict[str, Owner] = {}
+    shown = owner_lines(session, kind, obj, private=True)
     if key is not None:
-        line = next((ln for ln in owner_lines(session, kind, obj,
-                                              private=True)
-                     if ln['key'] == key), None)
+        line = next((ln for ln in shown if ln['key'] == key), None)
         if line is None:
             return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
         for x in line['links']:
@@ -821,6 +831,11 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
         dropped = [o for url, o in inherited.items() if url not in new]
         if dropped:
             return _refusal(dropped[0])
+    else:
+        # a new line's link already shown through the series stays there
+        inherited = {x['url']: x['_owners'][0] for ln in shown
+                     for x in ln['links']
+                     if own not in x['_owners'] and x['url'] in new}
     if not _is_tagged(obj):
         return ResponseType(spec.no_tag, HttpResponseCode.BAD_REQUEST.value)
     wanted = set(new)
@@ -870,7 +885,8 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
 
         line = next((ln for ln in owner_lines(session, kind, obj,
                                               private=True)
-                     if any(x['url'] in wanted for x in ln['links'])),
+                     if any(x['url'] in (new or wanted)
+                            for x in ln['links'])),
                     None)
         if line is None:
             session.rollback()
@@ -879,22 +895,19 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
         target = _key_pair(line['key'])
         rows = {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
             tuple_(Adaptation.source, Adaptation.source_id).in_(line['_srcs'] + [target]))}
-        own_pairs = {_pair(x['url']) for x in line['links']
-                     if own in x['_owners']}
-        # rows reached by an inherited link belong to the page it comes from
-        others = {_pair(x['url']) for x in line['links']
-                  if own not in x['_owners']}
         in_effect = {f: line[f] for f in line['overridden']}
-        if target not in own_pairs:
+        if any(own not in x['_owners'] for x in line['links']):
+            # details of a line holding an inherited link are edited where
+            # that link lives: the overrides must come back unchanged (a
+            # new line joining an inherited one may leave them out)
             stored = dict(rows[target].overrides or {}) \
                 if target in rows else {}
-            # a new line joining an inherited one may leave them out
             if overrides != stored and (key is not None or overrides):
                 session.rollback()
                 return _refusal(line['_via'])
         else:
             for pair, row in rows.items():
-                if pair != target and pair not in others and row.overrides:
+                if pair != target and row.overrides:
                     row.overrides = {}
             if target not in rows:
                 if target[0] in READABLE:

@@ -73,7 +73,9 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     year_end, running, directors, channels, existing (the work already has
     this adaptation by its Wikipedia, Wikidata, TMDb or IMDb link), links_to_add
     ({source, url}, only those the work lacks), tag_to_add ("elokuva",
-    "tv-sarja" or null) and saved. 400: bad id or address, or not a film or
+    "tv-sarja" or null) and saved. A film the work already shows through
+    its series is existing with nothing to add (no links, no tag).
+    400: bad id or address, or not a film or
     series;
     502: Wikidata did not answer.
     """
@@ -125,8 +127,9 @@ def api_work_adaptation_save(workid: int) -> Response:
     @apiDescription Answers the edit data as GET .../adaptations/edit.
     Only the work's own links of the line are replaced: an inherited link
     (from its series) in links is ignored when unchanged; a body that
-    drops or changes one, or overrides that differ from those stored on a
-    row the line reaches only through inherited links, answers 400
+    drops or changes one, or (on a line holding any inherited link)
+    overrides that differ from those stored on the line's own row,
+    answers 400
     "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." (from a story:
     "Novellin linkkejä muokataan novellin sivulla.").
     400: a bad link or field (the message names it), an article that is not

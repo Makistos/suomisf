@@ -3098,7 +3098,7 @@ tv-sarja and one link; `_new_series` / `_new_work` make PREFIX rows.
 | `test_untagged_series_gives_nothing` | 364 has the TMDb link but no tag | 3098 has no lines |
 | `test_existing_work_lines_unchanged` | 3272 with its own TMDb link | the exact line dict as before plus `via: None` |
 
-### Series adaptation routes and inherited links in the work editor (9 tests, `tests/api/test_adaptations_owners.py`)
+### Series adaptation routes and inherited links in the work editor (13 tests, `tests/api/test_adaptations_owners.py`)
 
 `/api/bookseries/:id/adaptations…` and the work edit, save and remove
 routes with series links. Everything is made by the tests: fixture `owned`
@@ -3121,6 +3121,18 @@ with its own IMDb link of the same item, and an untagged work of it.
 | `test_work_remove_keeps_series_links` | override on the TMDb row; remove the line on the tagged work; remove again | 200; the work's IMDb link gone, the series link and the override stay, both works still show the line; the second remove 409 (Review Focus 3) |
 | `test_work_save_refuses_inherited_link_change` | save without the series link, with it changed, with changed overrides (the TMDb row is reached only through the series); then with the IMDb link changed | 400 "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." three times, nothing changed; last 200: only the work's own link changes, the series link is not copied |
 | `test_work_count_includes_inheriting_works` | the two works, a work of a sub-series, another work with its own TMDb link | `work_count` 4 from the series' and from that work's edit data |
+
+Fix round 1 (4 tests, same file and fixture). `_wiki_row` stores the
+series' English article row of the item (knows the TMDb id) with
+overrides; `_all_overrides` maps the OWN_IDS rows to their overrides;
+`_work_log` lists a work's history fields.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_work_save_mixed_line_overrides_unchanged` | TMDb row `{year_start: 2024}` owned by the work (target), article row `{title_fi: X}` by the series; save `{}`; then the stored overrides with an own IMDb link added | first 400 (series message), no override changed, nothing logged; then 200, IMDb link added, overrides unchanged, no `Sovitus` log |
+| `test_work_save_finds_the_own_line_split_off` | series TMDb row `{title_fi: Sarja}`; the work's IMDb link changed to another item's, overrides `{title_fi: Oma}` | 200; `Oma` on the new IMDb row, `Sarja` kept; two lines |
+| `test_new_line_does_not_copy_series_link` | new line (key null) with the series' TMDb link and another IMDb link | 200; the work gets only the IMDb link |
+| `test_add_from_wikidata_shown_through_series` | Lisää sovitus of the series' film on the untagged work: preview, save | `existing`, no links, no tag; the save adds no links or tag |
 
 ---
 

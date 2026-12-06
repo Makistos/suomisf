@@ -603,8 +603,10 @@ The series' own films and TV series, mirroring the work routes
 
 All but the first require admin authentication. A work's edit data includes the lines it inherits from its series:
 each link has `inherited`, the line `via`; a work save or remove changes only the work's own links (400
-"Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for an inherited link dropped or changed, or overrides on a row
-reached only through the series; 409 for a remove of a line with none of the work's own links).
+"Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for an inherited link dropped or changed, or for overrides that
+differ from the stored ones on a line holding any inherited link; a new line's link the series already has is not
+copied; 409 for a remove of a line with none of the work's own links). Lisää sovitus on a work that already shows the
+film through its series answers `existing` with nothing to add.
 
 #### GET /api/filter/bookseries/{pattern}
 Filter book series by name pattern.
