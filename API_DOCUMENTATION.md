@@ -607,8 +607,8 @@ All but the first require admin authentication. A work's edit data includes the 
 each link has `inherited` (a series or story holds it, also when the work holds it too) and `own` (the work holds it),
 the line `via` (the form locks the details whenever it is set); a work save or remove changes only the work's own links
 (400 "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for a link only the series holds dropped or changed, or for
-overrides that differ from those the line had before the save on a line holding any such link; a link both hold may be
-dropped, which removes the work's copy; a new line's link the series already has is not copied; 409 for a remove of a
+overrides that differ from those the line had before the save on a line with a `via` before or after the save, also
+when the work holds every link of it; such a save writes no overrides; a link both hold may be dropped, which removes the work's copy; a new line's link the series already has is not copied; 409 for a remove of a
 line with none of the work's own links). Lisää sovitus on a work that already shows the film through its series answers
 `existing` with nothing to add, `inherited: true` and `via` (the series or story; both are `false` / null otherwise).
 

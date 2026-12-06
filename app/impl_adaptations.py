@@ -1006,8 +1006,10 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
     On a work, the links it inherits (from its series or a story) stay
     as they are: an unchanged one in the body is ignored, a dropped one
     is refused (a link the work holds too may be dropped: that removes
-    the work's copy), and so are changed overrides when the line holds
-    an inherited link; those are edited on the owner's page. """
+    the work's copy), and so are changed overrides when the line, before
+    or after the save, has a via (it holds a series' or story's link,
+    also one the work holds too); those are edited on the via's page,
+    and such a save writes no overrides. """
     key, links_in = body.get('key'), body.get('links')
     if key is not None and not isinstance(key, str):
         return ResponseType('Virheellinen sovitus.', HttpResponseCode.BAD_REQUEST.value)
@@ -1034,6 +1036,8 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
     # url -> its owner, for the line's links that are not the owner's own
     inherited: Dict[str, Owner] = {}
     shown_overrides: Dict[str, Any] = {}
+    # the via of the line as it was: its details are edited there
+    via_before: Optional[Owner] = None
     shown = owner_lines(session, kind, obj, private=True)
     if key is not None:
         line = next((ln for ln in shown if ln['key'] == key), None)
@@ -1044,6 +1048,7 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
                 old_urls.add(x['url'])
             else:
                 inherited[x['url']] = x['_owners'][0]
+        via_before = line['_via']
         dropped = [o for url, o in inherited.items() if url not in new]
         if dropped:
             return _refusal(dropped[0])
@@ -1117,10 +1122,12 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
         rows = {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
             tuple_(Adaptation.source, Adaptation.source_id).in_(line['_srcs'] + [target]))}
         in_effect = {f: line[f] for f in line['overridden']}
-        if any(own not in x['_owners'] for x in line['links']):
-            # details of a line holding an inherited link are edited where
-            # that link lives: the overrides must come back unchanged (a
-            # new line joining an inherited one may leave them out)
+        via = via_before or line['_via']
+        if via is not None:
+            # details of a line holding a series' or story's link (also
+            # one the owner holds too) are edited on that owner's page:
+            # the overrides must come back unchanged and no row's are
+            # written (a new line joining such a line may leave them out)
             if key is not None:
                 stored = shown_overrides
             else:
@@ -1128,7 +1135,7 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
                     if target in rows else {}
             if overrides != stored and (key is not None or overrides):
                 session.rollback()
-                return _refusal(line['_via'])
+                return _refusal(via)
         else:
             for pair, row in rows.items():
                 if pair != target and row.overrides:

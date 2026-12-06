@@ -149,8 +149,10 @@ def api_work_adaptation_save(workid: int) -> Response:
     @apiDescription Answers the edit data as GET .../adaptations/edit.
     Only the work's own links of the line are replaced: a link only its
     series holds is ignored when unchanged; a body that drops or changes
-    one, or (on a line holding any such link) overrides that differ from
-    those the line had before the save, answers 400
+    one, or (on a line with a via before or after the save: it holds a
+    series' link, also one the work holds too) overrides that differ
+    from those the line had before the save, answers 400; such a save
+    writes no overrides. 400
     "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." (from a story:
     "Novellin linkkejä muokataan novellin sivulla.").
     400: a bad link or field (the message names it), an article that is not

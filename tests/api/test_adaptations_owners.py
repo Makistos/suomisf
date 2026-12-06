@@ -648,18 +648,22 @@ def test_work_save_mixed_line_overrides_unchanged(
 
 def test_work_save_finds_the_own_line_split_off(
         admin_client, owned):  # noqa: F811
-    """ The own IMDb link changed to one of another item: the overrides go
-    to that new line, not to the series' line. """
+    """ The own IMDb link changed to one of another item: the line is
+    found and split off. The line had a via before the save, so its
+    overrides come back unchanged and none are written (lock fix). """
     sid, own, _ = _series_with_line()
     _sql("UPDATE suomisf.adaptation SET overrides = '{\"title_fi\": "
          "\"Sarja\"}' WHERE source_id = :s", s=S_TMDB_ID)
-    resp = _put(admin_client, f'/api/works/{own}/adaptations',
-                f'tmdb:{S_TMDB_ID}', [S_TMDB, S_OTHER_IMDB],
+    path, key = f'/api/works/{own}/adaptations', f'tmdb:{S_TMDB_ID}'
+    resp = _put(admin_client, path, key, [S_TMDB, S_OTHER_IMDB],
                 {'title_fi': 'Oma'})
+    assert resp.status_code == 400 and resp.json['msg'] == SERIES_MSG
+    assert _work_links(own) == [S_IMDB]
+    resp = _put(admin_client, path, key, [S_TMDB, S_OTHER_IMDB],
+                {'title_fi': 'Sarja'})
     assert resp.status_code == 200, resp.data
     assert _work_links(own) == [S_OTHER_IMDB]
-    assert _all_overrides() == {S_TMDB_ID: {'title_fi': 'Sarja'},
-                                'tt99999932': {'title_fi': 'Oma'}}
+    assert _all_overrides() == {S_TMDB_ID: {'title_fi': 'Sarja'}}
     assert sorted(ln['key'] for ln in resp.json) == [
         'imdb:tt99999932', f'tmdb:{S_TMDB_ID}']
 
@@ -1000,3 +1004,49 @@ def test_add_from_wikidata_says_inherited(
                              data={'qid': S_QID, 'save': False})
     assert resp.json['existing'] is True
     assert resp.json['inherited'] is False and resp.json['via'] is None
+
+
+# --- Lock fix: a line with a via keeps its overrides --------------------
+
+
+def _shared_line():
+    """ The series holds the article W (overrides {title_fi: X}); the
+    work holds W too and its own TMDb link, the line's key (target
+    overrides {year_start: 2024}). Every link of the line is the
+    work's own, but the series holds W. """
+    _tmdb_row({'year_start': 2024})
+    _wiki_row({'title_fi': 'X'})
+    sid = _new_series('jaettu')
+    _tag_series(sid, S_WIKI)
+    work = _new_work(sid)
+    _work_link(work, S_WIKI)
+    _work_link(work, S_TMDB)
+    return sid, work
+
+
+def test_work_save_shared_line_keeps_series_overrides(
+        admin_client, owned):  # noqa: F811
+    sid, work = _shared_line()
+    before = _all_overrides()
+    resp = _put(admin_client, f'/api/works/{work}/adaptations',
+                f'tmdb:{S_TMDB_ID}', [S_TMDB, S_WIKI, S_IMDB],
+                {'year_start': 2024})
+    assert resp.status_code == 200, resp.data
+    assert _work_links(work) == sorted([S_TMDB, S_WIKI, S_IMDB])
+    assert _all_overrides() == before
+    assert _all_overrides()[S_WIKI_ID] == {'title_fi': 'X'}
+    assert 'Sovitus' not in _work_log(work)
+    assert _series_links(sid) == [S_WIKI]
+
+
+def test_work_save_shared_line_refuses_changed_overrides(
+        admin_client, owned):  # noqa: F811
+    _, work = _shared_line()
+    before = _all_overrides()
+    resp = _put(admin_client, f'/api/works/{work}/adaptations',
+                f'tmdb:{S_TMDB_ID}', [S_TMDB, S_WIKI, S_IMDB],
+                {'year_start': 2025})
+    assert resp.status_code == 400 and resp.json['msg'] == SERIES_MSG
+    assert _work_links(work) == sorted([S_TMDB, S_WIKI])
+    assert _all_overrides() == before and _work_log(work) == []
+

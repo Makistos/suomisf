@@ -3130,7 +3130,7 @@ overrides; `_all_overrides` maps the OWN_IDS rows to their overrides;
 | Test | Input | Assertions |
 |------|-------|------------|
 | `test_work_save_mixed_line_overrides_unchanged` | TMDb row `{year_start: 2024}` owned by the work (target), article row `{title_fi: X}` by the series; save `{}`; then the stored overrides with an own IMDb link added | first 400 (series message), no override changed, nothing logged; then 200, IMDb link added, overrides unchanged, no `Sovitus` log |
-| `test_work_save_finds_the_own_line_split_off` | series TMDb row `{title_fi: Sarja}`; the work's IMDb link changed to another item's, overrides `{title_fi: Oma}` | 200; `Oma` on the new IMDb row, `Sarja` kept; two lines |
+| `test_work_save_finds_the_own_line_split_off` | series TMDb row `{title_fi: Sarja}`; the work's IMDb link changed to another item's, overrides `{title_fi: Oma}`; then echoing `{title_fi: Sarja}` | first 400 (the line had a via; series message), links unchanged; then 200, the IMDb link changed, `Sarja` kept and no override written on the new IMDb line; two lines |
 | `test_new_line_does_not_copy_series_link` | new line (key null) with the series' TMDb link and another IMDb link | 200; the work gets only the IMDb link |
 | `test_add_from_wikidata_shown_through_series` | Lisää sovitus of the series' film on the untagged work: preview, save | `existing`, no links, no tag; the save adds no links or tag |
 
@@ -3168,6 +3168,18 @@ Fixtures `inherited` (the Siilo case), `listing` and `owned` as above.
 | `test_work_save_own_link_removed_mixed_line` | TMDb row `{title_fi: Y}` owned by the work (target), article row `{}` by the series; save the TMDb line with only the article, echoing `{title_fi: Y}` | 200 (the echo is compared with the line's overrides before the save); the work's TMDb link gone, the series' article kept, no override written, no `Sovitus` log |
 | `test_work_edit_shared_link_inherited_and_own` | `_series_with_line`; the tagged work also gets the series' TMDb link; save without it | edit data: TMDb `inherited` and `own` true, IMDb `own` only, `via` the series; save 200: only the work's copy removed, the series keeps it, the line's TMDb link now `own` false |
 | `test_add_from_wikidata_says_inherited` | Lisää sovitus preview of the series' film on both works, then on the series | works: `inherited` true, `via` the series; series: `existing`, `inherited` false, `via` null |
+
+### Via lock in the backend (2 tests, `tests/api/test_adaptations_owners.py`)
+
+Fixture `owned`. `_shared_line` makes the case where every link of a
+work's line is its own but the series holds one: the series holds the
+English article W (row `{title_fi: X}`, knows the TMDb id); the tagged
+work holds W and its own TMDb link (the key, row `{year_start: 2024}`).
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_work_save_shared_line_keeps_series_overrides` | save the TMDb line echoing `{year_start: 2024}`, adding the own IMDb link | 200; the work has TMDb, W and IMDb; every override unchanged (W keeps `{title_fi: X}`); no `Sovitus` log; the series keeps W |
+| `test_work_save_shared_line_refuses_changed_overrides` | the same save with `{year_start: 2025}` | 400 series message; links, overrides and log unchanged |
 
 ---
 
