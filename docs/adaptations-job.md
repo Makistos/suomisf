@@ -8,7 +8,9 @@ the rest:
 - re-reads **series still running** whose reading is over 30 days old, until
   they get an end year;
 - re-reads items whose **last read failed** (TMDb down or slow during a save);
-- reads links of tagged works that were **never read**.
+- reads links that were **never read**, of tagged works and tagged book
+  series (`unread_links` walks every owner class: works, book series and
+  short stories).
 
 A Wikidata item that is not a film or series (the book's own item) is never
 read again. Design: suomisf-ui `docs/ui-redesign/pages/sovitukset.md`.
@@ -36,6 +38,13 @@ the rows were moved into `suomisf.adaptation` and `public.adaptation` was
 dropped. The `Adaptation` model now names its schema, so this table can't be
 created in `public` again; other models still follow the search path.
 
+## Rollout: book series adaptations (Part 2)
+
+No migration. Deploy the backend, then the frontend right after it: the
+old frontend misreads the book series items in `GET /api/adaptations` and
+the inherited lines in the work editor. Before the next job run, give the
+job's role the grants for book series and stories (Setup, step 3).
+
 ## Setup
 
 1. **The TMDb token** in the workstation's `.env` (and the server's, for the
@@ -52,6 +61,15 @@ created in `public` again; other models still follow the search path.
    GRANT SELECT ON suomisf.work, suomisf.worktag, suomisf.worklink, suomisf.tag TO tag_similarity;
    GRANT SELECT, INSERT, UPDATE ON suomisf.adaptation TO tag_similarity;
    GRANT USAGE ON SEQUENCE suomisf.adaptation_id_seq TO tag_similarity;
+   ```
+
+   Since book series adaptations (Part 2) the job also reads the series'
+   and stories' tags and links:
+
+   ```sql
+   GRANT SELECT ON suomisf.bookseries, suomisf.bookseriestag,
+       suomisf.bookserieslink, suomisf.shortstory, suomisf.storytag
+       TO tag_similarity;
    ```
 
 4. **A first run by hand:** `scripts/adaptations_job.sh` (or `--dev` for the
