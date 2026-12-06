@@ -370,6 +370,18 @@
       ]
      }
     ]
+   },
+   "sitelinks": {
+    "fiwiki": {
+     "site": "fiwiki",
+     "title": "Ruohometsän kansa (televisiosarja)",
+     "url": "https://fi.wikipedia.org/wiki/Ruohomets%C3%A4n_kansa_(televisiosarja)"
+    },
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Watership Down (1999 TV series)",
+     "url": "https://en.wikipedia.org/wiki/Watership_Down_(1999_TV_series)"
+    }
    }
   }
  }

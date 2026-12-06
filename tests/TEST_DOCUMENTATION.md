@@ -2918,6 +2918,61 @@ folders), Test Admin, edition 86 and a temporary issue of magazine 12
 
 ---
 
+## Sovitukset: Wikipedia Link Tests
+
+**Files:** `tests/test_adaptation_links.py`, `tests/test_adaptation_sources.py`,
+`tests/api/test_adaptations.py`, `tests/api/test_works_extra.py`
+
+A Wikipedia article is an adaptation link only when a film or series row is
+stored for it (migration 057); a work's other Wikipedia links (usually the
+book's own article) are ordinary links and never read. Design: suomisf-ui
+`docs/ui-redesign/pages/sovitukset.md`, "Wikipedia links and Muokkaa
+sovituksia". **Fixtures:** `tests/fixtures/adaptations/wikipedia_*.json`
+(real Wikipedia page lookups saved by `scripts/capture_adaptation_fixtures.py`;
+the Wikidata fixtures now keep their `fiwiki` / `enwiki` sitelinks) and
+`wikipedia_canonical_vectors.json` (shared with suomisf-ui). API tests use
+Test Admin, works 2949 and 3272 (tagged elokuva) with stand-in readers; their
+links and rows are put back afterwards.
+
+### Address parsing (24 cases, `tests/test_adaptation_links.py`)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_wikipedia_vectors[...]` | each vector: encoded and plain titles, ä, `'`, `&`, `?`, `%`, `/`, spaces, `m.` host, fragment, query, lower-case first letter; `sv.`, `www.`, `/w/index.php`, empty title, look-alike host | `source_id` and canonical address as in the file, or None |
+
+### Readers (15 tests, `tests/test_adaptation_sources.py`)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_wikidata_gives_the_finnish_article` | Q114819 | `ext_ids['wikipedia'] == 'fi:Dyyni_(vuoden_1984_elokuva)'` |
+| `test_wikidata_gives_the_english_article_when_there_is_no_finnish_one` | Q847094 | the en article |
+| `test_wikidata_without_fi_or_en_article_gives_none` | Q114819 without sitelinks | no `wikipedia` key |
+| `test_resolve_wikipedia[...]` | fi film, en-only series, en redirect | Q114819, Q847094, Q23572; the page's own language asked |
+| `test_resolve_missing_page_is_not_an_adaptation` | missing fi page | `NotAnAdaptation` |
+| `test_resolve_wikipedia_down` | connection error | `AdaptationReadError`, not `NotAnAdaptation` |
+| `test_resolve_wikipedia_only_asks_fi_or_en[...]` | `evil.example/#:Dune`, `sv:Dune`, `fi`, `:Dune`, `FI.evil:Dune` | `NotAnAdaptation`; no request made (the host comes from the id) |
+| `test_read_wikipedia_film` | fi Dune 1984 article | film, Dyyni, 1984; `ext_ids['wikidata'] == 'Q114819'` |
+| `test_read_wikipedia_book_article_is_not_an_adaptation` | fi Dune novel article | `NotAnAdaptation` |
+
+### Lines (6 tests, `tests/api/test_adaptations.py`)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_book_wikipedia_article_is_an_ordinary_link` | work 2949 saved with the novel's fi article | no reader called, no row, no lines; the link stays on the work |
+| `test_stored_wikipedia_article_is_a_line` | stored row; link as a mobile/space/fragment variant | one line `wikipedia:fi:…`, canonical link, details, not TMDb data; work on `/api/adaptations` |
+| `test_wikipedia_joins_the_tmdb_line` | TMDb link + stored article, same IMDb id | one `tmdb:movie/841` line with both links |
+| `test_wikidata_link_joins_the_wikipedia_line_of_its_item` | article row and Wikidata item without IMDb ids | one line: Wikipedia, Wikidata |
+| `test_rejected_wikipedia_row_is_no_line` | stored row with a "ei elokuva eikä sarja" error | no lines |
+| `test_running_wikipedia_series_is_refreshed_through_its_reader` | running article row 31 days old | `refresh` calls the `wikipedia` reader |
+
+### Admin filter (1 test, `tests/api/test_works_extra.py`)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_random_incomplete_adaptation_link_stored_wikipedia` | a tagged work without adaptation links gets an unstored article, then a stored one | total unchanged, then one less |
+
+---
+
 ## Book Suggestion Tests
 
 **File:** `tests/api/test_suggestions.py`

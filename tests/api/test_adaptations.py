@@ -23,7 +23,10 @@ DUNE_TMDB = 'https://www.themoviedb.org/movie/841-dune'
 DUNE_IMDB = 'https://www.imdb.com/title/tt0087182/'
 DUNE_WIKIDATA = 'https://www.wikidata.org/wiki/Q114819'
 NOVEL_WIKIDATA = 'https://www.wikidata.org/wiki/Q190192'
-TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192')
+DUNE_WIKIPEDIA_ID = 'fi:Dyyni_(vuoden_1984_elokuva)'
+DUNE_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(vuoden_1984_elokuva)'
+NOVEL_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(romaani)'
+TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192', DUNE_WIKIPEDIA_ID, 'fi:Dyyni_(romaani)')
 ELONET = 'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
 ARCHIVE = 'https://archive.org/details/lost_world'
 
@@ -42,10 +45,11 @@ DUNE = AdaptationData(kind='film', orig_title='Dune', title_fi='Dyyni', year_sta
 class Readers:
     """ Stand-in readers that count their calls. """
 
-    def __init__(self, tmdb=None, wikidata=None):
+    def __init__(self, tmdb=None, wikidata=None, wikipedia=None):
         self.calls = []
         self._tmdb = tmdb or (lambda sid: DUNE)
         self._wikidata = wikidata or (lambda qid: DUNE)
+        self._wikipedia = wikipedia or (lambda sid: DUNE)
 
     def __call__(self):
         def tmdb(sid):
@@ -55,7 +59,11 @@ class Readers:
         def wikidata(qid):
             self.calls.append(('wikidata', qid))
             return self._wikidata(qid)
-        return {'tmdb': tmdb, 'wikidata': wikidata}
+
+        def wikipedia(sid):
+            self.calls.append(('wikipedia', sid))
+            return self._wikipedia(sid)
+        return {'tmdb': tmdb, 'wikidata': wikidata, 'wikipedia': wikipedia}
 
 
 def _rows():
@@ -426,3 +434,85 @@ def test_add_needs_admin(client):
 
 def test_unknown_work_404(client):
     assert client.get('/api/works/99999999/adaptations').status_code == 404
+
+
+# --- Wikipedia links (2026-12-06): an adaptation link only when its row is stored ---------------------------
+
+def _store_wikipedia_row(source_id, data, error=None):
+    """ A Wikipedia article stored as a film or series, as Lisää sovitus will store it. """
+    session = new_session()
+    session.add(Adaptation(source='wikipedia', source_id=source_id, kind=data.kind,
+                           orig_title=data.orig_title, title_fi=data.title_fi,
+                           year_start=data.year_start, year_end=data.year_end, running=data.running,
+                           directors=data.directors, channels=data.channels, imdb_id=data.imdb_id,
+                           tmdb_id=data.tmdb_id, ext_ids=data.ext_ids, error=error,
+                           fetched_at=datetime.datetime.now()))
+    session.commit()
+
+
+DUNE_BY_WIKIPEDIA = AdaptationData(**{**DUNE.__dict__, 'ext_ids': {'wikidata': 'Q114819', '_v': '1'}})
+
+
+def test_book_wikipedia_article_is_an_ordinary_link(admin_client, restore, monkeypatch):
+    """ A tagged work's Wikipedia link with no stored row (the book's own article) is never read. """
+    readers = Readers()
+    monkeypatch.setattr(impl, 'default_readers', readers)
+    _set_links(admin_client, 2949, [NOVEL_WIKIPEDIA])
+    assert readers.calls == [] and _rows() == {}
+    assert admin_client.get('/api/works/2949/adaptations').json == []
+    assert [x['link'] for x in admin_client.get('/api/works/2949').json['links']] == [NOVEL_WIKIPEDIA]
+
+
+def test_stored_wikipedia_article_is_a_line(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, DUNE_BY_WIKIPEDIA)
+    # a variant of the address: spaces, the mobile host, a fragment
+    _set_links(admin_client, 2949, ['https://fi.m.wikipedia.org/wiki/Dyyni (vuoden 1984 elokuva)#Juoni'])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    line = lines[0]
+    assert line['key'] == f'wikipedia:{DUNE_WIKIPEDIA_ID}'
+    assert line['links'] == [{'source': 'wikipedia', 'url': DUNE_WIKIPEDIA}]
+    assert (line['title_fi'], line['read'], line['tmdb_data']) == ('Dyyni', True, False)
+    assert 2949 in [w['id'] for w in admin_client.get('/api/adaptations').json]
+
+
+def test_wikipedia_joins_the_tmdb_line(admin_client, restore, monkeypatch):
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, DUNE_BY_WIKIPEDIA)
+    _set_links(admin_client, 2949, [DUNE_TMDB, DUNE_WIKIPEDIA])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert lines[0]['key'] == 'tmdb:movie/841'
+    assert [x['source'] for x in lines[0]['links']] == ['tmdb', 'wikipedia']
+
+
+def test_wikidata_link_joins_the_wikipedia_line_of_its_item(admin_client, restore, monkeypatch):
+    """ No IMDb or TMDb id to join by: the Wikidata link finds the line through the article's item. """
+    no_ids = AdaptationData(**{**DUNE.__dict__, 'imdb_id': None})
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: no_ids))
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, AdaptationData(**{**DUNE_BY_WIKIPEDIA.__dict__, 'imdb_id': None}))
+    _set_links(admin_client, 2949, [DUNE_WIKIDATA, DUNE_WIKIPEDIA])
+    lines = admin_client.get('/api/works/2949/adaptations').json
+    assert len(lines) == 1
+    assert [x['source'] for x in lines[0]['links']] == ['wikipedia', 'wikidata']
+
+
+def test_rejected_wikipedia_row_is_no_line(admin_client, restore, monkeypatch):
+    """ A stored article whose item later stopped being a film or series drops out. """
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, DUNE_BY_WIKIPEDIA, error='ei elokuva eikä sarja: Q114819')
+    _set_links(admin_client, 2949, [DUNE_WIKIPEDIA])
+    assert admin_client.get('/api/works/2949/adaptations').json == []
+
+
+def test_running_wikipedia_series_is_refreshed_through_its_reader(admin_client, restore):
+    got = AdaptationData(**{**DUNE_BY_WIKIPEDIA.__dict__, 'kind': 'tv', 'running': True})
+    _store_wikipedia_row(DUNE_WIKIPEDIA_ID, got)
+    session = new_session()
+    row = session.query(Adaptation).filter_by(source='wikipedia', source_id=DUNE_WIKIPEDIA_ID).one()
+    row.fetched_at = datetime.datetime.now() - datetime.timedelta(days=31)
+    session.commit()
+    readers = Readers(wikipedia=lambda sid: got)
+    impl.refresh(session, datetime.datetime.now(), readers=readers())
+    assert ('wikipedia', DUNE_WIKIPEDIA_ID) in readers.calls

@@ -25,6 +25,17 @@ WIKIDATA_ITEMS = ['Q114819', 'Q23572', 'Q190192', 'Q847094', 'Q477516']
 # P4947 / P4983: the TMDb movie / series id, to join a Wikidata line to the work's TMDb line
 WIKIDATA_PROPS = ['P31', 'P57', 'P577', 'P449', 'P580', 'P582', 'P345', 'P1476', 'P4947', 'P4983',
                   'P2346', 'P724']  # Elonet, Internet Archive
+# Wikipedia page -> Wikidata item lookups (Sovitukset Wikipedia links): file name -> (language, title)
+WIKIPEDIA_PAGES = {
+    'wikipedia_fi_film.json': ('fi', None),          # Dune 1984's own fi article, from its sitelinks
+    'wikipedia_en_only.json': ('en', None),          # Hitchhiker's Guide 1981: en article only
+    'wikipedia_redirect.json': ('en', 'Game of thrones'),
+    'wikipedia_missing.json': ('fi', 'Ei tällaista sivua qq'),
+    'wikipedia_fi_book.json': ('fi', None),          # the Dune novel's fi article
+}
+WIKIPEDIA_FROM_ITEM = {'wikipedia_fi_film.json': ('Q114819', 'fiwiki'),
+                       'wikipedia_en_only.json': ('Q847094', 'enwiki'),
+                       'wikipedia_fi_book.json': ('Q190192', 'fiwiki')}
 # Dune 1984, Dune: Part Two, Game of Thrones, House of the Dragon, Frank Herbert's Dune
 TMDB_ITEMS = ['movie/841', 'movie/693134', 'tv/1399', 'tv/94997', 'tv/19566']
 TMDB_APPEND = {'movie': 'credits,external_ids,translations,alternative_titles',
@@ -42,6 +53,9 @@ def trim_entity(entity: dict) -> dict:
         'id': entity['id'],
         'labels': {k: v for k, v in entity.get('labels', {}).items() if k in ('fi', 'en')},
         'claims': {p: entity['claims'][p] for p in WIKIDATA_PROPS if p in entity.get('claims', {})},
+        # the article Lisää sovitus links: fi first, else en
+        'sitelinks': {k: {f: v[f] for f in ('site', 'title', 'url') if f in v}
+                      for k, v in entity.get('sitelinks', {}).items() if k in ('fiwiki', 'enwiki')},
     }
 
 
@@ -59,6 +73,14 @@ def capture_wikidata(qid: str) -> None:
             'languages': 'fi|en', 'format': 'json'})
         r.raise_for_status()
         save(f'wikidata_labels_{qid}.json', r.json())
+
+
+def capture_wikipedia(name: str, lang: str, title: str) -> None:
+    r = requests.get(f'https://{lang}.wikipedia.org/w/api.php', headers=UA, timeout=20, params={
+        'action': 'query', 'prop': 'pageprops', 'ppprop': 'wikibase_item', 'redirects': '1',
+        'titles': title, 'format': 'json', 'formatversion': '2'})
+    r.raise_for_status()
+    save(name, r.json())
 
 
 def trim_tmdb(data: dict) -> dict:
@@ -93,6 +115,12 @@ def main() -> int:
     only_tmdb = '--tmdb' in sys.argv
     for qid in [] if only_tmdb else WIKIDATA_ITEMS:
         capture_wikidata(qid)
+    for name, (lang, title) in ({} if only_tmdb else WIKIPEDIA_PAGES).items():
+        if title is None:
+            qid, site = WIKIPEDIA_FROM_ITEM[name]
+            with open(os.path.join(OUT, f'wikidata_{qid}.json'), encoding='utf-8') as f:
+                title = json.load(f)['entities'][qid]['sitelinks'][site]['title']
+        capture_wikipedia(name, lang, title)
     key = os.environ.get('TMDB_API_KEY') or dotenv_values().get('TMDB_API_KEY')
     if not key:
         print('TMDB_API_KEY not set: TMDb fixtures skipped')

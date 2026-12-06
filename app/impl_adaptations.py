@@ -1,7 +1,10 @@
 """ Sovitukset: films and TV series connected to works.
 
 A work tagged with one of ADAPTATION_TAGS that has TMDb, Wikidata or IMDb
-links is listed. TMDb and Wikidata items are read once into the adaptation
+links, or a Wikipedia article stored as a film or series, is listed. A
+Wikipedia link counts only when its row exists: rows are made by Lisää
+sovitus and the edit form, never by a work save (a work's Wikipedia link is
+usually the book's own article). TMDb and Wikidata items are read once into the adaptation
 table, right after an admin's save makes a work tagged and linked
 (read_new_adaptations); running series and failed reads are refreshed by
 scripts/adaptations_refresh.py. IMDb is never read: its links are only
@@ -15,7 +18,7 @@ import os
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from sqlalchemy import text, tuple_
+from sqlalchemy import func, text, tuple_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -23,7 +26,7 @@ from app import app
 from app.adaptation_links import ParsedLink, canonical_url, parse_adaptation_link
 from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
                                     AdaptationReadError, NotAnAdaptation, read_tmdb,
-                                    read_wikidata)
+                                    read_wikidata, read_wikipedia)
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes
@@ -42,7 +45,7 @@ def default_readers() -> Readers:
     """ The real readers; tests replace this function. """
     key = os.environ.get('TMDB_API_KEY', '')
     return {'tmdb': lambda sid: read_tmdb(sid, api_key=key),
-            'wikidata': read_wikidata}
+            'wikidata': read_wikidata, 'wikipedia': read_wikipedia}
 
 
 def _is_tagged(work: Any) -> bool:
@@ -183,7 +186,8 @@ def _add_link(line: Dict[str, Any], source: str, url: str) -> None:
 
 
 def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]) -> List[Dict[str, Any]]:
-    """ One line per adaptation (spec point 7): TMDb first, then Wikidata, then IMDb links join by IMDb id. """
+    """ One line per adaptation (spec point 7): TMDb first, then Wikipedia and Wikidata, then IMDb links
+    join by IMDb id. A Wikipedia link without a usable row is no adaptation link. """
     lines: Dict[str, Dict[str, Any]] = {}
     by_imdb = lambda imdb: next((l for l in lines.values() if imdb and l['_imdb'] == imdb), None)
     def by_ext(source: str, sid: str) -> Optional[Dict[str, Any]]:
@@ -192,7 +196,7 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             if ext.get(source) == sid or (source == 'archive' and sid in (ext.get('archive_ids') or '').split()):
                 return line
         return None
-    for source in ('tmdb', 'wikidata', 'imdb', 'elonet', 'archive'):
+    for source in ('tmdb', 'wikipedia', 'wikidata', 'imdb', 'elonet', 'archive'):
         for parsed, url in links:
             if parsed['source'] != source:
                 continue
@@ -210,12 +214,21 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
                     lines[key] = _line(key)
                     _add_link(lines[key], source, url)
                 continue
+            if source == 'wikidata':
+                # the item of a Wikipedia line already shown
+                target = next((ln for ln in lines.values() if ln['_ext'].get('wikidata') == sid), None)
+                if target:
+                    _add_link(target, source, url)
+                    continue
             row = rows.get((source, sid))
-            if source == 'wikidata' and row is not None and (row.error or '').startswith(NOT_AN_ADAPTATION):
+            if source in ('wikidata', 'wikipedia') and row is not None \
+                    and (row.error or '').startswith(NOT_AN_ADAPTATION):
                 continue
             # a row with data stays usable when a later re-read failed: the details shown stay
             usable = row is not None and row.kind is not None
-            if source == 'wikidata' and usable:
+            if source == 'wikipedia' and not usable:
+                continue
+            if source in ('wikidata', 'wikipedia') and usable:
                 target = by_imdb(row.imdb_id) or lines.get(f'tmdb:{row.tmdb_id}')
                 if target:
                     _add_link(target, source, url)
@@ -240,11 +253,21 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
 
 
 def _rows_for(session: Any, links: List[Tuple[ParsedLink, str]]) -> Dict[Tuple[str, str], Any]:
-    pairs = list({(p['source'], p['source_id']) for p, _ in links if p['source'] in ('tmdb', 'wikidata')})
+    pairs = list({(p['source'], p['source_id']) for p, _ in links
+                  if p['source'] in ('tmdb', 'wikidata', 'wikipedia')})
     if not pairs:
         return {}
     return {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
         tuple_(Adaptation.source, Adaptation.source_id).in_(pairs))}
+
+
+def stored_wikipedia_links(session: Any) -> List[str]:
+    """ The addresses of the Wikipedia articles stored as films or series: the only
+    Wikipedia links that are adaptation links. """
+    rows = session.query(Adaptation.source_id).filter(
+        Adaptation.source == 'wikipedia', Adaptation.kind.isnot(None),
+        ~func.coalesce(Adaptation.error, '').startswith(NOT_AN_ADAPTATION)).all()
+    return [canonical_url({'source': 'wikipedia', 'source_id': r.source_id}) for r in rows]
 
 
 def work_adaptation_lines(session: Any, work: Any,

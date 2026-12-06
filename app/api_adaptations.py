@@ -19,10 +19,12 @@ def api_adaptations() -> Response:
     @apiGroup Adaptation
     @apiPermission none
     @apiDescription Works tagged elokuva or tv-sarja that have TMDb,
-    Wikidata or IMDb links, each with id, title, pubyear, author_str,
+    Wikidata or IMDb links, or a Wikipedia article stored as a film or
+    series (other Wikipedia links are ordinary links), each with id, title, pubyear, author_str,
     genres ({abbr, name}), bookseries ({id, name} or null), cover
     ({image_src, thumb_src} or null) and lines: one per adaptation with
-    key ("tmdb:movie/841", "wikidata:Q114819", "imdb:tt0087182"), kind
+    key ("tmdb:movie/841", "wikipedia:fi:Dyyni_(vuoden_1984_elokuva)",
+    "wikidata:Q114819", "imdb:tt0087182"), kind
     ("film", "tv" or null), title_fi, orig_title, year_start, year_end,
     running, directors, channels, links ({source, url}), read (false for
     an item not read yet or that failed, and for an IMDb-only line) and

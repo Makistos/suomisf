@@ -1,0 +1,15 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 1879923,
+    "ns": 0,
+    "title": "The Hitchhiker's Guide to the Galaxy (TV series)",
+    "pageprops": {
+     "wikibase_item": "Q847094"
+    }
+   }
+  ]
+ }
+}

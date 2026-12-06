@@ -146,6 +146,8 @@ def apply_test_migrations():
     _apply_migration_055()
     # Apply migration 056 (Sovitukset: other sites' ids)
     _apply_migration_056()
+    # Apply migration 057 (Sovitukset: Wikipedia articles)
+    _apply_migration_057()
 
 
 MIGRATIONS_DIR = os.path.join(
@@ -218,6 +220,10 @@ MIGRATION_056_SQL = os.path.join(
     MIGRATIONS_DIR, '056_adaptation_ext_ids.sql'
 )
 
+MIGRATION_057_SQL = os.path.join(
+    MIGRATIONS_DIR, '057_adaptation_wikipedia.sql'
+)
+
 
 def _apply_migration_028():
     """Apply migration 028 SQL (user email column) to the test database."""
@@ -277,6 +283,19 @@ def _apply_migration_056():
     if result.returncode != 0:
         raise RuntimeError(f"Migration 056 failed: {result.stderr[:400]}")
     print("[setup] Migration 056 applied")
+
+
+def _apply_migration_057():
+    """Apply migration 057 SQL (Sovitukset: Wikipedia articles)."""
+    print("[setup] Applying migration 057...")
+    result = subprocess.run(
+        ['psql', '-U', DB_USER, '-d', TEST_DB_NAME, '-f', MIGRATION_057_SQL,
+         '-v', 'ON_ERROR_STOP=1'],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"Migration 057 failed: {result.stderr[:400]}")
+    print("[setup] Migration 057 applied")
 
 
 def _apply_migration_055():

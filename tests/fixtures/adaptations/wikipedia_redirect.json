@@ -1,0 +1,21 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "redirects": [
+   {
+    "from": "Game of thrones",
+    "to": "Game of Thrones"
+   }
+  ],
+  "pages": [
+   {
+    "pageid": 20715044,
+    "ns": 0,
+    "title": "Game of Thrones",
+    "pageprops": {
+     "wikibase_item": "Q23572"
+    }
+   }
+  ]
+ }
+}

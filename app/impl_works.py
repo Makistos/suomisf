@@ -11,7 +11,7 @@ from marshmallow import exceptions
 from app.impl_helpers import objects_differ, str_differ
 from app.impl_logs import log_changes, log_list_change, log_tag_change
 from app.route_helpers import new_session
-from app.impl_adaptations import ADAPTATION_TAGS
+from app.impl_adaptations import ADAPTATION_TAGS, stored_wikipedia_links
 from app.impl import (ResponseType, set_language, check_int,
                       get_join_changes)
 from app.orm_decl import (Awarded, AntikvaariWorkProduct, Edition,
@@ -1687,6 +1687,7 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
 
         # Build the WHERE conditions
         conditions = []
+        query_params: Dict[str, Any] = {}
 
         # Work-level conditions
         work_fields = set(missing_fields) & valid_work_fields
@@ -1731,8 +1732,11 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
 
             elif field == 'adaptation_link':
                 # Sovitukset: tagged elokuva / tv-sarja but no TMDb, IMDb or
-                # Wikidata link to read the adaptation from
+                # Wikidata link, or Wikipedia article stored as a film or
+                # series, to read the adaptation from
                 tag_ids = ', '.join(str(int(t)) for t in ADAPTATION_TAGS)
+                query_params['wikipedia_links'] = stored_wikipedia_links(
+                    session)
                 conditions.append(f"""(
                     EXISTS (
                         SELECT 1 FROM worktag wt4
@@ -1742,7 +1746,9 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
                         WHERE wl4.work_id = w.id
                         AND (wl4.link ILIKE '%themoviedb.org/%'
                              OR wl4.link ILIKE '%imdb.com/%'
-                             OR wl4.link ILIKE '%wikidata.org/%')
+                             OR wl4.link ILIKE '%wikidata.org/%'
+                             OR wl4.link = ANY(
+                                 CAST(:wikipedia_links AS text[])))
                     ))""")
 
         # Edition-level conditions (except image which needs special handling)
@@ -1818,7 +1824,8 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
             {join_clause}
             WHERE {where_clause}
             """
-            total_count = session.execute(text(count_query)).scalar() or 0
+            total_count = session.execute(
+                text(count_query), query_params).scalar() or 0
 
             query = f"""
             SELECT w.id
@@ -1830,7 +1837,7 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
             """
 
             work_ids = session.execute(
-                text(query), {'count': count}).fetchall()
+                text(query), {'count': count, **query_params}).fetchall()
 
         if not work_ids:
             return ResponseType("No works found matching the criteria",

@@ -35,15 +35,13 @@ _WIKIPEDIA_HOST = re.compile(r'^(fi|en)\.(?:m\.)?wikipedia\.org$')
 _WIKIPEDIA_SAFE = ";@$!*(),/~:"
 
 
-def _wikipedia_title(path: str) -> Optional[str]:
-    """ The article title as MediaWiki stores it: spaces as underscores, no
-    repeated or outer underscores, the first letter in upper case (fi and en
-    are case-sensitive after it only). """
-    if not path.startswith('/wiki/'):
-        return None
-    raw = unquote(path[len('/wiki/'):])
-    title = re.sub(r'[ _]+', '_', raw).strip('_')
-    return title[:1].upper() + title[1:] if title else None
+def wikipedia_id(lang: str, title: str) -> Optional[str]:
+    """ 'fi:Dyyni_(romaani)' from a language and a title as MediaWiki stores
+    it: spaces as underscores, no repeated or outer underscores, the first
+    letter in upper case (fi and en are case-sensitive after it only). None
+    for an empty title. """
+    title = re.sub(r'[ _]+', '_', title).strip('_')
+    return f'{lang}:{title[:1].upper()}{title[1:]}' if title else None
 
 
 def _host_is(host: str, domain: str) -> bool:
@@ -76,11 +74,11 @@ def parse_adaptation_link(url: str) -> Optional[ParsedLink]:
         m = _ELONET.match(path)
         if m:
             return {'source': 'elonet', 'source_id': m[1]}
-    elif _WIKIPEDIA_HOST.match(host):
-        title = _wikipedia_title(path)
-        if title:
-            lang = host.split('.', 1)[0]
-            return {'source': 'wikipedia', 'source_id': f'{lang}:{title}'}
+    elif _WIKIPEDIA_HOST.match(host) and path.startswith('/wiki/'):
+        sid = wikipedia_id(host.split('.', 1)[0],
+                           unquote(path[len('/wiki/'):]))
+        if sid:
+            return {'source': 'wikipedia', 'source_id': sid}
     elif _host_is(host, 'archive.org'):
         m = _ARCHIVE.match(path)
         if m:

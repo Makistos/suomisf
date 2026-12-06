@@ -515,6 +515,18 @@
       ]
      }
     ]
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Game of Thrones",
+     "url": "https://en.wikipedia.org/wiki/Game_of_Thrones"
+    },
+    "fiwiki": {
+     "site": "fiwiki",
+     "title": "Game of Thrones",
+     "url": "https://fi.wikipedia.org/wiki/Game_of_Thrones"
+    }
    }
   }
  }

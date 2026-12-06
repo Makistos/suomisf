@@ -684,6 +684,13 @@
       ]
      }
     ]
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "The Hitchhiker's Guide to the Galaxy (TV series)",
+     "url": "https://en.wikipedia.org/wiki/The_Hitchhiker%27s_Guide_to_the_Galaxy_(TV_series)"
+    }
    }
   }
  }

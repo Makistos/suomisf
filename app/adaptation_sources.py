@@ -1,7 +1,8 @@
 """ Reads a film's or series' details from TMDb or Wikidata (Sovitukset).
 
 TMDb is the main source; Wikidata is read for an adaptation without a TMDb
-link, and for the Finnish title a TMDb item lacks. IMDb is never read.
+link, and for the Finnish title a TMDb item lacks. A Wikipedia article is
+read through its Wikidata item. IMDb is never read.
 Every request has a 5 s timeout and any failure raises AdaptationReadError,
 whose message is stored in adaptation.error. The `get` parameter is
 requests.get, replaceable in tests. Design: suomisf-ui
@@ -13,6 +14,8 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Literal, Optional
 
 import requests
+
+from app.adaptation_links import wikipedia_id
 
 TIMEOUT = 5.0
 USER_AGENT = {'User-Agent': 'SuomiSF-bibliografia/1.0 (https://www.sf-bibliografia.fi)'}
@@ -199,12 +202,49 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         chosen = (archive or (lambda ids: choose_archive_item(ids, timeout=timeout)))(archive_ids)
         if chosen:
             ext_ids['archive'] = chosen
+    # the article Lisää sovitus links instead of the item: Finnish, else English
+    for lang in ('fi', 'en'):
+        title = (entity.get('sitelinks', {}).get(f'{lang}wiki') or {}).get('title')
+        article = wikipedia_id(lang, title) if title else None
+        if article:
+            ext_ids['wikipedia'] = article
+            break
     return AdaptationData(
         kind=kind, orig_title=orig, title_fi=_finnish((labels.get('fi') or {}).get('value'), orig),
         year_start=start, year_end=end, running=running,
         directors=[names[i] for i in director_ids if i in names],
         channels=[names[i] for i in channel_ids if i in names],
         imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id, ext_ids=ext_ids)
+
+
+def resolve_wikipedia(source_id: str, *, timeout: float = TIMEOUT, get: Get = requests.get) -> str:
+    """ The Wikidata item of a Wikipedia article ('fi:Dyyni_(romaani)'), redirects followed.
+    NotAnAdaptation when the page does not exist or has no item. """
+    lang, _, title = source_id.partition(':')
+    # the host comes from the id: only the two wikis Sovitukset links, whatever the caller passes
+    if lang not in ('fi', 'en') or not title:
+        raise NotAnAdaptation(f'{NOT_AN_ADAPTATION}: {source_id} ei ole suomen- tai englanninkielinen Wikipedia-sivu')
+    data = _json(get, f'https://{lang}.wikipedia.org/w/api.php', {
+        'action': 'query', 'prop': 'pageprops', 'ppprop': 'wikibase_item', 'redirects': '1',
+        'titles': title, 'format': 'json', 'formatversion': '2'}, timeout)
+    try:
+        pages = data['query']['pages']
+    except (KeyError, TypeError) as exp:
+        raise AdaptationReadError(f'{source_id}: unexpected answer') from exp
+    qid = next((p.get('pageprops', {}).get('wikibase_item') for p in pages if isinstance(p, dict)), None)
+    if not qid or not re.fullmatch(r'Q\d+', qid):
+        raise NotAnAdaptation(f'{NOT_AN_ADAPTATION}: Wikipedia-sivua {source_id} ei löydy Wikidatasta')
+    return qid
+
+
+def read_wikipedia(source_id: str, *, timeout: float = TIMEOUT, get: Get = requests.get,
+                   archive: Optional[Callable[[list[str]], Optional[str]]] = None) -> AdaptationData:
+    """ The film or series a Wikipedia article is about, read from its Wikidata item;
+    NotAnAdaptation for anything else (the book's own article). """
+    qid = resolve_wikipedia(source_id, timeout=timeout, get=get)
+    data = read_wikidata(qid, timeout=timeout, get=get, archive=archive)
+    data.ext_ids['wikidata'] = qid
+    return data
 
 
 def wikidata_fi_label(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get) -> Optional[str]:

@@ -1801,7 +1801,7 @@ class WorkLink(Base):
 
 
 class Adaptation(Base):
-    """ A film or series read from TMDb or Wikidata (Sovitukset, migration 055).
+    """ A film or series read from TMDb, Wikidata or a Wikipedia article (Sovitukset, migration 055).
 
     Shared by every work linking the item; the works and links listed are
     worked out from worklink and the tags, so this only caches the source.
@@ -1812,7 +1812,8 @@ class Adaptation(Base):
     __table_args__ = {'schema': 'suomisf'}
     id = Column(Integer, primary_key=True)
     source = Column(String(10), nullable=False)
-    source_id = Column(String(40), nullable=False)
+    # 'fi:Dyyni_(vuoden_1984_elokuva)' for a Wikipedia article (migration 057)
+    source_id = Column(String(300), nullable=False)
     kind = Column(String(4))
     orig_title = Column(Text())
     title_fi = Column(Text())

@@ -12,7 +12,8 @@ import pytest
 import requests
 
 from app.adaptation_sources import (AdaptationReadError, NotAnAdaptation, choose_archive_item,
-                                    read_tmdb, read_wikidata, wikidata_fi_label)
+                                    read_tmdb, read_wikidata, read_wikipedia, resolve_wikipedia,
+                                    wikidata_fi_label)
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures', 'adaptations')
 
@@ -193,7 +194,7 @@ def test_live_tmdb():
 
 def test_wikidata_ext_ids_elonet():
     data = read_wikidata('Q114819', get=wikidata_get('Q114819'), archive=lambda ids: None)
-    assert data.ext_ids == {'elonet': '115493', '_v': '1'}
+    assert data.ext_ids == {'elonet': '115493', '_v': '1', 'wikipedia': 'fi:Dyyni_(vuoden_1984_elokuva)'}
 
 
 def test_wikidata_ext_ids_archive_chosen_from_the_items_ids():
@@ -285,3 +286,89 @@ def test_wikidata_merged_item_read_under_its_new_id():
             return _Response({'entities': {'Q999114819': data['entities']['Q114819']}})
         return _Response(_fixture('wikidata_labels_Q114819.json'))
     assert read_wikidata('Q114819', get=get).year_start == 1984
+
+
+# --- Wikipedia links (Sovitukset, 2026-12-06): the article Lisää sovitus stores, and its lookup -------------------
+
+def test_wikidata_gives_the_finnish_article():
+    data = read_wikidata('Q114819', get=wikidata_get('Q114819'))
+    assert data.ext_ids['wikipedia'] == 'fi:Dyyni_(vuoden_1984_elokuva)'
+
+
+def test_wikidata_gives_the_english_article_when_there_is_no_finnish_one():
+    data = read_wikidata('Q847094', get=wikidata_get('Q847094'))
+    assert data.ext_ids['wikipedia'] == "en:The_Hitchhiker's_Guide_to_the_Galaxy_(TV_series)"
+
+
+def test_wikidata_without_fi_or_en_article_gives_none():
+    entity = _fixture('wikidata_Q114819.json')
+    entity['entities']['Q114819']['sitelinks'] = {}
+
+    def get(url, params=None, headers=None, timeout=None):
+        if 'Special:EntityData' in url:
+            return _Response(entity)
+        return _Response(_fixture('wikidata_labels_Q114819.json'))
+    assert 'wikipedia' not in read_wikidata('Q114819', get=get).ext_ids
+
+
+def wikipedia_get(page_fixture, status=200):
+    """ A stand-in for requests.get serving one Wikipedia page lookup, then the Wikidata item it names. """
+    calls = []
+
+    def get(url, params=None, headers=None, timeout=None):
+        assert headers and 'sf-bibliografia.fi' in headers['User-Agent']
+        assert timeout == 5.0
+        calls.append(url)
+        if 'wikipedia.org/w/api.php' in url:
+            assert params['prop'] == 'pageprops' and params['redirects'] == '1'
+            return _Response(_fixture(page_fixture), status)
+        qid = next(iter(_fixture(page_fixture)['query']['pages']))['pageprops']['wikibase_item']
+        if 'Special:EntityData' in url:
+            return _Response(_fixture(f'wikidata_{qid}.json'))
+        return _Response(_fixture(f'wikidata_labels_{qid}.json'))
+    get.calls = calls
+    return get
+
+
+@pytest.mark.parametrize('source_id, page, qid', [
+    ('fi:Dyyni_(vuoden_1984_elokuva)', 'wikipedia_fi_film.json', 'Q114819'),
+    ("en:The_Hitchhiker's_Guide_to_the_Galaxy_(TV_series)", 'wikipedia_en_only.json', 'Q847094'),
+    ('en:Game_of_thrones', 'wikipedia_redirect.json', 'Q23572'),
+])
+def test_resolve_wikipedia(source_id, page, qid):
+    get = wikipedia_get(page)
+    assert resolve_wikipedia(source_id, get=get) == qid
+    assert get.calls[0].startswith(f'https://{source_id[:2]}.wikipedia.org/')
+
+
+def test_resolve_missing_page_is_not_an_adaptation():
+    with pytest.raises(NotAnAdaptation):
+        resolve_wikipedia('fi:Ei_tällaista_sivua_qq', get=wikipedia_get('wikipedia_missing.json'))
+
+
+def test_resolve_wikipedia_down():
+    def get(url, params=None, headers=None, timeout=None):
+        raise requests.ConnectionError('down')
+    with pytest.raises(AdaptationReadError) as exp:
+        resolve_wikipedia('fi:Dyyni', get=get)
+    assert not isinstance(exp.value, NotAnAdaptation)
+
+
+def test_read_wikipedia_film():
+    data = read_wikipedia('fi:Dyyni_(vuoden_1984_elokuva)', get=wikipedia_get('wikipedia_fi_film.json'))
+    assert (data.kind, data.title_fi, data.year_start) == ('film', 'Dyyni', 1984)
+    assert data.ext_ids['wikidata'] == 'Q114819'
+
+
+def test_read_wikipedia_book_article_is_not_an_adaptation():
+    with pytest.raises(NotAnAdaptation):
+        read_wikipedia('fi:Dyyni_(romaani)', get=wikipedia_get('wikipedia_fi_book.json'))
+
+
+@pytest.mark.parametrize('source_id', ['evil.example/#:Dune', 'sv:Dune', 'fi', ':Dune', 'FI.evil:Dune'])
+def test_resolve_wikipedia_only_asks_fi_or_en(source_id):
+    """ The request host comes from the id's language: anything but fi or en is refused before any request. """
+    def get(url, params=None, headers=None, timeout=None):
+        raise AssertionError(f'requested {url}')
+    with pytest.raises(NotAnAdaptation):
+        resolve_wikipedia(source_id, get=get)

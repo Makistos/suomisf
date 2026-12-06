@@ -563,6 +563,62 @@
           "type": "wikibase-entityid"
          },
          "datatype": "wikibase-item"
+        },
+        {
+         "snaktype": "value",
+         "property": "P291",
+         "hash": "080ac48e01e1496aef1a1016d6d870ce07032c0f",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 408,
+           "id": "Q408"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        },
+        {
+         "snaktype": "value",
+         "property": "P291",
+         "hash": "0a04593d08cbf7e3266dcb4ca0b01da704269a28",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 145,
+           "id": "Q145"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        },
+        {
+         "snaktype": "value",
+         "property": "P291",
+         "hash": "86e3c9e36cb9ab232786f2f33c349a43f58530ac",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 27,
+           "id": "Q27"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        },
+        {
+         "snaktype": "value",
+         "property": "P291",
+         "hash": "d030038c836f9ed0d37c69cb8c389d689ebeb05a",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 30,
+           "id": "Q30"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
         }
        ]
       },
@@ -647,6 +703,63 @@
         },
         "snaks-order": [
          "P854"
+        ]
+       },
+       {
+        "hash": "edfd5b6560ee5330d058cb890a6268b9e8a6c75b",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "6ff43c6ce02fc9e2012771b5595093e7f0c33162",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 37312,
+             "id": "Q37312"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P854": [
+          {
+           "snaktype": "value",
+           "property": "P854",
+           "hash": "244870b3032ab9d4ec1f987b1785a1a1d65de8d3",
+           "datavalue": {
+            "value": "https://www.imdb.com/title/tt0087182/releaseinfo/",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "08ace64eb7e28d18d399174b7ff2d8dd86a39203",
+           "datavalue": {
+            "value": {
+             "time": "+2026-12-05T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P854",
+         "P813"
         ]
        }
       ]
@@ -912,6 +1025,18 @@
       ]
      }
     ]
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Dune (1984 film)",
+     "url": "https://en.wikipedia.org/wiki/Dune_(1984_film)"
+    },
+    "fiwiki": {
+     "site": "fiwiki",
+     "title": "Dyyni (vuoden 1984 elokuva)",
+     "url": "https://fi.wikipedia.org/wiki/Dyyni_(vuoden_1984_elokuva)"
+    }
    }
   }
  }

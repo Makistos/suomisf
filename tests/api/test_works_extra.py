@@ -259,6 +259,52 @@ class TestRandomIncompleteWorks(BaseAPITest):
                 session.commit()
             session.close()
 
+    def test_random_incomplete_adaptation_link_stored_wikipedia(self, api_client):
+        """adaptation_link: a Wikipedia article stored as a film takes the
+        work off the list; an article with no stored row (the book's own)
+        does not."""
+        session = new_session()
+        work = None
+        film = 'https://fi.wikipedia.org/wiki/Qq_elokuva'
+        book = 'https://fi.wikipedia.org/wiki/Qq_romaani'
+
+        def total():
+            return api_client.post('/api/works/random/incomplete', data={
+                'count': 100, 'missing_fields': ['adaptation_link']}).data['total']
+        try:
+            before = total()
+            work = session.execute(text("""
+                SELECT w.id FROM suomisf.work w
+                WHERE EXISTS (SELECT 1 FROM suomisf.worktag t
+                              WHERE t.work_id = w.id AND t.tag_id IN (401, 424))
+                AND NOT EXISTS (SELECT 1 FROM suomisf.worklink l WHERE l.work_id = w.id
+                    AND (l.link ILIKE '%themoviedb.org/%' OR l.link ILIKE '%imdb.com/%'
+                         OR l.link ILIKE '%wikidata.org/%'))
+                ORDER BY w.id LIMIT 1""")).scalar()
+            session.execute(text(
+                "INSERT INTO suomisf.worklink (work_id, link, description) "
+                "VALUES (:w, :l, 'qq_wp')"), {'w': work, 'l': book})
+            session.commit()
+            assert total() == before
+            session.execute(text(
+                "INSERT INTO suomisf.worklink (work_id, link, description) "
+                "VALUES (:w, :l, 'qq_wp')"), {'w': work, 'l': film})
+            session.execute(text(
+                "INSERT INTO suomisf.adaptation (source, source_id, kind, orig_title) "
+                "VALUES ('wikipedia', 'fi:Qq_elokuva', 'film', 'Qq')"))
+            session.commit()
+            assert total() == before - 1
+        finally:
+            session.rollback()
+            session.execute(text(
+                "DELETE FROM suomisf.adaptation WHERE source_id = 'fi:Qq_elokuva'"))
+            if work is not None:
+                session.execute(text(
+                    "DELETE FROM suomisf.worklink WHERE work_id = :w AND description = 'qq_wp'"),
+                    {'w': work})
+            session.commit()
+            session.close()
+
     def test_random_incomplete_kirjasampo_link(self, api_client):
         """kirjasampo_link: works without a Kirjasampo link, leaving out
         those tagged as missing from Kirjasampo (tag id, not name)."""
