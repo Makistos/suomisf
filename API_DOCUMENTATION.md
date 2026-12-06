@@ -609,7 +609,7 @@ the line `via` (the form locks the details whenever it is set); a work save or r
 (400 "Kirjasarjan linkkejä muokataan kirjasarjan sivulla." for a link only the series holds dropped or changed, or for
 overrides that differ from those the line had before the save on a line with a `via` before or after the save, also
 when the work holds every link of it; such a save writes no overrides; a link both hold may be dropped, which removes the work's copy; a new line's link the series already has is not copied; 409 for a remove of a
-line with none of the work's own links). Lisää sovitus on a work that already shows the film through its series answers
+line with none of the work's own links). Lisää sovitus on a work that already shows the film through its series (a line with a `via`) answers
 `existing` with nothing to add, `inherited: true` and `via` (the series or story; both are `false` / null otherwise).
 
 #### GET /api/filter/bookseries/{pattern}

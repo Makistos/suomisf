@@ -811,7 +811,6 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
             wanted.append({'source': source, 'source_id': data.ext_ids[source]})  # type: ignore[typeddict-item]
     # already there = shown by the owner: its own links and, for a work,
     # the lines it inherits from its series
-    own = _owner(kind, owner)
     shown = owner_lines(session, kind, owner, private=True)
     present = {(p['source'], p['source_id'])
                for p, _ in _parsed_links(owner)} | {
@@ -820,8 +819,8 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
             if w['source'] in ('wikipedia', 'wikidata', 'tmdb', 'imdb')}
     existing = bool(keys & present)
     # a film shown through the series is edited there: nothing to add
-    match = next((ln for ln in shown
-                  if any(own not in x['_owners'] for x in ln['links'])
+    # (a line with a via, also when the owner holds every link of it)
+    match = next((ln for ln in shown if ln['_via'] is not None
                   and keys & {_pair(x['url']) for x in ln['links']}), None)
     inherited = match is not None
     to_add = [] if inherited else [

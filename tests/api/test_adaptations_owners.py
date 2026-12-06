@@ -1050,3 +1050,21 @@ def test_work_save_shared_line_refuses_changed_overrides(
     assert _work_links(work) == sorted([S_TMDB, S_WIKI])
     assert _all_overrides() == before and _work_log(work) == []
 
+
+def test_add_from_wikidata_shared_only_line_inherited(
+        admin_client, owned):  # noqa: F811
+    """ The work holds the series' TMDb link and nothing else: the film
+    is shown through the series, so nothing is added. """
+    sid, own, _ = _series_with_line()
+    _sql('DELETE FROM suomisf.worklink WHERE work_id = :w', w=own)
+    _work_link(own, S_TMDB)
+    url = f'/api/works/{own}/adaptations/wikidata'
+    resp = admin_client.post(url, data={'qid': S_QID, 'save': False})
+    assert resp.status_code == 200, resp.data
+    assert resp.json['inherited'] is True
+    assert resp.json['via']['id'] == sid
+    assert resp.json['links_to_add'] == [] and resp.json['tag_to_add'] \
+        is None
+    assert admin_client.post(url, data={
+        'qid': S_QID, 'save': True}).status_code == 200
+    assert _work_links(own) == [S_TMDB]

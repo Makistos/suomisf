@@ -91,8 +91,9 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     this adaptation by its Wikipedia, Wikidata, TMDb or IMDb link), links_to_add
     ({source, url}, only those the work lacks), tag_to_add ("elokuva",
     "tv-sarja" or null), saved, inherited and via. A film the work
-    already shows through its series (a line holding a link only the
-    series has) is existing with nothing to add (no links, no tag),
+    already shows through its series (a line with a via: it holds a
+    series' or story's link, also one the work holds too) is existing
+    with nothing to add (no links, no tag),
     inherited true and via the series (or story); otherwise inherited is
     false and via null.
     400: bad id or address, or not a film or

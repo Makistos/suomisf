@@ -3169,7 +3169,7 @@ Fixtures `inherited` (the Siilo case), `listing` and `owned` as above.
 | `test_work_edit_shared_link_inherited_and_own` | `_series_with_line`; the tagged work also gets the series' TMDb link; save without it | edit data: TMDb `inherited` and `own` true, IMDb `own` only, `via` the series; save 200: only the work's copy removed, the series keeps it, the line's TMDb link now `own` false |
 | `test_add_from_wikidata_says_inherited` | Lisää sovitus preview of the series' film on both works, then on the series | works: `inherited` true, `via` the series; series: `existing`, `inherited` false, `via` null |
 
-### Via lock in the backend (2 tests, `tests/api/test_adaptations_owners.py`)
+### Via lock in the backend (3 tests, `tests/api/test_adaptations_owners.py`)
 
 Fixture `owned`. `_shared_line` makes the case where every link of a
 work's line is its own but the series holds one: the series holds the
@@ -3180,6 +3180,7 @@ work holds W and its own TMDb link (the key, row `{year_start: 2024}`).
 |------|-------|------------|
 | `test_work_save_shared_line_keeps_series_overrides` | save the TMDb line echoing `{year_start: 2024}`, adding the own IMDb link | 200; the work has TMDb, W and IMDb; every override unchanged (W keeps `{title_fi: X}`); no `Sovitus` log; the series keeps W |
 | `test_work_save_shared_line_refuses_changed_overrides` | the same save with `{year_start: 2025}` | 400 series message; links, overrides and log unchanged |
+| `test_add_from_wikidata_shared_only_line_inherited` | `_series_with_line`; the tagged work's only link is the series' TMDb link; Lisää sovitus preview, then save | `inherited` true, `via` the series, no links or tag to add; the save leaves the work with only its TMDb link |
 
 ---
 
