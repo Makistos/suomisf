@@ -37,6 +37,8 @@ WIKIPEDIA_FROM_ITEM = {'wikipedia_fi_film.json': ('Q114819', 'fiwiki'),
                        'wikipedia_en_only.json': ('Q847094', 'enwiki'),
                        'wikipedia_fi_book.json': ('Q190192', 'fiwiki')}
 # Dune 1984, Dune: Part Two, Game of Thrones, House of the Dragon, Frank Herbert's Dune
+# fi article, en-only, a book item, a missing item: the batched sitelinks lookup (wikipedia_articles)
+SITELINK_ITEMS = ['Q114819', 'Q847094', 'Q190192', 'Q999999999']
 TMDB_ITEMS = ['movie/841', 'movie/693134', 'tv/1399', 'tv/94997', 'tv/19566']
 TMDB_APPEND = {'movie': 'credits,external_ids,translations,alternative_titles',
                'tv': 'external_ids,translations,alternative_titles'}
@@ -83,6 +85,14 @@ def capture_wikipedia(name: str, lang: str, title: str) -> None:
     save(name, r.json())
 
 
+def capture_sitelinks() -> None:
+    r = requests.get('https://www.wikidata.org/w/api.php', headers=UA, timeout=20, params={
+        'action': 'wbgetentities', 'ids': '|'.join(SITELINK_ITEMS), 'props': 'sitelinks',
+        'sitefilter': 'fiwiki|enwiki', 'format': 'json'})
+    r.raise_for_status()
+    save('wikidata_sitelinks.json', r.json())
+
+
 def trim_tmdb(data: dict) -> dict:
     """ The fields the reader uses: titles, dates, status, networks, the IMDb id,
     the Finnish translation and Finnish alternative titles, the directors. """
@@ -112,6 +122,9 @@ def capture_tmdb(source_id: str, key: str) -> None:
 
 
 def main() -> int:
+    if '--sitelinks' in sys.argv:
+        capture_sitelinks()
+        return 0
     only_tmdb = '--tmdb' in sys.argv
     for qid in [] if only_tmdb else WIKIDATA_ITEMS:
         capture_wikidata(qid)

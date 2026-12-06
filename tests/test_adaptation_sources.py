@@ -13,7 +13,7 @@ import requests
 
 from app.adaptation_sources import (AdaptationReadError, NotAnAdaptation, choose_archive_item,
                                     read_tmdb, read_wikidata, read_wikipedia, resolve_wikipedia,
-                                    wikidata_fi_label)
+                                    wikidata_fi_label, wikipedia_articles)
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures', 'adaptations')
 
@@ -372,3 +372,52 @@ def test_resolve_wikipedia_only_asks_fi_or_en(source_id):
         raise AssertionError(f'requested {url}')
     with pytest.raises(NotAnAdaptation):
         resolve_wikipedia(source_id, get=get)
+
+
+def sitelinks_get(calls, status=200, data=None):
+    """ A stand-in for requests.get serving the captured wbgetentities sitelinks answer, filtered to the asked ids. """
+    def get(url, params=None, headers=None, timeout=None):
+        assert headers and 'sf-bibliografia.fi' in headers['User-Agent']
+        assert params['action'] == 'wbgetentities' and params['props'] == 'sitelinks'
+        ids = params['ids'].split('|')
+        calls.append(ids)
+        answer = data if data is not None else _fixture('wikidata_sitelinks.json')
+        if 'entities' in answer:
+            answer = {**answer, 'entities': {k: v for k, v in answer['entities'].items() if k in ids}}
+        return _Response(answer, status)
+    return get
+
+
+def test_wikipedia_articles_fi_else_en_else_none():
+    calls = []
+    got = wikipedia_articles(['Q114819', 'Q847094', 'Q999999999'], get=sitelinks_get(calls))
+    assert got == {'Q114819': 'fi:Dyyni_(vuoden_1984_elokuva)',
+                   'Q847094': "en:The_Hitchhiker's_Guide_to_the_Galaxy_(TV_series)",
+                   'Q999999999': None}
+    assert len(calls) == 1
+
+
+def test_wikipedia_articles_asks_50_items_at_a_time():
+    calls = []
+    qids = [f'Q{i}' for i in range(1, 121)]
+    got = wikipedia_articles(qids, get=sitelinks_get(calls))
+    assert [len(c) for c in calls] == [50, 50, 20]
+    assert set(got) == set(qids) and all(v is None for v in got.values())
+
+
+def test_wikipedia_articles_merged_item_answers_under_its_target():
+    data = {'entities': {'Q114819': {**_fixture('wikidata_sitelinks.json')['entities']['Q114819'],
+                                     'redirects': {'from': 'Q1', 'to': 'Q114819'}}}}
+    got = wikipedia_articles(['Q1'], get=lambda *a, **k: _Response(data))
+    assert got == {'Q1': 'fi:Dyyni_(vuoden_1984_elokuva)'}
+
+
+def test_wikipedia_articles_error_raises():
+    with pytest.raises(AdaptationReadError):
+        wikipedia_articles(['Q114819'], get=sitelinks_get([], status=503))
+    with pytest.raises(AdaptationReadError):
+        wikipedia_articles(['Q114819'], get=sitelinks_get([], data={'error': {'code': 'maxlag'}}))
+
+
+def test_wikipedia_articles_nothing_to_ask():
+    assert wikipedia_articles([], get=lambda *a, **k: pytest.fail('no request')) == {}

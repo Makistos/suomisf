@@ -41,15 +41,17 @@ def main(argv=None) -> int:
         print(f'{var} is not set (.env).', file=sys.stderr)
         return 2
     database = (make_url(db_url).database or '?') + (' (production)' if args.prod else '')
+    print(f'{database}: connecting…', flush=True)
     try:
-        session = sessionmaker(bind=create_engine(db_url))()
+        # an unreachable host (tunnel not open) fails in 10 s instead of hanging on the TCP timeout
+        session = sessionmaker(bind=create_engine(db_url, connect_args={'connect_timeout': 10}))()
         session.execute(text('SET search_path TO suomisf, public'))
     except OperationalError as exp:
         print(f'No connection to {database}: {str(exp.orig).strip().splitlines()[0]}', file=sys.stderr)
         return 3
-    report = convert_wikidata_links(session, apply=args.apply, user_id=args.user_id)
-    for line in report:
-        print(line)
+    print(f"{database}: looking up the films' and series' Wikipedia articles…", flush=True)
+    report = convert_wikidata_links(session, apply=args.apply, user_id=args.user_id,
+                                    out=lambda line: print(line, flush=True))
     done = sum(1 for line in report if line.startswith(('converted', 'removed')))
     print(f"{database}: {done} {'changed' if args.apply else 'to change (dry run)'}, "
           f"{len(report) - done} kept or failed.")

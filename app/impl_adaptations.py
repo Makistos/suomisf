@@ -28,7 +28,7 @@ from app import app
 from app.adaptation_links import ParsedLink, canonical_url, parse_adaptation_link
 from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
                                     AdaptationReadError, NotAnAdaptation, read_tmdb,
-                                    read_wikidata, read_wikipedia)
+                                    read_wikidata, read_wikipedia, wikipedia_articles)
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
@@ -727,21 +727,37 @@ _ROW_FIELDS = ('kind', 'orig_title', 'title_fi', 'year_start', 'year_end', 'runn
 
 
 def convert_wikidata_links(session: Any, apply: bool, user_id: Optional[int] = None,
-                           read: Callable[[str], AdaptationData] = read_wikidata) -> List[str]:
+                           articles_of: Callable[[List[str]], Dict[str, Optional[str]]] = wikipedia_articles,
+                           out: Optional[Callable[[str], None]] = None) -> List[str]:
     """ Swaps each Wikidata link of a film or series (book items untouched) for the item's Finnish,
     else English, Wikipedia article; deletes it when the work already has that article. The article
     gets a row copied from the item's (no read) with the item's overrides moved to it, and each work's
     history a 'Linkit' row in user_id's name. The article comes from the item's row when stored, else
-    from one read per item. apply False changes nothing; a second run finds nothing to do. One report
-    line per link: converted / removed / kept (no article) / failed. """
+    from one batched sitelinks lookup (articles_of) for all the other items. apply False changes
+    nothing; a second run finds nothing to do. One report line per link: converted / removed / kept
+    (no article) / failed; each also goes to `out` as it is found. """
     if apply and not user_id:
         raise ValueError('--apply needs the admin user id for the history rows')
     items = {r.source_id: r for r in session.query(Adaptation).filter(Adaptation.source == 'wikidata')
              if r.kind is not None and not (r.error or '').startswith(NOT_AN_ADAPTATION)}
-    articles: Dict[str, Optional[str]] = {}
     report: List[str] = []
+
+    def say(line: str) -> None:
+        report.append(line)
+        if out:
+            out(line)
+
     works = session.query(Work).filter(Work.links.any(WorkLink.link.ilike('%wikidata.org%'))).options(
         selectinload(Work.links)).order_by(Work.id).all()
+    linked = {p['source_id'] for w in works for p in (parse_adaptation_link(x.link) for x in w.links)
+              if p and p['source'] == 'wikidata' and p['source_id'] in items}
+    articles: Dict[str, Optional[str]] = {q: items[q].ext_ids['wikipedia'] for q in linked
+                                          if (items[q].ext_ids or {}).get('wikipedia')}
+    lookup_error = None
+    try:
+        articles.update(articles_of(sorted(linked - set(articles))) if linked - set(articles) else {})
+    except AdaptationReadError as exp:
+        lookup_error = str(exp)
     for work in works:
         old_links = links_old_value(work.links)
         changed = False
@@ -752,18 +768,15 @@ def convert_wikidata_links(session: Any, apply: bool, user_id: Optional[int] = N
             qid = parsed['source_id']
             item = items[qid]
             if qid not in articles:
-                try:
-                    articles[qid] = (item.ext_ids or {}).get('wikipedia') or read(qid).ext_ids.get('wikipedia')
-                except AdaptationReadError as exp:
-                    report.append(f'failed {work.id} {work.title}: {qid}: {exp}')
-                    continue
+                say(f'failed {work.id} {work.title}: {qid}: {lookup_error or "not in the lookup answer"}')
+                continue
             article = articles[qid]
             if not article:
-                report.append(f'kept {work.id} {work.title}: {qid} has no Finnish or English article')
+                say(f'kept {work.id} {work.title}: {qid} has no Finnish or English article')
                 continue
             url = canonical_url({'source': 'wikipedia', 'source_id': article})
             duplicate = any(url == u for other, u in _work_link_urls(work) if other is not link)
-            report.append(f"{'removed' if duplicate else 'converted'} {work.id} {work.title}: {link.link} -> {url}")
+            say(f"{'removed' if duplicate else 'converted'} {work.id} {work.title}: {link.link} -> {url}")
             if not apply:
                 continue
             if duplicate:

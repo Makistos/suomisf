@@ -7,8 +7,6 @@ Design: suomisf-ui docs/ui-redesign/pages/sovitukset.md, "Wikipedia links and
 Muokkaa sovituksia".
 """
 
-import dataclasses
-
 import pytest
 
 from app.adaptation_sources import AdaptationData, AdaptationReadError
@@ -28,17 +26,17 @@ DUNE = AdaptationData(kind='film', orig_title='Dune', title_fi='Dyyni', year_sta
 
 
 class Reads:
-    """ A stand-in for read_wikidata that counts its calls. """
+    """ A stand-in for wikipedia_articles (the batched sitelinks lookup) that records each batch. """
 
-    def __init__(self, result=DUNE):
+    def __init__(self, result=DUNE_ARTICLE):
         self.calls = []
         self.result = result
 
-    def __call__(self, qid):
-        self.calls.append(qid)
+    def __call__(self, qids):
+        self.calls.append(list(qids))
         if isinstance(self.result, Exception):
             raise self.result
-        return self.result
+        return dict.fromkeys(qids, self.result)
 
 
 @pytest.fixture
@@ -81,7 +79,7 @@ def _links(session):
 def test_dry_run_reports_and_writes_nothing(db):
     _link(db, DUNE_WIKIDATA)
     _row(db, DUNE_QID)
-    report = convert_wikidata_links(db, apply=False, read=Reads())
+    report = convert_wikidata_links(db, apply=False, articles_of=Reads())
     assert any(line.startswith('converted') and DUNE_WIKIPEDIA in line for line in report)
     assert DUNE_WIKIDATA in _links(db) and DUNE_WIKIPEDIA not in _links(db)
     assert db.query(Adaptation).filter_by(source='wikipedia').count() == 0
@@ -90,7 +88,7 @@ def test_dry_run_reports_and_writes_nothing(db):
 def test_apply_converts_copies_the_row_moves_overrides_and_logs(db):
     _link(db, DUNE_WIKIDATA)
     _row(db, DUNE_QID, overrides={'title_fi': 'Dyyni (1984)'})
-    convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=Reads())
+    convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=Reads())
     links = _links(db)
     assert links.get(DUNE_WIKIPEDIA) == 'Wikipedia' and DUNE_WIKIDATA not in links
     article = db.query(Adaptation).filter_by(source='wikipedia', source_id=DUNE_ARTICLE).one()
@@ -108,7 +106,7 @@ def test_the_article_already_on_the_work_removes_the_wikidata_link(db):
     _link(db, DUNE_WIKIDATA)
     _link(db, DUNE_WIKIPEDIA, 'Wikipedia')
     _row(db, DUNE_QID)
-    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=Reads())
+    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=Reads())
     links = _links(db)
     assert DUNE_WIKIDATA not in links and list(links).count(DUNE_WIKIPEDIA) == 1
     assert any(line.startswith('removed') for line in report)
@@ -118,15 +116,14 @@ def test_book_items_are_left_alone(db):
     _link(db, NOVEL_WIKIDATA)
     _row(db, NOVEL_QID, error='ei elokuva eikä sarja: Q190192')
     reads = Reads()
-    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=reads)
+    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=reads)
     assert NOVEL_WIKIDATA in _links(db) and reads.calls == [] and report == []
 
 
 def test_item_without_article_is_kept_and_listed(db):
     _link(db, DUNE_WIKIDATA)
     _row(db, DUNE_QID)
-    no_article = dataclasses.replace(DUNE, ext_ids={'_v': '1'})
-    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=Reads(no_article))
+    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=Reads(None))
     assert DUNE_WIKIDATA in _links(db)
     assert any(line.startswith('kept') for line in report)
 
@@ -135,27 +132,48 @@ def test_stored_article_is_used_without_a_read(db):
     _link(db, DUNE_WIKIDATA)
     _row(db, DUNE_QID, ext_ids={'_v': '1', 'wikipedia': DUNE_ARTICLE})
     reads = Reads()
-    convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=reads)
+    convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=reads)
     assert reads.calls == [] and DUNE_WIKIPEDIA in _links(db)
 
 
 def test_second_run_does_nothing(db):
     _link(db, DUNE_WIKIDATA)
     _row(db, DUNE_QID)
-    convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=Reads())
+    convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=Reads())
     reads = Reads()
-    assert convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=reads) == []
+    assert convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=reads) == []
     assert reads.calls == []
 
 
 def test_read_failure_is_reported_and_changes_nothing(db):
     _link(db, DUNE_WIKIDATA)
     _row(db, DUNE_QID)
-    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), read=Reads(AdaptationReadError('down')))
+    report = convert_wikidata_links(db, apply=True, user_id=_admin_id(db), articles_of=Reads(AdaptationReadError('down')))
     assert DUNE_WIKIDATA in _links(db)
     assert any(line.startswith('failed') for line in report)
 
 
 def test_apply_needs_a_user(db):
     with pytest.raises(ValueError):
-        convert_wikidata_links(db, apply=True, read=Reads())
+        convert_wikidata_links(db, apply=True, articles_of=Reads())
+
+
+def test_one_lookup_for_all_items_and_lines_given_as_they_come(db):
+    """ The items without a stored article are looked up together (one batched call), and each report
+    line goes to `out` at once, so a long run shows its progress. """
+    other_qid = 'Q847094'
+    _link(db, DUNE_WIKIDATA)
+    _row(db, DUNE_QID)
+    db.add(WorkLink(work_id=2950, link=f'https://www.wikidata.org/wiki/{other_qid}', description='Wikidata'))
+    db.commit()
+    _row(db, other_qid)
+    reads, shown = Reads(), []
+    try:
+        report = convert_wikidata_links(db, apply=False, articles_of=reads, out=shown.append)
+        assert len(reads.calls) == 1 and sorted(reads.calls[0]) == sorted([DUNE_QID, other_qid])
+        assert shown == report and len(report) == 2
+    finally:
+        db.query(WorkLink).filter(WorkLink.work_id == 2950, WorkLink.link.like(f'%{other_qid}')).delete(
+            synchronize_session=False)
+        db.query(Adaptation).filter(Adaptation.source_id == other_qid).delete(synchronize_session=False)
+        db.commit()

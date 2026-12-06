@@ -203,18 +203,48 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         if chosen:
             ext_ids['archive'] = chosen
     # the article Lisää sovitus links instead of the item: Finnish, else English
-    for lang in ('fi', 'en'):
-        title = (entity.get('sitelinks', {}).get(f'{lang}wiki') or {}).get('title')
-        article = wikipedia_id(lang, title) if title else None
-        if article:
-            ext_ids['wikipedia'] = article
-            break
+    article = _article(entity)
+    if article:
+        ext_ids['wikipedia'] = article
     return AdaptationData(
         kind=kind, orig_title=orig, title_fi=_finnish((labels.get('fi') or {}).get('value'), orig),
         year_start=start, year_end=end, running=running,
         directors=[names[i] for i in director_ids if i in names],
         channels=[names[i] for i in channel_ids if i in names],
         imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id, ext_ids=ext_ids)
+
+
+def _article(entity: dict) -> Optional[str]:
+    """ The item's Finnish, else English, Wikipedia article as 'fi:Title', or None. """
+    for lang in ('fi', 'en'):
+        title = (entity.get('sitelinks', {}).get(f'{lang}wiki') or {}).get('title')
+        article = wikipedia_id(lang, title) if title else None
+        if article:
+            return article
+    return None
+
+
+SITELINKS_BATCH = 50  # wbgetentities' limit for anonymous clients
+
+
+def wikipedia_articles(qids: list[str], *, timeout: float = TIMEOUT,
+                       get: Get = requests.get) -> dict[str, Optional[str]]:
+    """ The fi, else en, article of each item (None: no article, or no such item). Only the sitelinks,
+    50 items per request: the conversion script's lookup, not a full read_wikidata per item. """
+    result: dict[str, Optional[str]] = {}
+    for i in range(0, len(qids), SITELINKS_BATCH):
+        chunk = qids[i:i + SITELINKS_BATCH]
+        data = _json(get, 'https://www.wikidata.org/w/api.php', {
+            'action': 'wbgetentities', 'ids': '|'.join(chunk), 'props': 'sitelinks',
+            'sitefilter': 'fiwiki|enwiki', 'format': 'json'}, timeout)
+        if not isinstance(data, dict) or 'error' in data:
+            raise AdaptationReadError(f'wbgetentities: {(data or {}).get("error") if isinstance(data, dict) else data}')
+        entities = data.get('entities') or {}
+        # a merged item answers under the item it was merged into
+        by_asked = {(e.get('redirects') or {}).get('from') or key: e for key, e in entities.items()}
+        for qid in chunk:
+            result[qid] = _article(by_asked.get(qid) or {})
+    return result
 
 
 def resolve_wikipedia(source_id: str, *, timeout: float = TIMEOUT, get: Get = requests.get) -> str:

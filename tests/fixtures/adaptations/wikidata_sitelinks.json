@@ -1,0 +1,52 @@
+{
+ "entities": {
+  "Q114819": {
+   "type": "item",
+   "id": "Q114819",
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Dune (1984 film)",
+     "badges": []
+    },
+    "fiwiki": {
+     "site": "fiwiki",
+     "title": "Dyyni (vuoden 1984 elokuva)",
+     "badges": []
+    }
+   }
+  },
+  "Q847094": {
+   "type": "item",
+   "id": "Q847094",
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "The Hitchhiker's Guide to the Galaxy (TV series)",
+     "badges": []
+    }
+   }
+  },
+  "Q190192": {
+   "type": "item",
+   "id": "Q190192",
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Dune (novel)",
+     "badges": []
+    },
+    "fiwiki": {
+     "site": "fiwiki",
+     "title": "Dyyni (romaani)",
+     "badges": []
+    }
+   }
+  },
+  "Q999999999": {
+   "id": "Q999999999",
+   "missing": ""
+  }
+ },
+ "success": 1
+}
