@@ -43,6 +43,13 @@ def api_work_adaptations(workid: int) -> Response:
     @apiPermission none
     @apiDescription The work's adaptation lines as in /api/adaptations
     (an empty list for a work without any). 404 for an unknown work.
+    Besides its own lines (when the work is tagged elokuva or tv-sarja)
+    the work shows the lines of its book series and every parent series
+    tagged elokuva or tv-sarja; the work needs no tag of its own for
+    these. Links of the same item are joined into one line whoever owns
+    them. Each line has via: {kind: "bookseries", id, name} for the
+    nearest series owning one of its links, null for the work's own
+    line. In /api/adaptations via is always null.
     """
     return make_api_response(work_adaptations(workid))
 

@@ -204,7 +204,8 @@ def test_listing_shape(admin_client, restore, monkeypatch):
     assert entry['lines'][0]['key'] == 'tmdb:movie/841'
     assert set(entry['lines'][0]) == {'key', 'kind', 'title_fi', 'orig_title', 'year_start', 'year_end',
                                       'running', 'directors', 'channels', 'links', 'read', 'tmdb_data',
-                                      'overridden', 'target'}
+                                      'overridden', 'target', 'via'}
+    assert entry['lines'][0]['via'] is None
 
 
 def test_link_without_scheme_gets_full_address(admin_client, restore, monkeypatch):

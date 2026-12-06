@@ -68,6 +68,22 @@ def _is_tagged(work: Any) -> bool:
     return any(t.id in ADAPTATION_TAGS for t in work.tags)
 
 
+# Who a link belongs to: {kind, id, name}; name is the series name or the
+# story title (shown as "Kirjasarjan sovitus:" / "Novellista:").
+Owner = Dict[str, Any]
+OwnedLink = Tuple[ParsedLink, str, Owner]
+
+
+def _owner(kind: OwnerKind, obj: Any) -> Owner:
+    name = obj.name if kind == 'bookseries' else obj.title
+    return {'kind': kind, 'id': obj.id, 'name': name}
+
+
+def _owned_links(kind: OwnerKind, obj: Any) -> List[OwnedLink]:
+    owner = _owner(kind, obj)
+    return [(parsed, url, owner) for parsed, url in _parsed_links(obj)]
+
+
 def _parsed_links(work: Any) -> List[Tuple[ParsedLink, str]]:
     """ The work's adaptation links with the source's own address for each. """
     found = []
@@ -200,14 +216,31 @@ def _fill(line: Dict[str, Any], row: Any) -> None:
     line['read'] = True
 
 
-def _add_link(line: Dict[str, Any], source: str, url: str, sid: str) -> None:
-    if all(l['url'] != url for l in line['links']):
-        line['links'].append({'source': source, 'url': url})
+def _add_link(line: Dict[str, Any], source: str, url: str, sid: str,
+              owner: Owner) -> None:
+    entry = next((l for l in line['links'] if l['url'] == url), None)
+    if entry is None:
+        entry = {'source': source, 'url': url, '_owners': []}
+        line['links'].append(entry)
+    if owner not in entry['_owners']:
+        entry['_owners'].append(owner)
     if (source, sid) not in line['_srcs']:
         line['_srcs'].append((source, sid))
 
 
-def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]) -> List[Dict[str, Any]]:
+def _via(line: Dict[str, Any], order: List[Owner]) -> Optional[Owner]:
+    """ The nearest series among the line's link owners, else a story,
+    else None (the work's own line); `order` is nearest first. """
+    owners = [o for l in line['links'] for o in l['_owners']]
+    for kind in ('bookseries', 'story'):
+        found = [o for o in order if o['kind'] == kind and o in owners]
+        if found:
+            return found[0]
+    return None
+
+
+def _lines(links: List[OwnedLink],
+           rows: Dict[Tuple[str, str], Any]) -> List[Dict[str, Any]]:
     """ One line per adaptation (spec point 7): TMDb first, then Wikipedia and Wikidata, then IMDb links
     join by IMDb id. A Wikipedia link without a usable row is no adaptation link. """
     lines: Dict[str, Dict[str, Any]] = {}
@@ -219,28 +252,28 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
                 return line
         return None
     for source in ('tmdb', 'wikipedia', 'wikidata', 'imdb', 'elonet', 'archive'):
-        for parsed, url in links:
+        for parsed, url, owner in links:
             if parsed['source'] != source:
                 continue
             sid = parsed['source_id']
             key = f'{source}:{sid}'
             if key in lines:
-                _add_link(lines[key], source, url, sid)
+                _add_link(lines[key], source, url, sid, owner)
                 continue
             if source in ('imdb', 'elonet', 'archive'):
                 # links that are never read: they join the line that knows their id, else stand alone
                 target = by_imdb(sid) if source == 'imdb' else by_ext(source, sid)
                 if target:
-                    _add_link(target, source, url, sid)
+                    _add_link(target, source, url, sid, owner)
                 else:
                     lines[key] = _line(key)
-                    _add_link(lines[key], source, url, sid)
+                    _add_link(lines[key], source, url, sid, owner)
                 continue
             if source == 'wikidata':
                 # the item of a Wikipedia line already shown
                 target = next((ln for ln in lines.values() if ln['_ext'].get('wikidata') == sid), None)
                 if target:
-                    _add_link(target, source, url, sid)
+                    _add_link(target, source, url, sid, owner)
                     continue
             row = rows.get((source, sid))
             if source in ('wikidata', 'wikipedia') and row is not None \
@@ -253,7 +286,7 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             if source in ('wikidata', 'wikipedia') and usable:
                 target = by_imdb(row.imdb_id) or lines.get(f'tmdb:{row.tmdb_id}')
                 if target:
-                    _add_link(target, source, url, sid)
+                    _add_link(target, source, url, sid, owner)
                     target['_ext'] = {**target['_ext'], **(row.ext_ids or {})}
                     if not target['read']:
                         # the TMDb item is not read (yet): its line shows what Wikidata says
@@ -265,10 +298,12 @@ def _lines(links: List[Tuple[ParsedLink, str]], rows: Dict[Tuple[str, str], Any]
             if usable:
                 _fill(line, row)
                 line['tmdb_data'] = source == 'tmdb'
-            _add_link(line, source, url, sid)
+            _add_link(line, source, url, sid, owner)
             lines[key] = line
+    order = list({id(o): o for _, _, o in links}.values())
     for line in lines.values():
         _apply_overrides(line, rows)
+        line['_via'] = _via(line, order)
     result = sorted(lines.values(), key=lambda l: (l['year_start'] is None, l['year_start'] or 0))
     for line in result:
         del line['_imdb']
@@ -305,16 +340,22 @@ def _apply_overrides(line: Dict[str, Any], rows: Dict[Tuple[str, str], Any]) -> 
         line['read'] = True
 
 
+def _strip_owners(links: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    return [{k: v for k, v in l.items() if k != '_owners'} for l in links]
+
+
 def _public(lines: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     for line in lines:
         line.pop('_source', None)
         line.pop('_srcs', None)
+        line['links'] = _strip_owners(line['links'])
+        line['via'] = line.pop('_via', None)
     return lines
 
 
-def _rows_for(session: Any, links: List[Tuple[ParsedLink, str]]) -> Dict[Tuple[str, str], Any]:
+def _rows_for(session: Any, links: List[Any]) -> Dict[Tuple[str, str], Any]:
     # imdb / elonet / archive rows exist only to hold overrides
-    pairs = list({(p['source'], p['source_id']) for p, _ in links})
+    pairs = list({(p['source'], p['source_id']) for p, *_ in links})
     if not pairs:
         return {}
     return {(r.source, r.source_id): r for r in session.query(Adaptation).filter(
@@ -330,17 +371,49 @@ def stored_wikipedia_links(session: Any) -> List[str]:
     return [canonical_url({'source': 'wikipedia', 'source_id': r.source_id}) for r in rows]
 
 
+def series_chain(session: Any,  # pylint: disable=unused-argument
+                 work: Any) -> List[Any]:
+    """ The work's series, then its parents; stops on a repeat (a cycle in
+    parent_id must not hang a page). """
+    chain: List[Any] = []
+    series = work.bookseries
+    while series is not None and series not in chain:
+        chain.append(series)
+        series = series.partof
+    return chain
+
+
+def owner_lines(session: Any, kind: OwnerKind, obj: Any,
+                rows: Optional[Dict[Tuple[str, str], Any]] = None,
+                private: bool = False,
+                inherited: bool = True) -> List[Dict[str, Any]]:
+    """ A work's, series' or story's adaptation lines: its own links (if
+    it is tagged) and, for a work, its series chain's links (each series
+    only if tagged), joined in one pass. The work needs no tag of its own
+    for inherited lines.
+    `rows`: the adaptation rows already loaded for a listing (else they
+    are queried).
+    `private`: keep the source values, joined rows and link owners the
+    edit form needs.
+    `inherited`: False gives the owner's own lines only. """
+    links = _owned_links(kind, obj) if _is_tagged(obj) else []
+    if inherited and kind == 'work':
+        for series in series_chain(session, obj):
+            if _is_tagged(series):
+                links += _owned_links('bookseries', series)
+    if not links:
+        return []
+    lines = _lines(links, _rows_for(session, links) if rows is None
+                   else rows)
+    return lines if private else _public(lines)
+
+
 def work_adaptation_lines(session: Any, work: Any,
                           rows: Optional[Dict[Tuple[str, str], Any]] = None,
-                          private: bool = False) -> List[Dict[str, Any]]:
-    """ The work's adaptation lines; none for a work without an adaptation tag.
-    `rows`: the adaptation rows already loaded for a listing (else they are queried).
-    `private`: keep the source values and joined rows the edit form needs. """
-    if not _is_tagged(work):
-        return []
-    links = _parsed_links(work)
-    lines = _lines(links, _rows_for(session, links) if rows is None else rows)
-    return lines if private else _public(lines)
+                          private: bool = False,
+                          inherited: bool = True) -> List[Dict[str, Any]]:
+    """ The work's adaptation lines (owner_lines of the work). """
+    return owner_lines(session, 'work', work, rows, private, inherited)
 
 
 def _covers(session: Any, works: List[Any]) -> Dict[int, str]:
@@ -378,7 +451,8 @@ def adaptation_listing() -> ResponseType:
         covers = _covers(session, works)
         result = []
         for work in works:
-            lines = work_adaptation_lines(session, work, rows)
+            lines = work_adaptation_lines(session, work, rows,
+                                          inherited=False)
             if not lines:
                 continue
             src = covers.get(work.id)
@@ -528,18 +602,21 @@ READABLE = ('tmdb', 'wikidata', 'wikipedia')
 def _edit_lines(session: Any, work: Any) -> List[Dict[str, Any]]:
     """ The work's lines with what the edit form needs: the source's values, the overrides of the
     line's own row, and how many works show the adaptation through that row. """
-    lines = work_adaptation_lines(session, work, private=True)
+    lines = work_adaptation_lines(session, work, private=True,
+                                  inherited=False)
     if not lines:
         return []
     works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).options(
         selectinload(Work.links), selectinload(Work.tags)).all()
     rows = _rows_for(session, [p for w in works for p in _parsed_links(w)])
-    reached = [{pair for line in _lines(_parsed_links(w), rows) for pair in line['_srcs']} for w in works]
+    reached = [{pair for line in _lines(_owned_links('work', w), rows)
+                for pair in line['_srcs']} for w in works]
     result = []
     for line in lines:
         target = _key_pair(line['key'])
         row = rows.get(target)
         result.append({**{k: v for k, v in line.items() if not k.startswith('_')},
+                       'links': _strip_owners(line['links']),
                        'source_data': line['_source'],
                        'overrides': dict(row.overrides or {}) if row is not None else {},
                        'work_count': max(1, sum(target in pairs for pairs in reached))})
@@ -622,7 +699,9 @@ def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[R
         return ResponseType('Teokselta puuttuu tagi elokuva tai tv-sarja.', HttpResponseCode.BAD_REQUEST.value)
     old_urls: set = set()
     if key is not None:
-        line = next((ln for ln in work_adaptation_lines(session, work, private=True) if ln['key'] == key), None)
+        line = next((ln for ln in work_adaptation_lines(
+            session, work, private=True, inherited=False)
+            if ln['key'] == key), None)
         if line is None:
             return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
         old_urls = {x['url'] for x in line['links']}
@@ -666,7 +745,8 @@ def save_work_adaptation(work_id: int, body: Dict[str, Any], readers: Optional[R
                 _store(session, parsed['source'], parsed['source_id'], readers[parsed['source']])
         session.flush()
 
-        line = next((ln for ln in work_adaptation_lines(session, work, private=True)
+        line = next((ln for ln in work_adaptation_lines(
+            session, work, private=True, inherited=False)
                      if any(x['url'] in new for x in ln['links'])), None)
         if line is None:
             session.rollback()
@@ -712,7 +792,8 @@ def remove_work_adaptation(work_id: int, body: Dict[str, Any]) -> ResponseType:
     work = session.get(Work, work_id)
     if work is None:
         return ResponseType('Teosta ei löydy.', HttpResponseCode.NOT_FOUND.value)
-    line = next((ln for ln in work_adaptation_lines(session, work) if ln['key'] == key), None)
+    line = next((ln for ln in work_adaptation_lines(
+        session, work, inherited=False) if ln['key'] == key), None)
     if line is None:
         return ResponseType(STALE, HttpResponseCode.CONFLICT.value)
     urls = {x['url'] for x in line['links']}
@@ -724,7 +805,8 @@ def remove_work_adaptation(work_id: int, body: Dict[str, Any]) -> ResponseType:
         session.flush()
         session.expire(work, ['links'])
         log_changes(session, obj=work, name_field='title', old_values={'Linkit': old_links})
-        if body.get('remove_tag') is True and not work_adaptation_lines(session, work):
+        if body.get('remove_tag') is True and not work_adaptation_lines(
+                session, work, inherited=False):
             for work_tag in session.query(WorkTag).filter(WorkTag.work_id == work_id,
                                                           WorkTag.tag_id.in_(list(ADAPTATION_TAGS))).all():
                 session.delete(work_tag)

@@ -3077,6 +3077,27 @@ and rows are removed afterwards.
 | `test_job_reads_unread_series_links` | tagged series with TMDb link, no row | `unread_links` lists it |
 | `test_owner_object_kinds` | work, missing series, a short story | objects or None; a story has no links, so `_parsed_links` is empty |
 
+### Series adaptations inherited by works (6 tests, `tests/api/test_adaptations_owners.py`)
+
+`GET /api/works/:id/adaptations` with series links. Series 364 (Siilon
+saaga) and its works 3097 (Siilo, tagged tv-sarja) and 3098 (Siirros,
+untagged) come from the dump; work 3272 (tagged elokuva, no series).
+Fixture `inherited` checks no `tv/125988` / `en:Silo_(TV_series)` rows
+exist, and afterwards removes the tag and links given to 364, the links
+added to 3097 / 3272, the rows, and the PREFIX series and works.
+`_silo_rows` stores a TMDb row `tv/125988` and an English Wikipedia row
+of the same item with `tmdb_id` set; `_tag_series` gives a series tag
+tv-sarja and one link; `_new_series` / `_new_work` make PREFIX rows.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_untagged_work_shows_series_adaptation` | 364 tagged with the TMDb link; untagged work 3098 | one line `tmdb:tv/125988`, `via` = `{bookseries, 364, Siilon saaga}`, its one link |
+| `test_subseries_work_inherits_parent_series` | tagged parent series with the link, child series, a work in the child | the line, `via` = the parent |
+| `test_same_film_own_and_series_one_line` | 3097 has the TMDb link, 364 the Wikipedia link of the same item | one line, both links (TMDb first), `via` = 364 |
+| `test_parent_cycle_terminates` | series a and b each other's parent, b tagged, a work in a | `series_chain` = [a, b]; one line, `via` = b |
+| `test_untagged_series_gives_nothing` | 364 has the TMDb link but no tag | 3098 has no lines |
+| `test_existing_work_lines_unchanged` | 3272 with its own TMDb link | the exact line dict as before plus `via: None` |
+
 ---
 
 ## Book Suggestion Tests
