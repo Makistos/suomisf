@@ -15,7 +15,8 @@ ALAGENRE = 2
 COUNT_SQL = (
     '(SELECT count(*) FROM suomisf.worktag x WHERE x.tag_id = t.id) + '
     '(SELECT count(*) FROM suomisf.storytag x WHERE x.tag_id = t.id) + '
-    '(SELECT count(*) FROM suomisf.articletag x WHERE x.tag_id = t.id)')
+    '(SELECT count(*) FROM suomisf.articletag x WHERE x.tag_id = t.id) + '
+    '(SELECT count(*) FROM suomisf.bookseriestag x WHERE x.tag_id = t.id)')
 
 
 def _rows(sql, **params):
@@ -44,7 +45,7 @@ class TestTagIndex:
         assert [t['id'] for t in data['tags']] == [r.id for r in expected]
         assert [t['count'] for t in data['tags']] == [r.n for r in expected]
         tag = data['tags'][0]
-        assert set(tag) == {'id', 'name', 'count'}
+        assert set(tag) == {'id', 'name', 'count', 'seriescount'}
         assert 'works' not in data
 
     def test_group_counts_for_the_tabs(self, api_client):
@@ -108,3 +109,46 @@ class TestTagIndex:
         for query in ('?type=x', '?type=99', '?letter=ab', '?sort=random'):
             response = api_client.get(f'/api/tagindex{query}')
             assert response.status_code == 400, query
+
+
+class TestTagIndexSeries:
+    """A tag used only by a book series counts as used."""
+
+    def test_series_only_tag_counts_and_is_not_unused(self, api_client):
+        name = 'Sarjaindeksitesti'
+        session = new_session()
+        try:
+            session.execute(text(
+                'DELETE FROM suomisf.bookseriestag WHERE tag_id IN '
+                '(SELECT id FROM suomisf.tag WHERE name = :n)'), {'n': name})
+            session.execute(text(
+                'DELETE FROM suomisf.tag WHERE name = :n'), {'n': name})
+            tag_id = session.execute(text(
+                'INSERT INTO suomisf.tag (name, type_id) VALUES (:n, 1) '
+                'RETURNING id'), {'n': name}).scalar()
+            series_id = session.execute(text(
+                'SELECT min(id) FROM suomisf.bookseries')).scalar()
+            session.commit()
+            plain = _get(api_client, '?type=1&q=' + name)['tags']
+            assert plain == [], 'unused tag listed without unused=1'
+            session.execute(text(
+                'INSERT INTO suomisf.bookseriestag VALUES (:s, :t)'),
+                {'s': series_id, 't': tag_id})
+            session.commit()
+            for query in ('?type=1&q=' + name,
+                          '?type=1&unused=1&q=' + name):
+                tags = _get(api_client, query)['tags']
+                assert [(t['id'], t['count'], t['seriescount'])
+                        for t in tags] == [(tag_id, 1, 1)]
+            others = _get(api_client, '?type=1&unused=1')['tags']
+            assert tag_id not in [t['id'] for t in others
+                                  if t['count'] == 0]
+        finally:
+            session.rollback()
+            session.execute(text(
+                'DELETE FROM suomisf.bookseriestag WHERE tag_id IN '
+                '(SELECT id FROM suomisf.tag WHERE name = :n)'), {'n': name})
+            session.execute(text(
+                'DELETE FROM suomisf.tag WHERE name = :n'), {'n': name})
+            session.commit()
+            session.close()

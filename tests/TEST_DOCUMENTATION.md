@@ -80,7 +80,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_work_cover.py | PUT /api/works/{id}/cover, `cover_image_id` | 7 |
 | api/test_bookindex.py | GET /api/bookindex (paging, filters, sorting, own marks, tag) and /api/bookindex/stats | 33 |
 | api/test_publisherindex.py | GET /api/publisherindex (counts, years, magazines, order) | 5 |
-| api/test_tagindex.py | GET /api/tagindex (groups, letters, search, sort, unused tags) | 9 |
+| api/test_tagindex.py | GET /api/tagindex (groups, letters, search, sort, unused tags, book series) | 10 |
 | api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary, the book index's series filter and orders | 9 |
@@ -2713,13 +2713,13 @@ test database. `WSOY` = 387, `HSFS` = 85 (publishes Tähtivaeltaja), `LE_GUIN_FI
 **File:** `tests/api/test_tagindex.py`
 
 The light tag list for the new tag list page (`GET /api/tagindex`). Expected values come from SQL on the test database; a tag's
-count is its `worktag`, `storytag` and `articletag` rows together.
+count is its `worktag`, `storytag`, `articletag` and `bookseriestag` rows together.
 
 ### TestTagIndex (9 tests)
 
 | Test | Input | Assertions |
 |------|-------|------------|
-| `test_a_group_lists_its_used_tags_by_name_with_counts` | type 2 | ids and counts equal SQL for used Alagenre tags by name; each tag has only id, name, count |
+| `test_a_group_lists_its_used_tags_by_name_with_counts` | type 2 | ids and counts equal SQL for used Alagenre tags by name; each tag has only id, name, count, seriescount |
 | `test_group_counts_for_the_tabs` | none | groups in tab order 2, 3, 1, 4, 5, 6, 7; Aihe's count includes tags without a type |
 | `test_default_group_is_alagenre` | none; type 2 | the same tags |
 | `test_letter` | type 1, letter a; Ä | every name starts with that letter |
@@ -2728,6 +2728,12 @@ count is its `worktag`, `storytag` and `articletag` rows together.
 | `test_sort_by_count` | type 1, letter A, sort count | counts descending |
 | `test_unused_tags_only_when_asked` | an unused tag's group; with unused 1 | not listed; listed with count 0 |
 | `test_bad_parameters` | type x or 99, letter ab, sort random | 400 each |
+
+### TestTagIndexSeries (1 test)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_series_only_tag_counts_and_is_not_unused` | a new tag linked only to a series | not listed before the link without unused; after it, listed with and without unused=1 with count 1 and seriescount 1; not among the count 0 rows of unused=1 |
 
 ---
 

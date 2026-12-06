@@ -641,9 +641,10 @@ One group of the tag list for the new tag list page, with counts and no works. P
 `letter`), `sort` (`name`, default, or `count`, most first), `unused` (`1` includes tags with nothing linked; the page asks for
 them for admins only).
 
-**Response:** `{"types": [{"id", "name", "count"}], "tags": [{"id", "name", "count"}]}`. `types` lists every group in tab order
-(2, 3, 1, 4, 5, 6, 7) with how many tags it has for this `q` and `unused` (not the letter). A tag's `count` is its works, stories
-and magazine articles together, as on the current list. 400 for an unknown type, a letter that isn't one character of A–Ö or `0`,
+**Response:** `{"types": [{"id", "name", "count"}], "tags": [{"id", "name", "count", "seriescount"}]}`. `types` lists every group in tab order
+(2, 3, 1, 4, 5, 6, 7) with how many tags it has for this `q` and `unused` (not the letter). A tag's `count` is its works, stories,
+magazine articles and book series together; `seriescount` is the book series alone. A tag used only by a series is used, so it
+is listed without `unused`. 400 for an unknown type, a letter that isn't one character of A–Ö or `0`,
 or an unknown sort.
 
 #### POST /api/tags

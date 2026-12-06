@@ -25,18 +25,22 @@ LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ'
 OTHER = '0'  # any name that doesn't start with A-Ö, e.g. "1800-luku"
 SORTS = {'name': 'name, id', 'count': 'count DESC, name, id'}
 
-# Counted as on the current list: works, stories and magazine articles.
+# Works, stories and magazine articles as on the current list, plus the
+# book series; seriescount is also given on its own.
 TAGS_SQL = """
 WITH counted AS (
     SELECT t.id, t.name, coalesce(t.type_id, :aihe) AS type_id,
         (SELECT count(*) FROM worktag x WHERE x.tag_id = t.id)
         + (SELECT count(*) FROM storytag x WHERE x.tag_id = t.id)
         + (SELECT count(*) FROM articletag x WHERE x.tag_id = t.id)
-        AS count
+        + (SELECT count(*) FROM bookseriestag x WHERE x.tag_id = t.id)
+        AS count,
+        (SELECT count(*) FROM bookseriestag x WHERE x.tag_id = t.id)
+        AS seriescount
     FROM tag t
     WHERE (:q = '' OR t.name ILIKE '%' || :q || '%')
 )
-SELECT id, name, type_id, count FROM counted
+SELECT id, name, type_id, count, seriescount FROM counted
 WHERE (:unused OR count > 0)
 """
 
@@ -64,7 +68,8 @@ def tag_index(params: Dict[str, str]) -> ResponseType:
 
     Returns:
         ResponseType: {types: [{id, name, count}] (counts follow q and
-        unused, not the letter), tags: [{id, name, count}]}; 400 for a
+        unused, not the letter), tags: [{id, name, count,
+        seriescount}]}; 400 for a
         parameter that can't be used.
     """
     try:
@@ -107,7 +112,8 @@ def tag_index(params: Dict[str, str]) -> ResponseType:
             continue
         if letter and not q and not _initial_matches(row.name, letter):
             continue
-        tags.append({'id': row.id, 'name': row.name, 'count': row.count})
+        tags.append({'id': row.id, 'name': row.name, 'count': row.count,
+                     'seriescount': row.seriescount})
     return ResponseType({
         'types': [{'id': t, 'name': names.get(t, ''), 'count': counts[t]}
                   for t in TYPE_ORDER],
