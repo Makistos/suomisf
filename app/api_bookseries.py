@@ -18,6 +18,7 @@ from app.impl_bookseries import (list_bookseries, bookseries_create,
                                  bookseries_update, bookseries_delete,
                                  get_bookseries, filter_bookseries,
                                  bookseries_tag_add, bookseries_tag_remove)
+from app.impl_adaptations import read_new_adaptations
 from app.types import HttpResponseCode
 import json
 import bleach
@@ -93,9 +94,18 @@ def api_bookseriescreateupdate() -> Response:
     #         status=HttpResponseCode.BAD_REQUEST.value)
     #     return make_api_response(response)
     if request.method == 'POST':
-        retval = make_api_response(bookseries_create(params))
+        result = bookseries_create(params)
+        if int(result.status) < 300 and str(result.response).isdigit():
+            read_new_adaptations(int(str(result.response)),
+                                 kind='bookseries')
+        retval = make_api_response(result)
     elif request.method == 'PUT':
-        retval = make_api_response(bookseries_update(params))
+        result = bookseries_update(params)
+        series_id = (params.get('data') or {}).get('id') \
+            if isinstance(params, dict) else None
+        if int(result.status) < 300 and str(series_id).isdigit():
+            read_new_adaptations(int(series_id), kind='bookseries')
+        retval = make_api_response(result)
     else:
         app.logger.error(
             f'api_bookseriescreateupdate: Invalid method {request.method}.')
@@ -199,4 +209,7 @@ def api_tagtobookseries(seriesid: str, tagid: str) -> Response:
             'Virheellinen tunniste', HttpResponseCode.BAD_REQUEST.value))
     func = bookseries_tag_add if request.method == 'PUT' \
         else bookseries_tag_remove
-    return make_api_response(func(series_id, tag_id))
+    result = func(series_id, tag_id)
+    if func is bookseries_tag_add and int(result.status) < 300:
+        read_new_adaptations(series_id, kind='bookseries')
+    return make_api_response(result)

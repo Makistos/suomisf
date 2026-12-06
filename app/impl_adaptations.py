@@ -18,7 +18,8 @@ import datetime
 import json
 import os
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import (Any, Callable, Dict, List, Literal, Optional, Tuple,
+                    Type)
 
 from sqlalchemy import func, text, tuple_
 from sqlalchemy.orm import selectinload
@@ -32,7 +33,8 @@ from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
-from app.orm_decl import Adaptation, Log, Tag, Work, WorkLink, WorkTag
+from app.orm_decl import (Adaptation, Bookseries, Log, ShortStory, Tag, Work,
+                          WorkLink, WorkTag)
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
@@ -41,6 +43,18 @@ from app.types import HttpResponseCode
 ADAPTATION_TAGS: Dict[int, str] = {401: 'elokuva', 424: 'tv-sarja'}
 
 Readers = Dict[str, Callable[[str], AdaptationData]]
+
+OwnerKind = Literal['work', 'bookseries', 'story']
+
+# Who can own adaptation links; a story joins when it gets a link table.
+OWNER_CLASSES: Dict[str, Type[Any]] = {
+    'work': Work, 'bookseries': Bookseries, 'story': ShortStory}
+
+
+def owner_object(session: Any, kind: OwnerKind,
+                 owner_id: int) -> Optional[Any]:
+    """ The work, series or story with the id, or None. """
+    return session.get(OWNER_CLASSES[kind], owner_id)
 
 
 def default_readers() -> Readers:
@@ -57,7 +71,7 @@ def _is_tagged(work: Any) -> bool:
 def _parsed_links(work: Any) -> List[Tuple[ParsedLink, str]]:
     """ The work's adaptation links with the source's own address for each. """
     found = []
-    for link in work.links:
+    for link in getattr(work, 'links', []):
         parsed = parse_adaptation_link(link.link)
         if parsed:
             found.append((parsed, canonical_url(parsed)))
@@ -89,15 +103,16 @@ def read_source_item(session: Any, source: str, source_id: str, readers: Optiona
     session.commit()
 
 
-def read_new_adaptations(work_id: int, *, readers: Optional[Readers] = None) -> None:
-    """ Reads the work's TMDb and Wikidata links that have no row yet, if it is tagged.
+def read_new_adaptations(owner_id: int, *, kind: OwnerKind = 'work',
+                         readers: Optional[Readers] = None) -> None:
+    """ Reads a tagged work's, series' or story's new TMDb and Wikidata links.
 
     Called after a work or its tags are saved; never raises, so the save
     stands whatever the sources do.
     """
     try:
         session = new_session()
-        work = session.get(Work, work_id)
+        work = owner_object(session, kind, owner_id)
         if work is None or not _is_tagged(work):
             return
         known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
@@ -110,7 +125,7 @@ def read_new_adaptations(work_id: int, *, readers: Optional[Readers] = None) -> 
             _store(session, source, source_id, readers[source])
         session.commit()
     except Exception as exp:  # pylint: disable=broad-except
-        app.logger.error(f'read_new_adaptations({work_id}): {exp}')
+        app.logger.error(f'read_new_adaptations({kind} {owner_id}): {exp}')
 
 
 REFRESH_AFTER = datetime.timedelta(days=30)
@@ -133,10 +148,13 @@ def due_for_refresh(session: Any, now: datetime.datetime) -> List[Any]:
 
 
 def unread_links(session: Any) -> List[Tuple[str, str]]:
-    """ TMDb and Wikidata items linked from tagged works that have no row yet. """
+    """ Unread TMDb and Wikidata items of tagged works, series, stories. """
     known = {(r.source, r.source_id) for r in session.query(Adaptation.source, Adaptation.source_id)}
-    works = session.query(Work).filter(Work.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).all()
-    found = [(p['source'], p['source_id']) for w in works for p, _ in _parsed_links(w)
+    owners = [o for cls in OWNER_CLASSES.values()
+              for o in session.query(cls).filter(
+                  cls.tags.any(Tag.id.in_(list(ADAPTATION_TAGS)))).all()]
+    found = [(p['source'], p['source_id']) for w in owners
+             for p, _ in _parsed_links(w)
              if p['source'] in ('tmdb', 'wikidata')]
     return [item for item in dict.fromkeys(found) if item not in known]
 

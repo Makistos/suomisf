@@ -3064,6 +3064,19 @@ rows written); the Wikidata reads are stand-ins.
 |------|-------|------------|
 | `test_random_incomplete_adaptation_link_stored_wikipedia` | a tagged work without adaptation links gets an unstored article, then a stored one | total unchanged, then one less |
 
+### Series own adaptation links (5 tests, `tests/api/test_adaptations_owners.py`)
+
+A series is saved with a TMDb link; the readers are stand-ins. The series
+and rows are removed afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_series_save_reads_new_links_when_tagged` | POST series with TMDb link and tag tv-sarja | reader called once for `tv/99999931`; row without error |
+| `test_untagged_series_reads_nothing` | untagged series with TMDb and Wikipedia links; then the tag added | no reads; after the tag only TMDb is read, never Wikipedia |
+| `test_series_save_survives_reader_error` | reader raises `AdaptationReadError` | save and next PUT 200; row has the `error` |
+| `test_job_reads_unread_series_links` | tagged series with TMDb link, no row | `unread_links` lists it |
+| `test_owner_object_kinds` | work, missing series, a short story | objects or None; a story has no links, so `_parsed_links` is empty |
+
 ---
 
 ## Book Suggestion Tests
