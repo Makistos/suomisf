@@ -14,7 +14,7 @@ from sqlalchemy.orm import selectinload
 from app import app
 from app.impl import ResponseType
 from app.orm_decl import (Bookseries, Edition, Genre, Person, Publisher,
-                          Work, WorkContributor, WorkGenre)
+                          Tag, Work, WorkContributor, WorkGenre)
 from app.route_helpers import new_session
 from app.types import HttpResponseCode
 
@@ -102,7 +102,8 @@ def bookseries_summary(series_id: str) -> ResponseType:
         publishers: [{id, name, works}] (of the works' first printings, up
         to 3), genres: [{abbr, name, works}], subseries: [{id, name,
         orig_name, works, sub_works, first_year, last_year}] (oldest
-        first)}; 400 for a bad id, 404 for an unknown one.
+        first), tags: [{id, name, type: {id, name}}] (by name)}; 400 for
+        a bad id, 404 for an unknown one.
     """
     if not str(series_id).isdigit():
         return ResponseType('Virheellinen kirjasarjan tunniste.',
@@ -113,7 +114,8 @@ def bookseries_summary(series_id: str) -> ResponseType:
         series = session.query(Bookseries).options(
             selectinload(Bookseries.links),
             selectinload(Bookseries.partof),
-            selectinload(Bookseries.subseries)) \
+            selectinload(Bookseries.subseries),
+            selectinload(Bookseries.tags).selectinload(Tag.type)) \
             .filter(Bookseries.id == sid).first()
         if series is None:
             return ResponseType('Kirjasarjaa ei löydy.',
@@ -179,6 +181,11 @@ def bookseries_summary(series_id: str) -> ResponseType:
             'works': works, 'sub_works': below(sid),
             'first_fi_year': first_fi, 'publishers': publishers,
             'genres': genres, 'subseries': children,
+            'tags': [{'id': t.id, 'name': t.name,
+                      'type': ({'id': t.type.id, 'name': t.type.name}
+                               if t.type else None)}
+                     for t in sorted(series.tags or [],
+                                     key=lambda t: t.name.lower())],
         }
     except SQLAlchemyError as exp:
         app.logger.error(f'bookseries_summary: {exp}')

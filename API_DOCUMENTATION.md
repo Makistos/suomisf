@@ -563,7 +563,8 @@ originals' years)}]` by name. 200 kB, where `GET /api/bookseries` sends every wo
 A series' facts for the new series page: `{"id", "name", "orig_name", "description", "links", "partof", "authors", "works" (its own),
 "sub_works" (in subseries at any depth), "first_fi_year" (the first Finnish printing of its works), "publishers": [{"id", "name",
 "works"}] (of the works' first printings, up to 3), "genres": [{"abbr", "name", "works"}], "subseries": [{"id", "name", "orig_name",
-"works", "sub_works", "first_year", "last_year"}] (oldest first)}`. The books come from `GET /api/bookindex?bookseries=<id>`. 400 for a
+"works", "sub_works", "first_year", "last_year"}] (oldest first), "tags": [{"id", "name", "type": {"id", "name"}}] (by name)}`.
+The books come from `GET /api/bookindex?bookseries=<id>`. 400 for a
 bad id, 404 for an unknown series. Public.
 
 #### POST /api/bookseries

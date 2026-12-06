@@ -77,6 +77,32 @@ class TestBookseriesSummary:
             'wg.genre_id WHERE w.bookseries_id = :s AND g.abbr = :a',
             s=DISCWORLD, a=sf['abbr'])[0][0]
 
+    def test_summary_lists_the_series_tags_by_name(self, api_client):
+        assert _get(
+            api_client, f'/api/bookseries/{DISCWORLD}/summary')['tags'] == []
+        tags = _rows('SELECT id, name, type_id FROM suomisf.tag '
+                     'ORDER BY id LIMIT 2')
+        session = new_session()
+        try:
+            for tag in tags:
+                session.execute(text(
+                    'INSERT INTO suomisf.bookseriestag (bookseries_id, '
+                    'tag_id) VALUES (:s, :t)'), {'s': DISCWORLD, 't': tag.id})
+            session.commit()
+            data = _get(api_client, f'/api/bookseries/{DISCWORLD}/summary')
+        finally:
+            session.execute(text(
+                'DELETE FROM suomisf.bookseriestag WHERE bookseries_id = :s'),
+                {'s': DISCWORLD})
+            session.commit()
+            session.close()
+        names = sorted(t.name for t in tags)
+        assert [t['name'] for t in data['tags']] == sorted(
+            names, key=str.lower)
+        for t in data['tags']:
+            assert set(t) == {'id', 'name', 'type'}
+            assert t['type']['id'] and t['type']['name']
+
     def test_subseries_cards_oldest_first_with_counts(self, api_client):
         data = _get(api_client, f'/api/bookseries/{WARRIORS}/summary')
         subs = data['subseries']
