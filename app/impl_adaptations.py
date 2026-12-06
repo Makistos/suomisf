@@ -329,7 +329,7 @@ def work_adaptations(work_id: int) -> ResponseType:
 # --- Lisää sovitus: add an adaptation to a work from a Wikidata id ---------------------------------------------------
 
 LINK_DESCRIPTIONS = {'wikidata': 'Wikidata', 'tmdb': 'TMDb', 'imdb': 'IMDb', 'elonet': 'Elonet',
-                     'archive': 'Internet Archive'}
+                     'archive': 'Internet Archive', 'wikipedia': 'Wikipedia'}
 _QID = re.compile(r'^(?:(?:https?://)?(?:www\.|m\.)?wikidata\.org/(?:wiki|entity)/)?(Q\d+)/?(?:[?#].*)?$', re.IGNORECASE)
 
 

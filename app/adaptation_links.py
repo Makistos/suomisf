@@ -1,20 +1,25 @@
 """ Recognises adaptation links (Sovitukset) among a work's links.
 
-A TMDb movie or series page, a Wikidata item or an IMDb title page; the
-id comes from the path, so slugs, query strings, language prefixes and
-mobile hosts don't matter. Design: suomisf-ui
+A TMDb movie or series page, a Wikidata item, an IMDb title page, an
+Elonet film, an Internet Archive item or a Finnish or English Wikipedia
+article; the id comes from the path, so slugs, query strings, fragments,
+language prefixes and mobile hosts don't matter. A Wikipedia link is
+recognised here by its shape only: it is an adaptation link only when a
+film or series row was stored for it (impl_adaptations). Design: suomisf-ui
 docs/ui-redesign/pages/sovitukset.md.
 """
 
 import re
 from typing import Literal, Optional, TypedDict
-from urllib.parse import urlparse
+from urllib.parse import quote, unquote, urlparse
 
 
 class ParsedLink(TypedDict):
-    """ The source and its own id: movie/603, tv/1399, Q123, tt0087182, 115493 (Elonet),
-    lost_world (Internet Archive). """
-    source: Literal['tmdb', 'wikidata', 'imdb', 'elonet', 'archive']
+    """ The source and its own id: movie/603, tv/1399, Q123, tt0087182,
+    115493 (Elonet), lost_world (Internet Archive),
+    fi:Dyyni_(elokuva,_1984) (Wikipedia). """
+    source: Literal['tmdb', 'wikidata', 'imdb', 'elonet', 'archive',
+                    'wikipedia']
     source_id: str
 
 
@@ -24,6 +29,21 @@ _WIKIDATA = re.compile(r'^/(?:wiki|entity)/(Q\d+)/?$')
 _IMDB = re.compile(r'^(?:/[a-z]{2})?/title/(tt\d+)/?$')
 _ELONET = re.compile(r'^/Record/kavi\.elonet_elokuva_(\d+)/?$')
 _ARCHIVE = re.compile(r'^/details/([A-Za-z0-9._-]+)/?$')
+_WIKIPEDIA_HOST = re.compile(r'^(fi|en)\.(?:m\.)?wikipedia\.org$')
+# MediaWiki's wfUrlencode leaves these as they are: the address Wikipedia
+# itself gives (and suomisf-ui builds)
+_WIKIPEDIA_SAFE = ";@$!*(),/~:"
+
+
+def _wikipedia_title(path: str) -> Optional[str]:
+    """ The article title as MediaWiki stores it: spaces as underscores, no
+    repeated or outer underscores, the first letter in upper case (fi and en
+    are case-sensitive after it only). """
+    if not path.startswith('/wiki/'):
+        return None
+    raw = unquote(path[len('/wiki/'):])
+    title = re.sub(r'[ _]+', '_', raw).strip('_')
+    return title[:1].upper() + title[1:] if title else None
 
 
 def _host_is(host: str, domain: str) -> bool:
@@ -56,6 +76,11 @@ def parse_adaptation_link(url: str) -> Optional[ParsedLink]:
         m = _ELONET.match(path)
         if m:
             return {'source': 'elonet', 'source_id': m[1]}
+    elif _WIKIPEDIA_HOST.match(host):
+        title = _wikipedia_title(path)
+        if title:
+            lang = host.split('.', 1)[0]
+            return {'source': 'wikipedia', 'source_id': f'{lang}:{title}'}
     elif _host_is(host, 'archive.org'):
         m = _ARCHIVE.match(path)
         if m:
@@ -75,4 +100,8 @@ def canonical_url(link: ParsedLink) -> str:
         return f'https://elonet.finna.fi/Record/kavi.elonet_elokuva_{sid}'
     if link['source'] == 'archive':
         return f'https://archive.org/details/{sid}'
+    if link['source'] == 'wikipedia':
+        lang, title = sid.split(':', 1)
+        encoded = quote(title, safe=_WIKIPEDIA_SAFE)
+        return f'https://{lang}.wikipedia.org/wiki/{encoded}'
     return f'https://www.imdb.com/title/{sid}/'

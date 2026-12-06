@@ -3,9 +3,18 @@
 Design: suomisf-ui docs/ui-redesign/pages/sovitukset.md.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 
-from app.adaptation_links import parse_adaptation_link
+from app.adaptation_links import canonical_url, parse_adaptation_link
+
+# shared with suomisf-ui (src/features/adaptations/utils/__fixtures__/):
+# both sides must give the same address
+_VECTORS_FILE = (Path(__file__).parent / 'fixtures' / 'adaptations'
+                 / 'wikipedia_canonical_vectors.json')
+WIKIPEDIA_VECTORS = json.loads(_VECTORS_FILE.read_text(encoding='utf-8'))
 
 
 @pytest.mark.parametrize('url, expected', [
@@ -39,7 +48,6 @@ def test_recognised(url, expected):
 
 
 @pytest.mark.parametrize('url', [
-    'https://fi.wikipedia.org/wiki/Dyyni',
     'https://www.imdb.com/name/nm0000186/',
     'https://www.themoviedb.org/person/137427',
     'https://www.kirjasampo.fi/fi/kulsa/x',
@@ -52,8 +60,19 @@ def test_ignored(url):
     assert parse_adaptation_link(url) is None
 
 
+@pytest.mark.parametrize('vector', WIKIPEDIA_VECTORS,
+                         ids=[v['url'] for v in WIKIPEDIA_VECTORS])
+def test_wikipedia_vectors(vector):
+    parsed = parse_adaptation_link(vector['url'])
+    if vector['source_id'] is None:
+        assert parsed is None
+    else:
+        assert parsed == {'source': 'wikipedia',
+                          'source_id': vector['source_id']}
+        assert canonical_url(parsed) == vector['canonical']
+
+
 def test_canonical_elonet_and_archive():
-    from app.adaptation_links import canonical_url
     assert canonical_url({'source': 'elonet', 'source_id': '115493'}) == \
         'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
     assert canonical_url({'source': 'archive', 'source_id': 'lost_world'}) == \
