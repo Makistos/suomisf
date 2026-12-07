@@ -81,6 +81,10 @@ E2E_ADAPTATIONS = [
     dict(source_id='movie/7453', kind='film', orig_title="The Hitchhiker's Guide to the Galaxy",
          title_fi='Linnunradan käsikirja liftareille', year_start=2005,
          directors=['Garth Jennings']),
+    dict(source_id='movie/278', kind='film',
+         orig_title='The Shawshank Redemption',
+         title_fi='Rita Hayworth – avain pakoon', year_start=1994,
+         directors=['Frank Darabont'], imdb_id='tt0111161'),
     dict(source_id='movie/8204', kind='film', orig_title='The Spiderwick Chronicles',
          title_fi='Spiderwickin kronikat', year_start=2008, directors=['Mark Waters'],
          imdb_id='tt0416236'),
@@ -95,22 +99,34 @@ E2E_SERIES_LINKS = [
     'https://www.imdb.com/title/tt0416236/',
 ]
 E2E_SERIES_WORK_LINKS = [(5250, 'https://www.themoviedb.org/movie/8204')]
+# A short story adaptation (suomisf-ui tests/admin/adaptation-story.spec.ts):
+# Rita Hayworth ja Shawshankin vankila (935, in the collection Kauhun
+# vuodenajat 3658) tagged elokuva with the 1994 film's TMDb and IMDb links.
+E2E_STORY_ID = 935
+E2E_STORY_LINKS = [
+    'https://www.themoviedb.org/movie/278',
+    'https://www.imdb.com/title/tt0111161/',
+]
 ELOKUVA_TAG = 401
 
 
 def seed_e2e_adaptations():
-    """ Replaces the Sovitukset E2E links, rows and the series tag
-    (movie/608236 stays unread). """
+    """ Replaces the Sovitukset E2E links, rows and the series and story
+    tags (movie/608236 stays unread). """
     import datetime
     from app import app, db
     from app.orm_decl import (Adaptation, BookseriesLink, BookseriesTag,
-                              WorkLink)
+                              StoryLink, StoryTag, WorkLink)
     with app.app_context():
         db.session.query(WorkLink).filter_by(description=E2E_LINK_NOTE).delete()
         db.session.query(BookseriesLink).filter_by(
             description=E2E_LINK_NOTE).delete()
         db.session.query(BookseriesTag).filter_by(
             bookseries_id=E2E_SERIES_ID, tag_id=ELOKUVA_TAG).delete()
+        db.session.query(StoryLink).filter_by(
+            description=E2E_LINK_NOTE).delete()
+        db.session.query(StoryTag).filter_by(
+            shortstory_id=E2E_STORY_ID, tag_id=ELOKUVA_TAG).delete()
         ids = [a['source_id'] for a in E2E_ADAPTATIONS] + ['movie/608236']
         db.session.query(Adaptation).filter(
             Adaptation.source == 'tmdb', Adaptation.source_id.in_(ids)).delete(
@@ -122,6 +138,11 @@ def seed_e2e_adaptations():
                                           link=url, description=E2E_LINK_NOTE))
         db.session.add(BookseriesTag(bookseries_id=E2E_SERIES_ID,
                                      tag_id=ELOKUVA_TAG))
+        for url in E2E_STORY_LINKS:
+            db.session.add(StoryLink(shortstory_id=E2E_STORY_ID, link=url,
+                                     description=E2E_LINK_NOTE))
+        db.session.add(StoryTag(shortstory_id=E2E_STORY_ID,
+                                tag_id=ELOKUVA_TAG))
         for fields in E2E_ADAPTATIONS:
             db.session.add(Adaptation(source='tmdb', fetched_at=datetime.datetime.now(), **fields))
         db.session.commit()
