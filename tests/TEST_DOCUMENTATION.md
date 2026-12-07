@@ -3238,6 +3238,38 @@ dump, no adaptation links) contains story 935.
 | `test_story_page_lines_are_its_listing_lines` | story with TMDb, untagged then tagged (fixture `listing` too); in a collection (1990) of a tagged series with the other IMDb link, the collection's own IMDb link | untagged: page `[]`; tagged: the story item has one line `tmdb:tv/99999932` with the TMDb and the collection's IMDb link; `GET /api/shorts/:id/adaptations` equals the item's `lines` |
 | `test_listing_story_author_str_as_works` | PREFIX story with two authors | item `authors` are the names; `author_str` is the names joined with " & ", as `Work.author_str` |
 
+### Lisää sovitus suggests a book's films (14 tests, `tests/test_adaptation_sources.py`, `tests/api/test_adaptations_owners.py`)
+
+Follow-up 1, item 1: an item that is no film or series is refused with
+the films and series among its derivative works (P4969). **Fixtures:**
+`tests/fixtures/adaptations/wikidata_Q968314.json` (the novella Rita
+Hayworth and Shawshank Redemption, a literary work, P4969 Q172241),
+`wikidata_derived_Q968314.json` and `wikidata_derived_Q190192.json` (the
+batched `wbgetentities` read of the novella's and the Dune novel's
+derivative works: labels, P31, P577, P580 main values), saved by
+`scripts/capture_adaptation_fixtures.py --derived`. Reader tests serve
+them through a stand-in `get` (`derived_get` records each request); API
+tests (fixture `book_item`) run the real readers and `read_derived` on a
+stand-in `get` serving the same files. A 400 saves nothing, so the API
+tests need no clean-up.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_wikidata_book_item_rejection_carries_label_and_derivative_works` | Q968314 | `NotAnAdaptation` "ei elokuva eikä sarja: Q968314" with `qid`, fi `label`, `derived == ['Q172241']` |
+| `test_wikidata_item_without_derivative_works_has_none` | Q190192 (no P4969 in its fixture) | qid, label Dyyni, `derived == []` |
+| `test_resolve_failure_has_no_item` | missing fi page | `qid`, `label` None, `derived` [] |
+| `test_read_derived_film_of_the_novella` | `['Q172241']` | `[{qid, label 'Rita Hayworth – avain pakoon', year 1994, kind elokuva}]`; one `wbgetentities` request, `props` `labels\|claims` |
+| `test_read_derived_keeps_order_series_start_year_and_english_label` | the Dune novel's four derivative works | the item's order; miniseries `tv-sarja` with its P580 start 2000 and the en label; films' first P577 year; one request |
+| `test_read_derived_drops_what_is_not_a_film_or_series` | the novella, its film, an unknown id | only Q172241 |
+| `test_read_derived_missing_year_is_none` | film without P577 | `year` None |
+| `test_read_derived_at_most_ten_in_one_request` | 60 film ids | the first 10; one request asking 50 ids |
+| `test_read_derived_nothing_to_ask` | `[]` | `[]`, no request |
+| `test_read_derived_error_raises` | 503; an `error` answer | `AdaptationReadError` |
+| `test_add_book_item_suggests_its_films[...]` | work 1, series 620, story 935; Q968314 and the novella's fi Wikipedia address; save true | 400 `{msg: 'Rita Hayworth ja Shawshankin vankila (Q968314) ei ole elokuva eikä sarja. Siihen perustuvat:', suggestions: [Q172241 as above]}`; the owner's links unchanged |
+| `test_add_book_item_suggestions_unread_keeps_the_refusal` | story 935, `read_derived` raises | 400 `{msg: '… (Q968314) ei ole elokuva eikä sarja.', suggestions: []}` |
+| `test_add_book_item_without_films_says_so` | reader raises with qid and label, no derived ids | 400 "Dyyni (Q190192) ei ole elokuva eikä sarja.", `[]`; `read_derived` not called |
+| `test_add_unknown_label_keeps_todays_text` | Wikipedia page without an item | 400 with the reader's own text, `suggestions` `[]` |
+
 ---
 
 ## Book Suggestion Tests

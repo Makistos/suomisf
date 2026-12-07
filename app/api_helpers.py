@@ -21,7 +21,15 @@ def make_api_error(response: ResponseType) -> Response:
     Returns:
         Response: The response object with the error message, status code, and
                    mimetype.
+
+    The body is {"msg": <response>}. A response that is already a dict
+    with a "msg" key is sent as it is: the way to give an error more
+    fields than the message (Lisää sovitus' suggestions).
     """
+    if isinstance(response.response, dict) and 'msg' in response.response:
+        return Response(response=list(json.dumps(response.response)),
+                        status=response.status,
+                        mimetype=DEFAULT_MIMETYPE)
     return Response(response=list(json.dumps({'msg': response.response})),
                     status=response.status,
                     mimetype=DEFAULT_MIMETYPE)

@@ -112,8 +112,10 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     with nothing to add (no links, no tag),
     inherited true and via the series (or story); otherwise inherited is
     false and via null.
-    400: bad id or address, or not a film or
-    series;
+    400: bad id or address ({msg}), or not a film or series: {msg,
+    suggestions: [{qid, label, year, kind: "elokuva" | "tv-sarja"}]}, the
+    films and series based on the item (its derivative works, at most
+    10; [] when none or unread);
     502: Wikidata did not answer.
     """
     body = request.get_json(silent=True) or {}

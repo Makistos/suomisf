@@ -7,11 +7,16 @@ Readers are stand-ins (no network). The series and rows these tests make are
 removed afterwards.
 """
 
+import json
+import os
+
 import pytest
 from sqlalchemy import text
 
 import app.impl_adaptations as impl
-from app.adaptation_sources import AdaptationData, AdaptationReadError
+from app.adaptation_sources import (AdaptationData, AdaptationReadError,
+                                    NotAnAdaptation, read_derived,
+                                    read_wikidata, read_wikipedia)
 from app.orm_decl import Adaptation
 from app.route_helpers import new_session
 
@@ -1578,3 +1583,120 @@ def test_listing_story_author_str_as_works(
     item = _item(_listing(admin_client), 'story', story)
     assert item['authors'] == [n for _, n in people]
     assert item['author_str'] == ' & '.join(n for _, n in people)
+
+
+# --- Lisää sovitus suggests the films of a book item (followup-1 item 1).
+# Wikidata answers are the trimmed captures in tests/fixtures/adaptations
+# (the novella Q968314 and its derivative work Q172241), served by a
+# stand-in get through the real readers; a 400 saves nothing.
+
+BOOK_QID = 'Q968314'
+BOOK_MSG = ('Rita Hayworth ja Shawshankin vankila (Q968314) ei ole '
+            'elokuva eikä sarja.')
+SHAWSHANK = {'qid': 'Q172241', 'label': 'Rita Hayworth – avain pakoon',
+             'year': 1994, 'kind': 'elokuva'}
+SUGGEST_OWNERS = ['/api/works/1', '/api/bookseries/620',
+                  f'/api/shorts/{RITA}']
+
+
+def _fixture(name):
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)),
+                        'fixtures', 'adaptations', name)
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+class _Answer:
+    def __init__(self, data):
+        self._data = data
+
+    def json(self):
+        return self._data
+
+    def raise_for_status(self):
+        pass
+
+
+def _wikidata_get(url, params=None, headers=None, timeout=None):
+    """ The captured book item and its derivative works' batched read;
+    the Wikipedia article of the novella names the book item. """
+    if 'wikipedia.org' in url:
+        return _Answer({'query': {'pages': [
+            {'pageprops': {'wikibase_item': BOOK_QID}}]}})
+    if 'Special:EntityData' in url:
+        return _Answer(_fixture(f'wikidata_{BOOK_QID}.json'))
+    return _Answer(_fixture(f'wikidata_derived_{BOOK_QID}.json'))
+
+
+@pytest.fixture
+def book_item(monkeypatch):
+    def wikidata(qid):
+        return read_wikidata(qid, get=_wikidata_get)
+
+    def wikipedia(sid):
+        return read_wikipedia(sid, get=_wikidata_get)
+    monkeypatch.setattr(impl, 'default_readers', Readers(
+        wikidata=wikidata, wikipedia=wikipedia))
+    monkeypatch.setattr(impl, 'read_derived',
+                        lambda ids: read_derived(ids, get=_wikidata_get))
+
+
+def _owner_links(client, owner):
+    return client.get(owner).json['links']
+
+
+@pytest.mark.parametrize('owner', SUGGEST_OWNERS)
+@pytest.mark.parametrize('given', [
+    BOOK_QID, 'https://fi.wikipedia.org/wiki/Rita_Hayworth_ja_Shawshankin_'
+    'vankila'])
+def test_add_book_item_suggests_its_films(
+        admin_client, book_item, owner, given):  # noqa: F811
+    before = _owner_links(admin_client, owner)
+    resp = admin_client.post(owner + '/adaptations/wikidata',
+                             data={'qid': given, 'save': True})
+    assert resp.status_code == 400, resp.data
+    assert resp.json == {'msg': BOOK_MSG[:-1] + '. Siihen perustuvat:',
+                         'suggestions': [SHAWSHANK]}
+    assert _owner_links(admin_client, owner) == before
+
+
+def test_add_book_item_suggestions_unread_keeps_the_refusal(
+        admin_client, book_item, monkeypatch):  # noqa: F811
+    def down(ids):
+        raise AdaptationReadError('timeout')
+    monkeypatch.setattr(impl, 'read_derived', down)
+    resp = admin_client.post(f'/api/shorts/{RITA}/adaptations/wikidata',
+                             data={'qid': BOOK_QID})
+    assert resp.status_code == 400
+    assert resp.json == {'msg': BOOK_MSG, 'suggestions': []}
+
+
+def test_add_book_item_without_films_says_so(
+        admin_client, monkeypatch):  # noqa: F811
+    def book(qid):
+        raise NotAnAdaptation('ei elokuva eikä sarja: Q190192',
+                              qid='Q190192', label='Dyyni')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=book))
+    monkeypatch.setattr(impl, 'read_derived',
+                        lambda ids: pytest.fail('nothing to read'))
+    resp = admin_client.post('/api/works/1/adaptations/wikidata',
+                             data={'qid': 'Q190192'})
+    assert resp.status_code == 400
+    assert resp.json == {
+        'msg': 'Dyyni (Q190192) ei ole elokuva eikä sarja.',
+        'suggestions': []}
+
+
+def test_add_unknown_label_keeps_todays_text(
+        admin_client, monkeypatch):  # noqa: F811
+    """ A Wikipedia page without an item: no label, today's text. """
+    def missing(sid):
+        raise NotAnAdaptation('ei elokuva eikä sarja: Wikipedia-sivua '
+                              'fi:X ei löydy Wikidatasta')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikipedia=missing))
+    resp = admin_client.post('/api/works/1/adaptations/wikidata',
+                             data={'qid': 'https://fi.wikipedia.org/wiki/X'})
+    assert resp.status_code == 400
+    assert resp.json == {'msg': 'ei elokuva eikä sarja: Wikipedia-sivua '
+                                'fi:X ei löydy Wikidatasta',
+                         'suggestions': []}

@@ -28,8 +28,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app import app
 from app.adaptation_links import ParsedLink, canonical_url, parse_adaptation_link
 from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
-                                    AdaptationReadError, NotAnAdaptation, read_tmdb,
-                                    read_wikidata, read_wikipedia, wikipedia_articles)
+                                    AdaptationReadError, NotAnAdaptation,
+                                    read_derived, read_tmdb, read_wikidata,
+                                    read_wikipedia, wikipedia_articles)
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
@@ -881,6 +882,25 @@ def parse_adaptation_input(text_in: str) -> Optional[ParsedLink]:
     return parsed if parsed and parsed['source'] == 'wikipedia' else None
 
 
+def _not_an_adaptation(exp: NotAnAdaptation, where: str) -> ResponseType:
+    """ 400 for an item that is no film or series: {msg, suggestions},
+    the films and series based on it (its derivative works) for Lisää
+    sovitus to offer. A failed read of them gives no suggestions. """
+    suggestions: List[Dict[str, Any]] = []
+    try:
+        suggestions = read_derived(exp.derived) if exp.derived else []
+    except AdaptationReadError as err:
+        app.logger.warning(f'{where} suggestions: {err}')
+    if exp.label and exp.qid:
+        msg = f'{exp.label} ({exp.qid}) ei ole elokuva eikä sarja.'
+        if suggestions:
+            msg += ' Siihen perustuvat:'
+    else:
+        msg = str(exp)
+    return ResponseType({'msg': msg, 'suggestions': suggestions},
+                        HttpResponseCode.BAD_REQUEST.value)
+
+
 def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
                         save: bool,
                         readers: Optional[Readers] = None) -> ResponseType:
@@ -909,7 +929,7 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
     try:
         data = (readers or default_readers())[given['source']](given['source_id'])
     except NotAnAdaptation as exp:
-        return ResponseType(str(exp), HttpResponseCode.BAD_REQUEST.value)
+        return _not_an_adaptation(exp, where)
     except AdaptationReadError as exp:
         app.logger.warning(f'{where}: {exp}')
         return ResponseType('Wikidataa ei saatu luettua. Yritä myöhemmin uudelleen.', 502)

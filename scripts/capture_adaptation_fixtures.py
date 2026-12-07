@@ -3,6 +3,7 @@
 
 Run by hand when a fixture needs refreshing:
     pdm run python scripts/capture_adaptation_fixtures.py
+(--sitelinks, --derived or --tmdb: only those fixtures).
 Wikidata needs no key. TMDb items are skipped unless TMDB_API_KEY (TMDb's
 API read access token) is set in the environment or .env. Wikidata entities are trimmed to the labels
 and statements the reader uses, so the fixtures stay small.
@@ -24,7 +25,14 @@ WIKIDATA_ITEMS = ['Q114819', 'Q23572', 'Q190192', 'Q847094', 'Q477516']
 # television series class)
 # P4947 / P4983: the TMDb movie / series id, to join a Wikidata line to the work's TMDb line
 WIKIDATA_PROPS = ['P31', 'P57', 'P577', 'P449', 'P580', 'P582', 'P345', 'P1476', 'P4947', 'P4983',
-                  'P2346', 'P724']  # Elonet, Internet Archive
+                  'P2346', 'P724',  # Elonet, Internet Archive
+                  # derivative works: Lisää sovitus suggests a book's films
+                  'P4969']
+# --derived: a book item and the batched read of its derivative works
+# (the novella Rita Hayworth and Shawshank Redemption -> The Shawshank
+# Redemption; the Dune novel's films, series and others, for the filter)
+DERIVED_ITEMS = {'Q968314': True, 'Q190192': False}  # True: save the item too
+DERIVED_PROPS = ['P31', 'P577', 'P580']
 # Wikipedia page -> Wikidata item lookups (Sovitukset Wikipedia links): file name -> (language, title)
 WIKIPEDIA_PAGES = {
     'wikipedia_fi_film.json': ('fi', None),          # Dune 1984's own fi article, from its sitelinks
@@ -77,6 +85,33 @@ def capture_wikidata(qid: str) -> None:
         save(f'wikidata_labels_{qid}.json', r.json())
 
 
+def capture_derived(qid: str, save_item: bool) -> None:
+    r = requests.get('https://www.wikidata.org/wiki/Special:EntityData/'
+                     f'{qid}.json', headers=UA, timeout=20)
+    r.raise_for_status()
+    entity = trim_entity(r.json()['entities'][qid])
+    if save_item:
+        save(f'wikidata_{qid}.json', {'entities': {qid: entity}})
+    ids = [c['mainsnak']['datavalue']['value']['id']
+           for c in entity['claims'].get('P4969', [])
+           if c['mainsnak'].get('datavalue')]
+    r = requests.get('https://www.wikidata.org/w/api.php', headers=UA,
+                     timeout=20, params={
+                         'action': 'wbgetentities', 'ids': '|'.join(ids),
+                         'props': 'labels|claims', 'languages': 'fi|en',
+                         'format': 'json'})
+    r.raise_for_status()
+    # the main values only: qualifiers and references make it large
+    entities = {k: {'id': e['id'], 'labels': e.get('labels', {}),
+                    'claims': {p: [{'mainsnak': c['mainsnak'],
+                                    'rank': c.get('rank')}
+                                   for c in e['claims'][p]]
+                               for p in DERIVED_PROPS
+                               if p in e.get('claims', {})}}
+                for k, e in r.json()['entities'].items()}
+    save(f'wikidata_derived_{qid}.json', {'entities': entities})
+
+
 def capture_wikipedia(name: str, lang: str, title: str) -> None:
     r = requests.get(f'https://{lang}.wikipedia.org/w/api.php', headers=UA, timeout=20, params={
         'action': 'query', 'prop': 'pageprops', 'ppprop': 'wikibase_item', 'redirects': '1',
@@ -124,6 +159,10 @@ def capture_tmdb(source_id: str, key: str) -> None:
 def main() -> int:
     if '--sitelinks' in sys.argv:
         capture_sitelinks()
+        return 0
+    if '--derived' in sys.argv:
+        for qid, save_item in DERIVED_ITEMS.items():
+            capture_derived(qid, save_item)
         return 0
     only_tmdb = '--tmdb' in sys.argv
     for qid in [] if only_tmdb else WIKIDATA_ITEMS:

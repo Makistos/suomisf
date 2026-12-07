@@ -24,6 +24,11 @@ All API responses follow this general structure:
 }
 ```
 
+Errors (status 400-511) answer `{"msg": <reason>}`. A route may add
+fields next to `msg` (the implementation returns a dict with a `msg` key,
+which `make_api_error` sends as it is); such routes document them, e.g.
+Lisää sovitus' `suggestions` below.
+
 ## Endpoints
 
 ### Authentication
@@ -611,6 +616,19 @@ The series' own films and TV series, mirroring the work routes
   and works with their own links to the adaptation.
 - `PUT /api/bookseries/{id}/adaptations`: `{key, links, overrides}`; 409 for a line no longer on the series.
 - `POST /api/bookseries/{id}/adaptations/remove`: `{key, remove_tag}`; 409 as above.
+
+Lisää sovitus (`POST /api/{works,bookseries,shorts}/{id}/adaptations/wikidata`)
+given an item that is no film or series (a book or story; also a
+Wikipedia article whose item is one) answers 400
+`{"msg", "suggestions": [{"qid", "label", "year", "kind"}]}`: the films and
+TV series among the item's derivative works (Wikidata P4969), read in one
+batched request, at most 10, in the item's order; `label` Finnish, else
+English; `year` a film's first publication, a series' start, or null;
+`kind` "elokuva" or "tv-sarja". `msg` is "<label> (<qid>) ei ole elokuva
+eikä sarja." plus " Siihen perustuvat:" when there are suggestions, or
+the reader's own text ("ei elokuva eikä sarja: …") when the item has no
+label or there is no item. `suggestions` is `[]` when there are none or
+they could not be read (the refusal stays the same).
 
 All but the first require admin authentication. A work's edit data includes the lines it inherits from its series:
 each link has `inherited` (a series or story holds it, also when the work holds it too) and `own` (the work holds it),

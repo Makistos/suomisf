@@ -11,9 +11,11 @@ import os
 import pytest
 import requests
 
-from app.adaptation_sources import (AdaptationReadError, NotAnAdaptation, choose_archive_item,
-                                    read_tmdb, read_wikidata, read_wikipedia, resolve_wikipedia,
-                                    wikidata_fi_label, wikipedia_articles)
+from app.adaptation_sources import (AdaptationReadError, NotAnAdaptation,
+                                    choose_archive_item, read_derived,
+                                    read_tmdb, read_wikidata, read_wikipedia,
+                                    resolve_wikipedia, wikidata_fi_label,
+                                    wikipedia_articles)
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures', 'adaptations')
 
@@ -421,3 +423,119 @@ def test_wikipedia_articles_error_raises():
 
 def test_wikipedia_articles_nothing_to_ask():
     assert wikipedia_articles([], get=lambda *a, **k: pytest.fail('no request')) == {}
+
+
+# --- Lisää sovitus suggests the films and series among a book item's
+# derivative works (P4969)
+
+
+def test_wikidata_book_item_rejection_carries_label_and_derivative_works():
+    """ The novella Rita Hayworth and Shawshank Redemption (a literary work):
+    refused, with what Lisää sovitus needs to suggest its film. """
+    with pytest.raises(NotAnAdaptation) as e:
+        read_wikidata('Q968314', get=wikidata_get('Q968314'))
+    assert str(e.value) == 'ei elokuva eikä sarja: Q968314'
+    assert e.value.qid == 'Q968314'
+    assert e.value.label == 'Rita Hayworth ja Shawshankin vankila'
+    assert e.value.derived == ['Q172241']
+
+
+def test_wikidata_item_without_derivative_works_has_none():
+    with pytest.raises(NotAnAdaptation) as e:
+        read_wikidata('Q190192', get=wikidata_get('Q190192'))
+    assert (e.value.qid, e.value.label, e.value.derived) == (
+        'Q190192', 'Dyyni', [])
+
+
+def test_resolve_failure_has_no_item():
+    with pytest.raises(NotAnAdaptation) as e:
+        resolve_wikipedia('fi:Ei_tällaista_sivua_qq',
+                          get=wikipedia_get('wikipedia_missing.json'))
+    assert (e.value.qid, e.value.label, e.value.derived) == (None, None, [])
+
+
+def derived_get(*fixtures, status=200):
+    """ A stand-in for requests.get serving one batched wbgetentities read
+    of the entities in the fixtures; records each request's params. """
+    entities = {}
+    for name in fixtures:
+        entities.update(_fixture(name)['entities'])
+    calls = []
+
+    def get(url, params=None, headers=None, timeout=None):
+        assert headers and 'sf-bibliografia.fi' in headers['User-Agent']
+        assert timeout == 5.0
+        assert url == 'https://www.wikidata.org/w/api.php'
+        calls.append(params)
+        asked = params['ids'].split('|')
+        return _Response({'entities': {q: entities[q] for q in asked
+                                       if q in entities}}, status)
+    get.calls = calls
+    return get
+
+
+def test_read_derived_film_of_the_novella():
+    get = derived_get('wikidata_derived_Q968314.json')
+    assert read_derived(['Q172241'], get=get) == [
+        {'qid': 'Q172241', 'label': 'Rita Hayworth – avain pakoon',
+         'year': 1994, 'kind': 'elokuva'}]
+    assert len(get.calls) == 1
+    assert get.calls[0]['action'] == 'wbgetentities'
+    assert get.calls[0]['props'] == 'labels|claims'
+
+
+def test_read_derived_keeps_order_series_start_year_and_english_label():
+    get = derived_get('wikidata_derived_Q190192.json')
+    got = read_derived(['Q114819', 'Q987305', 'Q60834962', 'Q109228991'],
+                       get=get)
+    assert [(s['qid'], s['label'], s['year'], s['kind']) for s in got] == [
+        ('Q114819', 'Dyyni', 1984, 'elokuva'),
+        ('Q987305', "Frank Herbert's Dune", 2000, 'tv-sarja'),
+        ('Q60834962', 'Dyyni', 2021, 'elokuva'),
+        ('Q109228991', 'Dyyni: Osa kaksi', 2023, 'elokuva')]
+    assert len(get.calls) == 1
+
+
+def test_read_derived_drops_what_is_not_a_film_or_series():
+    # the novella itself is a literary work
+    get = derived_get('wikidata_Q968314.json', 'wikidata_derived_Q968314.json')
+    got = read_derived(['Q968314', 'Q172241', 'Q404'], get=get)
+    assert [s['qid'] for s in got] == ['Q172241']
+
+
+def test_read_derived_missing_year_is_none():
+    data = _fixture('wikidata_derived_Q968314.json')
+    del data['entities']['Q172241']['claims']['P577']
+    got = read_derived(['Q172241'], get=lambda *a, **k: _Response(data))
+    assert got[0]['year'] is None
+
+
+def test_read_derived_at_most_ten_in_one_request():
+    film = _fixture('wikidata_derived_Q968314.json')['entities']['Q172241']
+    qids = [f'Q{n}' for n in range(1, 61)]
+    calls = []
+
+    def get(url, params=None, headers=None, timeout=None):
+        calls.append(params['ids'].split('|'))
+        return _Response({'entities': {q: {**film, 'id': q}
+                                       for q in calls[-1]}})
+    got = read_derived(qids, get=get)
+    assert [s['qid'] for s in got] == qids[:10]
+    # one request; wbgetentities answers at most 50 ids
+    assert len(calls) == 1 and len(calls[0]) == 50
+
+
+def test_read_derived_nothing_to_ask():
+    def get(*args, **kwargs):
+        pytest.fail('no request')
+    assert read_derived([], get=get) == []
+
+
+def test_read_derived_error_raises():
+    with pytest.raises(AdaptationReadError):
+        read_derived(['Q172241'],
+                     get=derived_get('wikidata_derived_Q968314.json',
+                                     status=503))
+    with pytest.raises(AdaptationReadError):
+        read_derived(['Q172241'], get=lambda *a, **k: _Response(
+            {'error': {'code': 'maxlag'}}))

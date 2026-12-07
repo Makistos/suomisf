@@ -59,7 +59,20 @@ class AdaptationReadError(Exception):
 
 
 class NotAnAdaptation(AdaptationReadError):
-    """ The Wikidata item is not a film or a series (e.g. the book itself). """
+    """ The Wikidata item is not a film or a series (e.g. the book itself).
+
+    qid and label (fi, else en) name the item, None when no item was read;
+    derived lists its derivative works (P4969), the ids Lisää sovitus
+    reads its suggestions from (read_derived).
+    """
+
+    def __init__(self, message: str, qid: Optional[str] = None,
+                 label: Optional[str] = None,
+                 derived: Optional[list[str]] = None) -> None:
+        super().__init__(message)
+        self.qid = qid
+        self.label = label
+        self.derived = derived or []
 
 
 def _json(get: Get, url: str, params: Optional[dict] = None, timeout: float = TIMEOUT) -> Any:
@@ -160,13 +173,12 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     `archive` picks the Internet Archive copy among the item's ids (choose_archive_item). """
     entity = _entity(qid, get, timeout)
     claims = entity.get('claims', {})
-    classes = {v['id'] for v in _values(claims, 'P31')}
-    if classes & WIKIDATA_FILM:
-        kind: Literal['film', 'tv'] = 'film'
-    elif classes & WIKIDATA_TV:
-        kind = 'tv'
-    else:
-        raise NotAnAdaptation(f'{NOT_AN_ADAPTATION}: {qid}')
+    kind = _kind(claims)
+    if kind is None:
+        raise NotAnAdaptation(
+            f'{NOT_AN_ADAPTATION}: {qid}', qid=qid,
+            label=_label(entity.get('labels', {})),
+            derived=[v['id'] for v in _values(claims, 'P4969')])
     labels = entity.get('labels', {})
     titles = _values(claims, 'P1476')
     orig = (titles[0]['text'] if titles else None) or (labels.get('en') or {}).get('value') or _label(labels) or qid
@@ -212,6 +224,54 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         directors=[names[i] for i in director_ids if i in names],
         channels=[names[i] for i in channel_ids if i in names],
         imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id, ext_ids=ext_ids)
+
+
+def _kind(claims: dict) -> Optional[Literal['film', 'tv']]:
+    classes = {v['id'] for v in _values(claims, 'P31')}
+    if classes & WIKIDATA_FILM:
+        return 'film'
+    if classes & WIKIDATA_TV:
+        return 'tv'
+    return None
+
+
+MAX_SUGGESTIONS = 10
+SUGGESTION_KINDS = {'film': 'elokuva', 'tv': 'tv-sarja'}
+
+
+def read_derived(qids: list[str], *, timeout: float = TIMEOUT,
+                 get: Get = requests.get) -> list[dict]:
+    """ The films and series among a book item's derivative works, in the
+    item's order, at most MAX_SUGGESTIONS: {qid, label (fi, else en),
+    year (a film's first publication, a series' start), kind ('elokuva' or
+    'tv-sarja')}. One wbgetentities request for at most 50 ids, never one
+    per item; AdaptationReadError when it fails. """
+    if not qids:
+        return []
+    data = _json(get, 'https://www.wikidata.org/w/api.php', {
+        'action': 'wbgetentities', 'ids': '|'.join(qids[:SITELINKS_BATCH]),
+        'props': 'labels|claims', 'languages': 'fi|en',
+        'format': 'json'}, timeout)
+    if not isinstance(data, dict) or 'error' in data:
+        raise AdaptationReadError(f'wbgetentities: {data!r:.200}')
+    entities = data.get('entities') or {}
+    found = []
+    for qid in qids[:SITELINKS_BATCH]:
+        entity = entities.get(qid) or {}
+        claims = entity.get('claims', {})
+        kind = _kind(claims)
+        if kind is None:
+            continue
+        dates = _values(claims, 'P577' if kind == 'film' else 'P580') \
+            or _values(claims, 'P577')
+        years = [y for y in (_year(v) for v in dates) if y]
+        found.append({'qid': qid,
+                      'label': _label(entity.get('labels', {})) or qid,
+                      'year': min(years) if years else None,
+                      'kind': SUGGESTION_KINDS[kind]})
+        if len(found) == MAX_SUGGESTIONS:
+            break
+    return found
 
 
 def _article(entity: dict) -> Optional[str]:

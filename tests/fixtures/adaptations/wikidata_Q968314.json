@@ -1,0 +1,171 @@
+{
+ "entities": {
+  "Q968314": {
+   "id": "Q968314",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "Rita Hayworth and Shawshank Redemption"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "Rita Hayworth ja Shawshankin vankila"
+    }
+   },
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P31",
+       "hash": "5963e3cad5eee4ae1cffbefbac15327800b9a7e6",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 7725634,
+         "id": "Q7725634"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q968314$53C31418-0499-48AC-9071-34F52C02B6CA",
+      "rank": "normal"
+     }
+    ],
+    "P577": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P577",
+       "hash": "74962ab46c3843043e29a042eae008ac643357d3",
+       "datavalue": {
+        "value": {
+         "time": "+1982-08-00T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 10,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "id": "Q968314$ed0093de-48eb-bf49-cd18-962e2d9a5bc4",
+      "rank": "normal"
+     }
+    ],
+    "P1476": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1476",
+       "hash": "efafc0d9c46518efe691d31529055df1fc3ad509",
+       "datavalue": {
+        "value": {
+         "text": "Rita Hayworth and Shawshank Redemption",
+         "language": "en"
+        },
+        "type": "monolingualtext"
+       },
+       "datatype": "monolingualtext"
+      },
+      "type": "statement",
+      "id": "Q968314$2b6b04ed-4cf0-a828-fb99-bc3db781fa85",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "5f52a04b353b3cdb46810592bf4d413a3ee25786",
+        "snaks": {
+         "P248": [
+          {
+           "snaktype": "value",
+           "property": "P248",
+           "hash": "871891c242389d06b23bf809fdc0301df1ed9c77",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 2629164,
+             "id": "Q2629164"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P1274": [
+          {
+           "snaktype": "value",
+           "property": "P1274",
+           "hash": "1640694b79890b11fd908f7af4c18061493206b3",
+           "datavalue": {
+            "value": "21835",
+            "type": "string"
+           },
+           "datatype": "external-id"
+          }
+         ],
+         "P813": [
+          {
+           "snaktype": "value",
+           "property": "P813",
+           "hash": "964eca35484782aa6a64713f9467e80ccef77798",
+           "datavalue": {
+            "value": {
+             "time": "+2025-05-20T00:00:00Z",
+             "timezone": 0,
+             "before": 0,
+             "after": 0,
+             "precision": 11,
+             "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+            },
+            "type": "time"
+           },
+           "datatype": "time"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P248",
+         "P1274",
+         "P813"
+        ]
+       }
+      ]
+     }
+    ],
+    "P4969": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P4969",
+       "hash": "411a1aa06608509934973ae28a735405e037a904",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 172241,
+         "id": "Q172241"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q968314$183e68be-4a39-30c7-df62-8eaa263567bb",
+      "rank": "normal"
+     }
+    ]
+   },
+   "sitelinks": {
+    "enwiki": {
+     "site": "enwiki",
+     "title": "Rita Hayworth and Shawshank Redemption",
+     "url": "https://en.wikipedia.org/wiki/Rita_Hayworth_and_Shawshank_Redemption"
+    }
+   }
+  }
+ }
+}
