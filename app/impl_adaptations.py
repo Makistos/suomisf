@@ -685,13 +685,32 @@ def _story_lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
         and any(own in x['_owners'] for x in ln['links'])])
 
 
+def story_page_lines(session: Any, obj: Any) -> List[Dict[str, Any]]:
+    """ A story's lines for its page, built as its Sovitukset item's:
+    its collections' own links and their series chains' are in the
+    pass (as adaptation_listing builds them). """
+    if not _is_tagged(obj):
+        return []
+    links = _owned_links('story', obj)
+    for work in obj.works:
+        if _is_tagged(work):
+            links += _owned_links('work', work)
+        links += [link for series in series_chain(session, work)
+                  if _is_tagged(series)
+                  for link in _owned_links('bookseries', series)]
+    return _story_lines(links, _rows_for(session, links),
+                        _owner('story', obj))
+
+
 def _story_item(story: Any, lines: List[Dict[str, Any]]) -> Dict[str, Any]:
     """ A story item; filters use the story's own authors, genres and
-    year. """
+    year; it groups by author_str, in the form of Work.author_str. """
+    authors = [p.name for p in story.authors]
     return {
         'owner_kind': 'story', 'id': story.id, 'title': story.title,
         'pubyear': story.pubyear,
-        'authors': [p.name for p in story.authors],
+        'authors': authors,
+        'author_str': ' & '.join(authors),
         'genres': [{'abbr': g.abbr, 'name': g.name} for g in story.genres],
         'collections': [{'id': w.id, 'title': w.title, 'pubyear': w.pubyear}
                         for w in sorted(story.works, key=lambda w: (
@@ -778,16 +797,20 @@ def adaptation_listing() -> ResponseType:
 
 
 def owner_adaptations(kind: OwnerKind, owner_id: int) -> ResponseType:
-    """ One work's or series' adaptation lines, for its page (a series'
-    as series_page_lines builds them). """
+    """ One work's, series' or story's adaptation lines, for its page (a
+    series' or story's as its Sovitukset item's). """
     session = new_session()
     try:
         obj = owner_object(session, kind, owner_id)
         if obj is None:
             return ResponseType(OWNER_SPECS[kind].not_found,
                                 HttpResponseCode.NOT_FOUND.value)
-        lines = series_page_lines(session, obj) \
-            if kind == 'bookseries' else owner_lines(session, kind, obj)
+        if kind == 'bookseries':
+            lines = series_page_lines(session, obj)
+        elif kind == 'story':
+            lines = story_page_lines(session, obj)
+        else:
+            lines = owner_lines(session, kind, obj)
         return ResponseType(lines, HttpResponseCode.OK.value)
     except SQLAlchemyError as exp:
         app.logger.error(f'owner_adaptations({kind} {owner_id}): {exp}')

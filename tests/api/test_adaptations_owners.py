@@ -1439,7 +1439,8 @@ def test_listing_story_item_and_collection_without_dupe(
     assert item == {
         'owner_kind': 'story', 'id': story,
         'title': f'{PREFIX} novelli', 'pubyear': 1985,
-        'authors': [person], 'genres': [{'abbr': a1, 'name': n1}],
+        'authors': [person], 'author_str': person,
+        'genres': [{'abbr': a1, 'name': n1}],
         'collections': [
             {'id': first, 'title': f'{PREFIX} kokoelma', 'pubyear': 1990},
             {'id': later, 'title': f'{PREFIX} myöhempi', 'pubyear': 2001}],
@@ -1530,3 +1531,50 @@ def test_listing_query_count_fixed_with_stories(
     after, items = count_listing()
     assert after == before
     assert sum(i['owner_kind'] == 'story' for i in items) >= 4
+
+
+def test_story_page_lines_are_its_listing_lines(
+        admin_client, collections, listing):  # noqa: F811
+    """ The story page shows the story's listing item lines: a
+    collection's own IMDb link joins the story's line, and a line
+    joined with a collection's series line is left to the series. """
+    _tmdb_row()
+    sid = _new_series('sarja')
+    _tag_series(sid, S_OTHER_IMDB)
+    story = _new_story('novelli', 1985)
+    page = f'/api/shorts/{story}/adaptations'
+    _story_link(story, S_TMDB, tag=False)
+    # an untagged story has no lines
+    assert admin_client.get(page).json == []
+    _story_link(story, S_OTHER_IMDB)
+    wid = _collection('kokoelma', 1990, [story], series_id=sid)
+    _work_link(wid, S_IMDB)
+    item = _item(_listing(admin_client), 'story', story)
+    assert [ln['key'] for ln in item['lines']] == [f'tmdb:{S_TMDB_ID}']
+    assert [x['url'] for x in item['lines'][0]['links']] == [
+        S_TMDB, S_IMDB]
+    assert admin_client.get(page).json == item['lines']
+
+
+def test_listing_story_author_str_as_works(
+        admin_client, collections):  # noqa: F811
+    """ A story's authors group as a work's: author_str is the names
+    joined with ' & ', as Work.author_str. """
+    session = new_session()
+    try:
+        people = session.execute(text(
+            'SELECT id, name FROM suomisf.person ORDER BY alt_name, id '
+            'LIMIT 2')).all()
+    finally:
+        session.close()
+    _tmdb_row()
+    story = _new_story('kaksi', 1985)
+    for person_id, _ in people:
+        _sql('INSERT INTO suomisf.storycontributor (shortstory_id, '
+             'person_id, role_id) VALUES (:s, :p, 1)', s=story,
+             p=person_id)
+    _story_link(story, S_TMDB)
+    _collection('kokoelma', 1990, [story])
+    item = _item(_listing(admin_client), 'story', story)
+    assert item['authors'] == [n for _, n in people]
+    assert item['author_str'] == ' & '.join(n for _, n in people)
