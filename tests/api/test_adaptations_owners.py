@@ -907,7 +907,6 @@ def test_listing_query_count_fixed(admin_client, listing):  # noqa: F811
     assert count_listing() == before
 
 
-
 # --- Follow-up 1, item 3: a series item's cover is its first book's.
 
 
