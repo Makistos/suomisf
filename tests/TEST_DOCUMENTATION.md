@@ -1676,6 +1676,7 @@ tags, contributors, covers, and sizes.
 |------|-------------|
 | `test_save_issue_shorts_requires_auth` | PUT requires auth |
 | `test_save_issue_shorts_with_auth` | PUT with auth processes |
+| `test_contents_keep_the_saved_order` | Saves the first issue with 3+ stories in reverse order, re-inserts the first row so it is physically last; GET /api/issues/:id `stories` and GET /api/issues/:id/shorts keep the saved order. Restores the old order. |
 
 ### TestIssueArticles
 

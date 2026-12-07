@@ -393,6 +393,43 @@ class TestIssueShorts(BaseAPITest):
         })
         assert response.status_code == 200
 
+    def test_contents_keep_the_saved_order(self, admin_client):
+        """The issue and its shorts list return the contents in the order
+        saved, which is the order in the magazine, even when the table's
+        physical row order differs."""
+        issue_id, = _rows(
+            'SELECT issue_id FROM suomisf.issuecontent'
+            ' WHERE shortstory_id IS NOT NULL GROUP BY issue_id'
+            ' HAVING count(*) >= 3 ORDER BY issue_id LIMIT 1')[0]
+        old = [r[0] for r in _rows(
+            'SELECT shortstory_id FROM suomisf.issuecontent'
+            ' WHERE issue_id = :i AND shortstory_id IS NOT NULL'
+            ' ORDER BY id', i=issue_id)]
+        wanted = list(reversed(old))
+        try:
+            admin_client.put('/api/issues/shorts', data={
+                'issue_id': issue_id, 'shorts': wanted}).assert_success()
+            # re-inserting the first item's row with its own id puts it
+            # physically last (an UPDATE may stay in place, HOT)
+            session = new_session()
+            first = {'i': issue_id, 's': wanted[0]}
+            row_id = session.execute(text(
+                'DELETE FROM suomisf.issuecontent WHERE issue_id = :i'
+                ' AND shortstory_id = :s RETURNING id'), first).scalar()
+            session.execute(text(
+                'INSERT INTO suomisf.issuecontent'
+                ' (id, issue_id, shortstory_id) VALUES (:id, :i, :s)'),
+                {**first, 'id': row_id})
+            session.commit()
+            session.close()
+            issue = admin_client.get(f'/api/issues/{issue_id}').data
+            assert [s['id'] for s in issue['stories']] == wanted
+            shorts = admin_client.get(f'/api/issues/{issue_id}/shorts').data
+            assert [s['id'] for s in shorts] == wanted
+        finally:
+            admin_client.put('/api/issues/shorts', data={
+                'issue_id': issue_id, 'shorts': old})
+
 
 class TestIssueArticles(BaseAPITest):
     """Tests for /api/issues/articles endpoint."""

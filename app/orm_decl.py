@@ -784,10 +784,13 @@ class Issue(Base):
     title = Column(String(200))
     tags = relationship('Tag', secondary='issuetag',
                         uselist=True, viewonly=True)
+    # in the order saved, the order in the magazine
     articles = relationship(
-        'Article', secondary='issuecontent', uselist=True, viewonly=True)
+        'Article', secondary='issuecontent', uselist=True, viewonly=True,
+        order_by='IssueContent.id')
     stories = relationship(
-        'ShortStory', secondary='issuecontent', uselist=True, viewonly=True)
+        'ShortStory', secondary='issuecontent', uselist=True, viewonly=True,
+        order_by='IssueContent.id')
     editors = relationship(
         'Person', secondary='issueeditor', uselist=True, viewonly=True)
     size = relationship('PublicationSize', uselist=False, viewonly=True)

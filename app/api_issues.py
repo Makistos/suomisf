@@ -24,7 +24,8 @@ from app import app
 @app.route('/api/issues/<issueid>', methods=['get'])
 def api_getissueformagazine(issueid: str) -> Response:
     """
-    Get the issue for a magazine.
+    Get the issue for a magazine. Its stories and articles come in the
+    order saved, the order in the magazine.
 
     Args:
         issueId (str): The ID of the issue.
@@ -111,13 +112,14 @@ def api_deleteissue(issueid: int) -> Response:
 @app.route('/api/issues/<issueid>/shorts', methods=['get'])
 def api_getissueshorts(issueid: int) -> Response:
     """
-    Get the issue for a short story.
+    Get the short stories of an issue, in the order saved (the order in
+    the magazine).
 
     Args:
         issueId (int): The ID of the issue.
 
     Returns:
-        Response: The response object containing the issue data.
+        Response: The response object containing the short stories.
     """
     return make_api_response(issue_shorts_get(issueid))
 
@@ -147,13 +149,13 @@ def api_addissueshorts() -> Response:
 @app.route('/api/issues/<issueid>/articles', methods=['get'])
 def api_getissuearticles(issueid: int) -> Response:
     """
-    Get the issue for an article.
+    Get the articles of an issue, in the order saved.
 
     Args:
         issueId (int): The ID of the issue.
 
     Returns:
-        Response: The response object containing the issue data.
+        Response: The response object containing the articles.
     """
     return make_api_response(issue_articles_get(issueid))
 

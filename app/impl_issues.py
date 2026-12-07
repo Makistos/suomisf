@@ -381,6 +381,7 @@ def issue_shorts_get(issue_id: int) -> ResponseType:
             .join(IssueContent, ShortStory.id == IssueContent.shortstory_id)\
             .filter(IssueContent.issue_id == issue_id)\
             .filter(IssueContent.shortstory_id.isnot(None))\
+            .order_by(IssueContent.id)\
             .all()
     except SQLAlchemyError as exp:
         app.logger.error(f'{exp}')
@@ -462,6 +463,7 @@ def issue_articles_get(issue_id: int) -> ResponseType:
             .join(IssueContent, Article.id == IssueContent.article_id)\
             .filter(IssueContent.issue_id == issue_id)\
             .filter(IssueContent.article_id.isnot(None))\
+            .order_by(IssueContent.id)\
             .all()
     except SQLAlchemyError as exp:
         app.logger.error(f'{exp}')

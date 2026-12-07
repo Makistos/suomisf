@@ -4,7 +4,7 @@
 
 **Generated:** 2026-12-07  
 **Routes:** 283, reached by tests: 266 (94%)  
-**Line coverage of app/:** 76.8% (13146 of 16727 statements, branch coverage included)
+**Line coverage of app/:** 77.0% (13202 of 16779 statements, branch coverage included)
 
 A route counts as reached when at least one test executed its view function. "View lines" is the share of the view function body that ran; it does not include the `impl_*` code the view calls, so a reached route can still have large untested paths. See the HTML coverage report for line-level detail.
 
