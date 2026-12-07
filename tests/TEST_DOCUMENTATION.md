@@ -3212,7 +3212,7 @@ added (rows there before are kept). `_create_story` POSTs a PREFIX story.
 | `test_story_routes_unknown_404` | story 0 | public, edit, save, remove, wikidata 404 |
 | `test_story_edit_routes_need_admin` | anonymous client, story 935 | public route 200; edit, save, remove, wikidata 401/403/422 |
 
-### Story lines on collections, story listing items (8 tests, `tests/api/test_adaptations_owners.py`)
+### Story lines on collections, story listing items (10 tests, `tests/api/test_adaptations_owners.py`)
 
 Part 3, Task 9: every collection containing a tagged story
 (`work_shortstory`) shows the story's lines with `via` the story.
@@ -3231,10 +3231,12 @@ dump, no adaptation links) contains story 935.
 | `test_collection_with_two_adapted_stories` | collection with 935 (TMDb) and a PREFIX story (other IMDb) | two lines, each with its own story as `via` |
 | `test_story_in_two_collections` | 935 (TMDb) in 3658 and a new collection | both show the line via 935; `work_count` 2 in the story's and the collection's edit data |
 | `test_untag_story_clears_collections` | 935 (TMDb) in 3658 and a new collection; `DELETE /api/story/935/tags/424` | before: lines and a story item; after: both collections empty, no story item, the link stays (Review Focus 4) |
-| `test_listing_story_item_and_collection_without_dupe` | PREFIX story (1985, a person as author, a genre, TMDb) in collections 1990 (tagged, own IMDb of the item and the other IMDb) and 2001 (untagged) | story item: exactly `owner_kind, id, title, pubyear, authors, genres, collections` (by year), `lines`: one TMDb line with the collection's IMDb link, `via` null; the 1990 work item keeps only `imdb:tt99999932`; no item for the 2001 collection |
+| `test_listing_story_item_and_collection_without_dupe` | PREFIX story (1985, a person as author, a genre, TMDb) in collections 1990 (tagged, own IMDb of the item and the other IMDb) and 2001 (untagged) | story item: exactly `owner_kind, id, title, pubyear, authors, author_str, genres, collections` (by year), `lines`: one TMDb line with the collection's IMDb link, `via` null; the 1990 work item keeps only `imdb:tt99999932`; no item for the 2001 collection |
 | `test_listing_series_wins_over_story` | tagged series with TMDb; its collection holds a PREFIX story with the IMDb link of the item (fixture `listing` too) | work page: `via` the series; series item's line has TMDb and the story's IMDb link; no story item; `GET /api/bookseries/:id/adaptations` equals the item's lines |
 | `test_work_save_refuses_story_link_change` | collection with 935 (TMDb) and its own IMDb link; saves of the TMDb line | dropping TMDb: 400 story message; changed overrides: 400, links and overrides unchanged; keeping TMDb, swapping the IMDb link: 200, the story keeps TMDb |
 | `test_listing_query_count_fixed_with_stories` | one story in one collection; then three more stories (authors, genres, links) in three tagged collections with links | the listing's query count is unchanged; at least four story items |
+| `test_story_page_lines_are_its_listing_lines` | story with TMDb, untagged then tagged (fixture `listing` too); in a collection (1990) of a tagged series with the other IMDb link, the collection's own IMDb link | untagged: page `[]`; tagged: the story item has one line `tmdb:tv/99999932` with the TMDb and the collection's IMDb link; `GET /api/shorts/:id/adaptations` equals the item's `lines` |
+| `test_listing_story_author_str_as_works` | PREFIX story with two authors | item `authors` are the names; `author_str` is the names joined with " & ", as `Work.author_str` |
 
 ---
 
