@@ -52,7 +52,8 @@ def api_adaptations() -> Response:
     tagged stories in those works are in the pass too.
     owner_kind "story": a short story tagged elokuva or tv-sarja with
     adaptation lines, with id, title, pubyear, authors (the names of its
-    own authors), genres (storygenre, {abbr, name}), collections
+    own authors), author_str (those names joined with " & ", as
+    Work.author_str), genres (storygenre, {abbr, name}), collections
     ([{id, title, pubyear}]: the works any edition of which contains it,
     by year) and lines. Its lines are built over its own links, its
     collections' own links (tagged collections) and their tagged series
@@ -313,10 +314,13 @@ def api_story_adaptations(storyid: int) -> Response:
     @apiName Get Story Adaptations
     @apiGroup Adaptation
     @apiPermission none
-    @apiDescription The story's adaptation lines: its own links when it
-    is tagged elokuva or tv-sarja (nothing is inherited into a story),
-    shaped as in /api/works/:id/adaptations with via null. An empty list
-    for a story without any. 404 for an unknown story.
+    @apiDescription The story's lines as its Sovitukset listing item
+    has them: its own links, its collections' own links (tagged
+    collections) and their series chains' links, shaped as in
+    /api/works/:id/adaptations. A line joined with a series' line is
+    left to the series. An empty list for a story not tagged elokuva or
+    tv-sarja. 404 for an unknown story. (/edit lists the story's own
+    lines only.)
     """
     return make_api_response(owner_adaptations('story', storyid))
 

@@ -623,15 +623,17 @@ line with none of the work's own links). Lisää sovitus on a work that already 
 
 #### Short story adaptations (Sovitukset)
 A story's own films and TV series, mirroring the book series routes
-(full descriptions in `app/api_adaptations.py`); a story's lines are
-its own links only (when it is tagged elokuva / tv-sarja), `via` null:
-- `GET /api/shorts/{id}/adaptations`: the story's lines. Public. 404
-  for an unknown story.
+(full descriptions in `app/api_adaptations.py`):
+- `GET /api/shorts/{id}/adaptations`: the story's lines as its
+  Sovitukset listing item has them: its own links, its collections' own
+  links (tagged collections) and their series chains' links; a line
+  joined with a series' line is left to the series; `[]` for a story
+  not tagged elokuva / tv-sarja. Public. 404 for an unknown story.
 - `POST /api/shorts/{id}/adaptations/wikidata` (Lisää sovitus):
   `{qid, save}`; links and the tag go to the story, logged in its
   history.
-- `GET /api/shorts/{id}/adaptations/edit`: edit data (every link
-  `inherited` false, `own` true).
+- `GET /api/shorts/{id}/adaptations/edit`: edit data, the story's own
+  lines only (every link `inherited` false, `own` true).
 - `PUT /api/shorts/{id}/adaptations`: `{key, links, overrides}`; 400
   for a story without the tag; 409 for a line no longer on the story.
 - `POST /api/shorts/{id}/adaptations/remove`: `{key, remove_tag}`; 409
@@ -650,7 +652,8 @@ edit data such links are `inherited`; a work save that drops or changes
 one, or changes the overrides of such a line, answers 400 "Novellin
 linkkejä muokataan novellin sivulla.". `work_count` counts collections
 reached through a story. `GET /api/adaptations` lists story items:
-`{owner_kind: "story", id, title, pubyear, authors: [name], genres:
+`{owner_kind: "story", id, title, pubyear, authors: [name], author_str (the names joined
+with " & ", as `Work.author_str`), genres:
 [{abbr, name}], collections: [{id, title, pubyear}], lines}`; a
 collection's work item drops the lines whose `via` is a story (the
 story item carries them, with the collection's own links of the same
