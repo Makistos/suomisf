@@ -184,7 +184,7 @@ class TestFilterLinkNames(BaseAPITest):
     TYPES_WITH_DATA = ['person', 'work', 'publisher']
     # Supported types that may legitimately be empty in the test database.
     OTHER_VALID_TYPES = ['bookseries', 'pubseries', 'edition', 'article',
-                         'award']
+                         'award', 'story']
     ALL_VALID_TYPES = TYPES_WITH_DATA + OTHER_VALID_TYPES
 
     @pytest.mark.parametrize('link_type', ALL_VALID_TYPES)

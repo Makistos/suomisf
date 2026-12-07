@@ -25,7 +25,7 @@ from app.orm_decl import (Country, Log, Genre, Language, ContributorRole,
                           Work, Edition, ShortStory, Magazine, EditionImage,
                           ArticleLink, AwardLink, BookseriesLink, EditionLink,
                           PersonLink, PublisherLink, PubseriesLink, WorkLink,
-                          WorkGenre)
+                          StoryLink, WorkGenre)
 from app.model import (GenreBriefSchema, EditionBriefestSchema, LanguageSchema,
                        CountryBriefSchema, ContributorRoleSchema, LogSchema,
                        EditionImageSchema, EditionBriefSchema,
@@ -516,6 +516,7 @@ LINK_MODELS_BY_TYPE = {
     'person': PersonLink,
     'publisher': PublisherLink,
     'pubseries': PubseriesLink,
+    'story': StoryLink,
     'work': WorkLink,
 }
 
