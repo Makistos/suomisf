@@ -1,0 +1,15 @@
+{
+ "entities": {
+  "Q459078": {
+   "type": "item",
+   "id": "Q459078",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "Gorō Miyazaki"
+    }
+   }
+  }
+ },
+ "success": 1
+}

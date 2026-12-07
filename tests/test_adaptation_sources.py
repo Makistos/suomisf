@@ -89,6 +89,15 @@ def test_wikidata_animated_television_series_class():
     assert data.tmdb_id == 'tv/11690'
 
 
+def test_wikidata_anime_film_class():
+    """ Tales from Earthsea 2006: Q20650540 'anime film' only. """
+    data = read_wikidata('Q721737', get=wikidata_get('Q721737'))
+    assert data.kind == 'film'
+    assert data.title_fi == 'Maameren tarinat'
+    assert data.year_start == 2006
+    assert data.tmdb_id == 'movie/37933'
+
+
 def test_wikidata_novel_rejected():
     with pytest.raises(NotAnAdaptation) as e:
         read_wikidata('Q190192', get=wikidata_get('Q190192'))

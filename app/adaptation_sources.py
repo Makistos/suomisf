@@ -26,6 +26,7 @@ NOT_AN_ADAPTATION = 'ei elokuva eikä sarja'
 WIKIDATA_FILM = {
     'Q11424', 'Q202866', 'Q506240',  # film, animated film, television film
     'Q24869', 'Q29168811', 'Q24862',  # feature film, animated feature film, short film
+    'Q20650540',  # anime film
 }
 WIKIDATA_TV = {
     'Q5398426', 'Q1259759', 'Q581714',  # television series, miniseries, animated series

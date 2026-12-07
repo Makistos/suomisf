@@ -19,7 +19,7 @@ from dotenv import dotenv_values
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    'tests', 'fixtures', 'adaptations')
 UA = {'User-Agent': 'SuomiSF-bibliografia/1.0 (https://www.sf-bibliografia.fi)'}
-WIKIDATA_ITEMS = ['Q114819', 'Q23572', 'Q190192', 'Q847094', 'Q477516']
+WIKIDATA_ITEMS = ['Q114819', 'Q23572', 'Q190192', 'Q847094', 'Q477516', 'Q721737']
 # Dune 1984, Game of Thrones, the Dune novel, Hitchhiker's Guide 1981
 # (TV with TMDb movie and TV ids), Watership Down 1999 (animated
 # television series class)
