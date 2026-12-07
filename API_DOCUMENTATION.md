@@ -610,6 +610,10 @@ The series' own films and TV series, mirroring the work routes
   `GET /api/adaptations`: the own links of its tagged works, sub-series works and tagged sub-series join its lines (one
   film, one look), and a line holding a link of a tagged series above it is left to that series. Public. 404 for an
   unknown series.
+  Its item on `GET /api/adaptations` has `cover` (`{image_src, thumb_src}` or null, as a work item's): the cover of the
+  series' first book that has one (lowest pubyear, then `bookseriesorder`, then id; sub-series included), from the
+  same source as the work items' (the chosen cover, else the earliest edition's first cover); the listing's query
+  count stays fixed.
 - `POST /api/bookseries/{id}/adaptations/wikidata` (Lisää sovitus): `{qid, save}`; links and the tag go to the series,
   logged in its history.
 - `GET /api/bookseries/{id}/adaptations/edit`: edit data; `work_count` counts the works of the series and its sub-series

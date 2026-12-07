@@ -3157,7 +3157,7 @@ genres by id); `_item` finds an item by `owner_kind` and id.
 
 | Test | Input | Assertions |
 |------|-------|------------|
-| `test_listing_series_item` | tagged series with the TMDb link, two works (order 2 and 1, genre 1) and a work of an untagged sub-series (genre 2) | exact key set; `works` in series order, sub-series last; `authors` once each, the first work's first; `years`; genres union in order; one own line, `via` null; no item for the sub-series |
+| `test_listing_series_item` | tagged series with the TMDb link, two works (order 2 and 1, genre 1) and a work of an untagged sub-series (genre 2) | exact key set (`cover` included); `works` in series order, sub-series last; `authors` once each, the first work's first; `years`; genres union in order; one own line, `via` null; no item for the sub-series |
 | `test_listing_work_row_drops_series_film` | Siilo 3097 with the Silo TMDb link, 364 tagged with the Silo article | no work item for 3097; the series item has the TMDb line with the work's TMDb link and the series' article, `tmdb_data` true, `via` null, 3097 among its works (Review Focus 2) |
 | `test_listing_work_own_line_stays` | a work of a tagged series with an IMDb link of another item | work key set (every old field plus `owner_kind`), its own IMDb line, `bookseries` |
 | `test_listing_subseries_dupe_shown_in_parent_only` | parent with the TMDb link, child with the IMDb link of the same item and another IMDb link; then without the other link | parent: the TMDb line with its TMDb and the child's IMDb link, `via` null, the child's work in `works`; child: only the other line; then no child item |
@@ -3237,6 +3237,17 @@ dump, no adaptation links) contains story 935.
 | `test_listing_query_count_fixed_with_stories` | one story in one collection; then three more stories (authors, genres, links) in three tagged collections with links | the listing's query count is unchanged; at least four story items |
 | `test_story_page_lines_are_its_listing_lines` | story with TMDb, untagged then tagged (fixture `listing` too); in a collection (1990) of a tagged series with the other IMDb link, the collection's own IMDb link | untagged: page `[]`; tagged: the story item has one line `tmdb:tv/99999932` with the TMDb and the collection's IMDb link; `GET /api/shorts/:id/adaptations` equals the item's `lines` |
 | `test_listing_story_author_str_as_works` | PREFIX story with two authors | item `authors` are the names; `author_str` is the names joined with " & ", as `Work.author_str` |
+
+### Series item cover (2 tests, `tests/api/test_adaptations_owners.py`)
+
+Follow-up 1, item 3. Fixture `covers` (on top of `listing`) removes,
+before and after, the PREFIX works' chosen covers, edition images and
+editions; `_cover(work, year, src)` adds an edition with one image.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_listing_series_cover_is_the_first_book_with_one` | tagged series: a 1970 book without a cover, a 1990 book with one, a 1980 sub-series book with one; then a 1980 book of order 0 with an edition image and a chosen cover | `cover` is the sub-series book's (`image_src`, `thumb_src`); then the order-0 book's chosen cover |
+| `test_listing_series_without_covers_has_none` | tagged series, one book without a cover | `cover` null |
 
 ### Lisää sovitus suggests a book's films (14 tests, `tests/test_adaptation_sources.py`, `tests/api/test_adaptations_owners.py`)
 

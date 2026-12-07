@@ -534,9 +534,24 @@ def _series_lines(links: List[OwnedLink],
     return _public(kept)
 
 
+def _first_cover(members: List[Any],
+                 covers: Dict[int, str]) -> Optional[str]:
+    """ The cover of the series' first book that has one: lowest
+    pubyear, then series order number, then id. """
+    with_cover = [w for w in members if w.id in covers]
+    if not with_cover:
+        return None
+    first = min(with_cover, key=lambda w: (
+        w.pubyear is None, w.pubyear or 0, w.bookseriesorder is None,
+        w.bookseriesorder or 0, w.id))
+    return covers[first.id]
+
+
 def _series_item(obj: Any, members: List[Any],
-                 lines: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """ A series item; filters use its works' authors, genres and years. """
+                 lines: List[Dict[str, Any]],
+                 src: Optional[str] = None) -> Dict[str, Any]:
+    """ A series item; filters use its works' authors, genres and years.
+    The cover is its first book's (_first_cover). """
     genres: List[Dict[str, Any]] = []
     for genre in (g for w in members for g in w.genres):
         entry = {'abbr': genre.abbr, 'name': genre.name}
@@ -551,6 +566,8 @@ def _series_item(obj: Any, members: List[Any],
             w.pubyear for w in members if w.pubyear)),
         'works': [{'id': w.id, 'title': w.title, 'pubyear': w.pubyear}
                   for w in members],
+        'cover': ({'image_src': src, 'thumb_src': thumb_src(src)}
+                  if src else None),
         'lines': lines,
     }
 
@@ -647,12 +664,13 @@ def series_page_lines(session: Any, obj: Any) -> List[Dict[str, Any]]:
 def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
                   works: List[Any], rows: Dict[Tuple[str, str], Any],
                   links_of: Callable[[List[int], List[Any]],
-                                     List[OwnedLink]]
-                  ) -> List[Dict[str, Any]]:
+                                     List[OwnedLink]],
+                  covers: Dict[int, str]) -> List[Dict[str, Any]]:
     """ One item per listed series: its own lines and every work of it
     and its sub-series, in series order. `links_of(series and
     sub-series ids, works)`:
-    the links its lines are built over. """
+    the links its lines are built over; `covers` the works' covers
+    (_covers). """
     children = _children(parents)
     by_series = _by_series(works)
 
@@ -669,7 +687,8 @@ def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
                               _owner('bookseries', obj),
                               _chain_ids(sid, parents)[1:])
         if lines:
-            items.append(_series_item(obj, members, lines))
+            items.append(_series_item(obj, members, lines,
+                                      _first_cover(members, covers)))
     return items
 
 
@@ -768,7 +787,10 @@ def adaptation_listing() -> ResponseType:
             p for w in works for p in _parsed_links(w)] + [
             link for links in series_links.values() for link in links] + [
             p for s in stories for p in _parsed_links(s)])
-        covers = _covers(session, works)
+        members = _series_works(session, series, parents)
+        # one pass for both kinds of item: the query count stays fixed
+        covers = _covers(session, works + [
+            w for w in members if w.id not in work_links])
         result = []
         for work in works:
             lines = _own_lines(
@@ -778,9 +800,8 @@ def adaptation_listing() -> ResponseType:
             if not lines:
                 continue
             result.append(_work_item(work, lines, covers.get(work.id)))
-        result += _series_items(series, parents,
-                                _series_works(session, series, parents),
-                                rows, links_of)
+        result += _series_items(series, parents, members, rows, links_of,
+                                covers)
         for story in stories:
             lines = _story_lines(
                 _owned_links('story', story) + [

@@ -18,6 +18,7 @@ from app.adaptation_sources import (AdaptationData, AdaptationReadError,
                                     NotAnAdaptation, read_derived,
                                     read_wikidata, read_wikipedia)
 from app.orm_decl import Adaptation
+from app.thumbnails import thumb_src
 from app.route_helpers import new_session
 
 from .test_adaptations import Readers, admin_client  # noqa: F401
@@ -766,7 +767,7 @@ def test_listing_series_item(admin_client, listing):  # noqa: F811
     items = _listing(admin_client)
     item = _item(items, 'bookseries', sid)
     assert set(item) == {'owner_kind', 'id', 'name', 'genres', 'authors',
-                         'years', 'works', 'lines'}
+                         'years', 'works', 'cover', 'lines'}
     assert item['name'] == f'{PREFIX} kirjat'
     assert item['works'] == [
         {'id': first, 'title': f'{PREFIX} eka', 'pubyear': 1980},
@@ -904,6 +905,82 @@ def test_listing_query_count_fixed(admin_client, listing):  # noqa: F811
         wid = _book(series, f'b{n}', n, 2000 + n, 'Kirjoittaja, B', g2)
         _work_link(wid, S_OTHER_IMDB)
     assert count_listing() == before
+
+
+
+# --- Follow-up 1, item 3: a series item's cover is its first book's.
+
+
+def _clean_covers():
+    p = PREFIX + '%'
+    editions = ('SELECT e.id FROM suomisf.edition e JOIN suomisf.work w '
+                'ON w.id = e.work_id WHERE w.title LIKE :p')
+    _sql('UPDATE suomisf.work SET cover_image_id = NULL '
+         'WHERE title LIKE :p', p=p)
+    _sql(f'DELETE FROM suomisf.editionimage WHERE edition_id IN '
+         f'({editions})', p=p)
+    _sql(f'DELETE FROM suomisf.edition WHERE id IN ({editions})', p=p)
+
+
+@pytest.fixture
+def covers(listing):
+    _clean_covers()
+    yield
+    _clean_covers()
+
+
+def _cover(work_id, year, src):
+    """ An edition of the work with one cover image; its image id. """
+    from app.orm_decl import Edition, EditionImage
+    session = new_session()
+    try:
+        edition = Edition(title=f'{PREFIX} painos', pubyear=year,
+                          work_id=work_id)
+        session.add(edition)
+        session.flush()
+        image = EditionImage(edition_id=edition.id, image_src=src)
+        session.add(image)
+        session.commit()
+        return image.id
+    finally:
+        session.close()
+
+
+def test_listing_series_cover_is_the_first_book_with_one(
+        admin_client, covers):  # noqa: F811
+    """ Lowest pubyear first, then series order, then id; sub-series
+    books count; the work's chosen cover wins as on work items. """
+    _tmdb_row()
+    sid = _new_series('kannet')
+    _tag_series(sid, S_TMDB)
+    sub = _new_series('kannet ala', parent_id=sid)
+    # the earliest book has no cover: the next earliest one's is used
+    _book(sid, 'kanneton', 1, 1970, 'Kirjoittaja, A')
+    later = _book(sid, 'myohempi', 2, 1990, 'Kirjoittaja, A')
+    _cover(later, 1990, '/images/books/myohempi.jpg')
+    early = _book(sub, 'ala', 1, 1980, 'Kirjoittaja, A')
+    _cover(early, 1980, '/images/books/ala.jpg')
+    item = _item(_listing(admin_client), 'bookseries', sid)
+    assert item['cover'] == {'image_src': '/images/books/ala.jpg',
+                             'thumb_src': thumb_src('/images/books/ala.jpg')}
+    # same year: the lower series order wins, then the work's chosen cover
+    tie = _book(sid, 'sama vuosi', 0, 1980, 'Kirjoittaja, A')
+    _cover(tie, 1980, '/images/books/tie.jpg')
+    chosen = _cover(tie, 1981, '/images/books/valittu.jpg')
+    _sql('UPDATE suomisf.work SET cover_image_id = :c WHERE id = :w',
+         c=chosen, w=tie)
+    item = _item(_listing(admin_client), 'bookseries', sid)
+    assert item['cover']['image_src'] == '/images/books/valittu.jpg'
+
+
+def test_listing_series_without_covers_has_none(
+        admin_client, covers):  # noqa: F811
+    _tmdb_row()
+    sid = _new_series('kannettomat')
+    _tag_series(sid, S_TMDB)
+    _book(sid, 'kanneton', 1, 1970, 'Kirjoittaja, A')
+    assert _item(_listing(admin_client), 'bookseries', sid)['cover'] \
+        is None
 
 
 # --- Part 2 final review fixes -----------------------------------------
