@@ -949,9 +949,9 @@ def _cover(work_id, year, src):
 def test_listing_series_cover_is_the_first_book_with_one(
         admin_client, covers):  # noqa: F811
     """ The first book in the series that has a cover: the series' own
-    books by series order (0 first), then pubyear, then id; a sub-series'
-    books only when none of its own has one. The work's chosen cover wins
-    as on work items. """
+    books by series order (0, outside the numbering, with the unnumbered
+    after it), then pubyear, then id; a sub-series' books only when none
+    of its own has one. The work's chosen cover wins as on work items. """
     _tmdb_row()
     sid = _new_series('kannet')
     _tag_series(sid, S_TMDB)
@@ -967,15 +967,35 @@ def test_listing_series_cover_is_the_first_book_with_one(
     assert item['cover'] == {
         'image_src': '/images/books/toinen.jpg',
         'thumb_src': thumb_src('/images/books/toinen.jpg')}
-    # order before year: number 0, published later, comes first; its
-    # chosen cover wins
-    zero = _book(sid, 'nolla', 0, 2000, 'Kirjoittaja, A')
-    _cover(zero, 2000, '/images/books/nolla.jpg')
-    chosen = _cover(zero, 2001, '/images/books/valittu.jpg')
+    # number 0 is outside the numbering (an omnibus, a companion book):
+    # it doesn't win though published earlier
+    zero = _book(sid, 'nolla', 0, 1960, 'Kirjoittaja, A')
+    _cover(zero, 1960, '/images/books/nolla.jpg')
+    item = _item(_listing(admin_client), 'bookseries', sid)
+    assert item['cover']['image_src'] == '/images/books/toinen.jpg'
+    # order before year: number 1, published later, wins; its chosen
+    # cover wins
+    one = _book(sid, 'yksi', 1, 2000, 'Kirjoittaja, A')
+    _cover(one, 2000, '/images/books/yksi.jpg')
+    chosen = _cover(one, 2001, '/images/books/valittu.jpg')
     _sql('UPDATE suomisf.work SET cover_image_id = :c WHERE id = :w',
-         c=chosen, w=zero)
+         c=chosen, w=one)
     item = _item(_listing(admin_client), 'bookseries', sid)
     assert item['cover']['image_src'] == '/images/books/valittu.jpg'
+
+
+def test_listing_series_cover_unnumbered_series_is_the_oldest(
+        admin_client, covers):  # noqa: F811
+    """ A series whose books are all 0 or unnumbered: the oldest book. """
+    _tmdb_row()
+    sid = _new_series('numeroimaton')
+    _tag_series(sid, S_TMDB)
+    later = _book(sid, 'myohempi', 0, 1924, 'Kirjoittaja, A')
+    _cover(later, 1924, '/images/books/myohempi.jpg')
+    oldest = _book(sid, 'vanhin', None, 1889, 'Kirjoittaja, A')
+    _cover(oldest, 1889, '/images/books/vanhin.jpg')
+    item = _item(_listing(admin_client), 'bookseries', sid)
+    assert item['cover']['image_src'] == '/images/books/vanhin.jpg'
 
 
 def test_listing_series_cover_from_a_sub_series_when_none_of_its_own(

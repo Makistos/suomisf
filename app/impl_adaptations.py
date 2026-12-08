@@ -537,14 +537,15 @@ def _series_lines(links: List[OwnedLink],
 def _first_cover(series_id: int, members: List[Any],
                  covers: Dict[int, str]) -> Optional[str]:
     """ The cover of the first book in the series that has one: the
-    series' own books before its sub-series', then series order number
-    (0 first), then pubyear, then id. """
+    series' own books before its sub-series', then series order number,
+    then pubyear, then id. Number 0 is outside the numbering (an omnibus,
+    a companion book) and sorts with the unnumbered, after 1, 2, … """
     with_cover = [w for w in members if w.id in covers]
     if not with_cover:
         return None
     first = min(with_cover, key=lambda w: (
         w.bookseries_id != series_id,
-        w.bookseriesorder is None, w.bookseriesorder or 0,
+        not w.bookseriesorder, w.bookseriesorder or 0,
         w.pubyear is None, w.pubyear or 0, w.id))
     return covers[first.id]
 
