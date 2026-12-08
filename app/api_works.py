@@ -625,7 +625,9 @@ def api_random_incomplete_work() -> Response:
               (KIRJASAMPO_MISSING_TAG_ID in impl_works.py)
         Note: "adaptation_link" = tagged with a Sovitukset tag (elokuva,
               tv-sarja: ADAPTATION_TAGS in impl_adaptations.py) but no
-              TMDb, IMDb or Wikidata link
+              TMDb, IMDb or Wikidata link (or stored Wikipedia article),
+              neither on the work nor on its book series or a series
+              above it
     @apiSuccess {ResponseType} works Array of work objects missing specified
                                      data.
     @apiSuccessExample {json} Success-Response:

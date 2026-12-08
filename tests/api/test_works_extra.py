@@ -227,7 +227,15 @@ class TestRandomIncompleteWorks(BaseAPITest):
                           WHERE t.work_id = w.id AND t.tag_id IN (401, 424))
             AND NOT EXISTS (SELECT 1 FROM suomisf.worklink l WHERE l.work_id = w.id
                 AND (l.link ILIKE '%themoviedb.org/%' OR l.link ILIKE '%imdb.com/%'
-                     OR l.link ILIKE '%wikidata.org/%'))"""
+                     OR l.link ILIKE '%wikidata.org/%'))
+            AND NOT EXISTS (
+                WITH RECURSIVE chain(id) AS (
+                    SELECT w.bookseries_id WHERE w.bookseries_id IS NOT NULL
+                    UNION SELECT s.parent_id FROM suomisf.bookseries s
+                          JOIN chain c ON s.id = c.id WHERE s.parent_id IS NOT NULL)
+                SELECT 1 FROM chain JOIN suomisf.bookserieslink l ON l.bookseries_id = chain.id
+                WHERE l.link ILIKE '%themoviedb.org/%' OR l.link ILIKE '%imdb.com/%'
+                      OR l.link ILIKE '%wikidata.org/%')"""
         session = new_session()
         work = None
         try:
@@ -305,6 +313,59 @@ class TestRandomIncompleteWorks(BaseAPITest):
             session.commit()
             session.close()
 
+
+    def test_random_incomplete_adaptation_link_series_has_one(self, api_client):
+        """adaptation_link: a work whose book series, or a series above it,
+        has an adaptation link is off the list: the series' adaptation
+        shows on the work's page (owner, 2026-12-08)."""
+        session = new_session()
+        made = {}
+
+        def total():
+            return api_client.post('/api/works/random/incomplete', data={
+                'count': 100, 'missing_fields': ['adaptation_link']}).data['total']
+        try:
+            work, old_series = session.execute(text("""
+                SELECT w.id, w.bookseries_id FROM suomisf.work w
+                WHERE w.bookseries_id IS NULL
+                AND EXISTS (SELECT 1 FROM suomisf.worktag t
+                            WHERE t.work_id = w.id AND t.tag_id IN (401, 424))
+                AND NOT EXISTS (SELECT 1 FROM suomisf.worklink l WHERE l.work_id = w.id
+                    AND (l.link ILIKE '%themoviedb.org/%' OR l.link ILIKE '%imdb.com/%'
+                         OR l.link ILIKE '%wikidata.org/%'))
+                ORDER BY w.id LIMIT 1""")).one()
+            made['work'] = work
+            parent = session.execute(text(
+                "INSERT INTO suomisf.bookseries (name) VALUES ('qq ylasarja') RETURNING id")).scalar()
+            child = session.execute(text(
+                "INSERT INTO suomisf.bookseries (name, parent_id) VALUES ('qq alasarja', :p) RETURNING id"),
+                {'p': parent}).scalar()
+            made['series'] = [child, parent]
+            session.execute(text("UPDATE suomisf.work SET bookseries_id = :s WHERE id = :w"),
+                            {'s': child, 'w': work})
+            session.commit()
+            before = total()
+            # a link that is no adaptation keeps it on the list
+            session.execute(text(
+                "INSERT INTO suomisf.bookserieslink (bookseries_id, link, description) "
+                "VALUES (:s, 'https://example.com/qq', 'qq')"), {'s': parent})
+            session.commit()
+            assert total() == before
+            session.execute(text(
+                "INSERT INTO suomisf.bookserieslink (bookseries_id, link, description) "
+                "VALUES (:s, 'https://www.themoviedb.org/tv/1', 'qq')"), {'s': parent})
+            session.commit()
+            assert total() == before - 1
+        finally:
+            session.rollback()
+            if made.get('series'):
+                session.execute(text("UPDATE suomisf.work SET bookseries_id = NULL WHERE id = :w"),
+                                {'w': made['work']})
+                session.execute(text("DELETE FROM suomisf.bookserieslink WHERE description = 'qq'"))
+                for sid in made['series']:
+                    session.execute(text("DELETE FROM suomisf.bookseries WHERE id = :s"), {'s': sid})
+                session.commit()
+            session.close()
     def test_random_incomplete_kirjasampo_link(self, api_client):
         """kirjasampo_link: works without a Kirjasampo link, leaving out
         those tagged as missing from Kirjasampo (tag id, not name)."""

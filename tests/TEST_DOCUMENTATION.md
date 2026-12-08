@@ -3075,6 +3075,7 @@ rows written); the Wikidata reads are stand-ins.
 | Test | Input | Assertions |
 |------|-------|------------|
 | `test_random_incomplete_adaptation_link_stored_wikipedia` | a tagged work without adaptation links gets an unstored article, then a stored one | total unchanged, then one less |
+| `test_random_incomplete_adaptation_link_series_has_one` | a tagged work without adaptation links moved into a sub-series; its parent series gets a non-adaptation link, then a TMDb link | total unchanged, then one less (a series chain's adaptation link takes the work off the list) |
 
 ### Series own adaptation links (5 tests, `tests/api/test_adaptations_owners.py`)
 

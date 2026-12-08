@@ -1733,10 +1733,19 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
             elif field == 'adaptation_link':
                 # Sovitukset: tagged elokuva / tv-sarja but no TMDb, IMDb or
                 # Wikidata link, or Wikipedia article stored as a film or
-                # series, to read the adaptation from
+                # series, to read the adaptation from; neither on the work
+                # nor on its book series or a series above it, whose
+                # adaptation shows on the work's page
                 tag_ids = ', '.join(str(int(t)) for t in ADAPTATION_TAGS)
                 query_params['wikipedia_links'] = stored_wikipedia_links(
                     session)
+
+                def adaptation(link: str) -> str:
+                    return f"""({link} ILIKE '%themoviedb.org/%'
+                             OR {link} ILIKE '%imdb.com/%'
+                             OR {link} ILIKE '%wikidata.org/%'
+                             OR {link} = ANY(
+                                 CAST(:wikipedia_links AS text[])))"""
                 conditions.append(f"""(
                     EXISTS (
                         SELECT 1 FROM worktag wt4
@@ -1744,11 +1753,19 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
                     ) AND NOT EXISTS (
                         SELECT 1 FROM worklink wl4
                         WHERE wl4.work_id = w.id
-                        AND (wl4.link ILIKE '%themoviedb.org/%'
-                             OR wl4.link ILIKE '%imdb.com/%'
-                             OR wl4.link ILIKE '%wikidata.org/%'
-                             OR wl4.link = ANY(
-                                 CAST(:wikipedia_links AS text[])))
+                        AND {adaptation('wl4.link')}
+                    ) AND NOT EXISTS (
+                        WITH RECURSIVE chain(id) AS (
+                            SELECT w.bookseries_id
+                            WHERE w.bookseries_id IS NOT NULL
+                            UNION SELECT bs4.parent_id FROM bookseries bs4
+                            JOIN chain ON bs4.id = chain.id
+                            WHERE bs4.parent_id IS NOT NULL
+                        )
+                        SELECT 1 FROM chain
+                        JOIN bookserieslink bl4
+                        ON bl4.bookseries_id = chain.id
+                        WHERE {adaptation('bl4.link')}
                     ))""")
 
         # Edition-level conditions (except image which needs special handling)
