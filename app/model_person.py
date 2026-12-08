@@ -151,6 +151,7 @@ class PersonPageShortBriefSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
     contributors = ma.List(fields.Nested(StoryContributorSchema))
     tags = ma.List(fields.Nested(TagBriefSchema(only=PERSON_TAG_FIELDS)))
     language_name = fields.Nested(CountryBriefSchema)
+    lang = fields.Nested(LanguageSchema(only=('id',)))
 
 
 class PersonPageWorkBriefSchema(ma.SQLAlchemySchema):  # type: ignore

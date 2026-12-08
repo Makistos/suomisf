@@ -139,6 +139,7 @@ class TestPublisherEditions:
         assert row['pubyear'] == 1976
         assert (row['version'], row['editionnum']) == (1, 1)
         assert row['work']['orig_title'] == 'The Left Hand of Darkness'
+        assert row['work']['language'] == 1  # englanti
         assert row['work']['pubyear'] == 1969
         assert row['work']['authors'][0]['alt_name'] == 'Ursula K. Le Guin'
         assert {g['abbr'] for g in row['work']['genres']} == {'SF'}

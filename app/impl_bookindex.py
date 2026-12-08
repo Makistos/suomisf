@@ -247,6 +247,7 @@ def _row(work: Work, owned: Set[int], wished: Set[int]) -> Dict[str, Any]:
         'title': work.title,
         'subtitle': work.subtitle,
         'orig_title': work.orig_title,
+        'language': work.language,
         'pubyear': work.pubyear,
         'author_str': work.author_str,
         'type': work.type,

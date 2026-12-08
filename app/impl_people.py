@@ -441,6 +441,7 @@ def _person_page_loaders() -> List[Any]:
         work_details(selectinload(Person.works)),
         selectinload(Person.stories).options(
             selectinload(ShortStory.type),
+            selectinload(ShortStory.lang),
             selectinload(ShortStory.issues).selectinload(Issue.magazine),
             selectinload(ShortStory.editions).selectinload(Edition.work),
             selectinload(ShortStory.genres),

@@ -211,7 +211,8 @@ def _row(e: Edition, owned: set, wished: set) -> Dict[str, Any]:
         'translators': [_brief(p) for p in _translators(e)],
         'work': {
             'id': work.id, 'title': work.title,
-            'orig_title': work.orig_title, 'pubyear': work.pubyear,
+            'orig_title': work.orig_title, 'language': work.language,
+            'pubyear': work.pubyear,
             'author_str': work.author_str, 'type': work.type,
             'bookseries': _bookseries(work.bookseries),
             'bookseriesnum': work.bookseriesnum,

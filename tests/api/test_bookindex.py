@@ -74,6 +74,7 @@ class TestBookIndexPaging:
         row = next(w for w in data['works'] if w['id'] == LE_GUIN_WORK)
         assert row['title'] == 'Pimeyden vasen käsi'
         assert row['orig_title'] == 'The Left Hand of Darkness'
+        assert row['language'] == 1  # englanti
         assert row['pubyear'] == 1969
         assert row['type'] == 1
         assert row['printings'] == 3

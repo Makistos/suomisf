@@ -334,3 +334,16 @@ class TestPersonCRUDLifecycle(BaseAPITest):
                 f"Failed to delete person {person_id}:"
                 f" status {delete_resp.status_code}"
             )
+
+
+class TestPersonPageStoryLanguage:
+    """The person page needs each story's language to show an original
+    title that equals the Finnish one (e.g. a Finnish-titled translation)."""
+
+    def test_stories_carry_lang(self, api_client):
+        response = api_client.get('/api/people/368')
+        response.assert_success()
+        stories = response.data['stories']
+        langs = [s['lang'] for s in stories if s.get('lang')]
+        assert langs, 'expected stories with a language'
+        assert set(langs[0]) == {'id'}
