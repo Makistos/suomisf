@@ -534,16 +534,18 @@ def _series_lines(links: List[OwnedLink],
     return _public(kept)
 
 
-def _first_cover(members: List[Any],
+def _first_cover(series_id: int, members: List[Any],
                  covers: Dict[int, str]) -> Optional[str]:
-    """ The cover of the series' first book that has one: lowest
-    pubyear, then series order number, then id. """
+    """ The cover of the first book in the series that has one: the
+    series' own books before its sub-series', then series order number
+    (0 first), then pubyear, then id. """
     with_cover = [w for w in members if w.id in covers]
     if not with_cover:
         return None
     first = min(with_cover, key=lambda w: (
-        w.pubyear is None, w.pubyear or 0, w.bookseriesorder is None,
-        w.bookseriesorder or 0, w.id))
+        w.bookseries_id != series_id,
+        w.bookseriesorder is None, w.bookseriesorder or 0,
+        w.pubyear is None, w.pubyear or 0, w.id))
     return covers[first.id]
 
 
@@ -688,7 +690,7 @@ def _series_items(series: Dict[int, Any], parents: Dict[int, Optional[int]],
                               _chain_ids(sid, parents)[1:])
         if lines:
             items.append(_series_item(obj, members, lines,
-                                      _first_cover(members, covers)))
+                                      _first_cover(sid, members, covers)))
     return items
 
 

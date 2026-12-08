@@ -39,9 +39,9 @@ def api_adaptations() -> Response:
     years (its works' pubyears, each once), works ([{id, title, pubyear}]
     of the series and every sub-series, in series order: bookseriesorder,
     sub-series after the series' own works, by their first year), cover
-    (as a work's: the cover of its first book that has one, lowest
-    pubyear, then bookseriesorder, then id, sub-series included; null
-    when none has one) and lines. No line is listed twice: an item lists only
+    (as a work's: the cover of the first book in the series that has
+    one: the series' own books before its sub-series', then
+    bookseriesorder, then pubyear, then id; null when none has one) and lines. No line is listed twice: an item lists only
     the lines that are its own (via null). A work's line joined with a line of
     its series chain is listed on that series' item instead, a sub-series' line
     joined with its parent's on the parent's item, and an item without

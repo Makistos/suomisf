@@ -907,7 +907,8 @@ def test_listing_query_count_fixed(admin_client, listing):  # noqa: F811
     assert count_listing() == before
 
 
-# --- Follow-up 1, item 3: a series item's cover is its first book's.
+# --- Follow-up 1, item 3: a series item's cover is its first book's
+# (by series order, owner 2026-12-08).
 
 
 def _clean_covers():
@@ -947,29 +948,47 @@ def _cover(work_id, year, src):
 
 def test_listing_series_cover_is_the_first_book_with_one(
         admin_client, covers):  # noqa: F811
-    """ Lowest pubyear first, then series order, then id; sub-series
-    books count; the work's chosen cover wins as on work items. """
+    """ The first book in the series that has a cover: the series' own
+    books by series order (0 first), then pubyear, then id; a sub-series'
+    books only when none of its own has one. The work's chosen cover wins
+    as on work items. """
     _tmdb_row()
     sid = _new_series('kannet')
     _tag_series(sid, S_TMDB)
     sub = _new_series('kannet ala', parent_id=sid)
-    # the earliest book has no cover: the next earliest one's is used
+    # the first book has no cover: the next one's is used, though an
+    # earlier sub-series book has one
     _book(sid, 'kanneton', 1, 1970, 'Kirjoittaja, A')
-    later = _book(sid, 'myohempi', 2, 1990, 'Kirjoittaja, A')
-    _cover(later, 1990, '/images/books/myohempi.jpg')
-    early = _book(sub, 'ala', 1, 1980, 'Kirjoittaja, A')
-    _cover(early, 1980, '/images/books/ala.jpg')
+    second = _book(sid, 'toinen', 2, 1990, 'Kirjoittaja, A')
+    _cover(second, 1990, '/images/books/toinen.jpg')
+    early = _book(sub, 'ala', 1, 1960, 'Kirjoittaja, A')
+    _cover(early, 1960, '/images/books/ala.jpg')
     item = _item(_listing(admin_client), 'bookseries', sid)
-    assert item['cover'] == {'image_src': '/images/books/ala.jpg',
-                             'thumb_src': thumb_src('/images/books/ala.jpg')}
-    # same year: the lower series order wins, then the work's chosen cover
-    tie = _book(sid, 'sama vuosi', 0, 1980, 'Kirjoittaja, A')
-    _cover(tie, 1980, '/images/books/tie.jpg')
-    chosen = _cover(tie, 1981, '/images/books/valittu.jpg')
+    assert item['cover'] == {
+        'image_src': '/images/books/toinen.jpg',
+        'thumb_src': thumb_src('/images/books/toinen.jpg')}
+    # order before year: number 0, published later, comes first; its
+    # chosen cover wins
+    zero = _book(sid, 'nolla', 0, 2000, 'Kirjoittaja, A')
+    _cover(zero, 2000, '/images/books/nolla.jpg')
+    chosen = _cover(zero, 2001, '/images/books/valittu.jpg')
     _sql('UPDATE suomisf.work SET cover_image_id = :c WHERE id = :w',
-         c=chosen, w=tie)
+         c=chosen, w=zero)
     item = _item(_listing(admin_client), 'bookseries', sid)
     assert item['cover']['image_src'] == '/images/books/valittu.jpg'
+
+
+def test_listing_series_cover_from_a_sub_series_when_none_of_its_own(
+        admin_client, covers):  # noqa: F811
+    _tmdb_row()
+    sid = _new_series('alakannet')
+    _tag_series(sid, S_TMDB)
+    sub = _new_series('alakannet ala', parent_id=sid)
+    _book(sid, 'kanneton', 1, 1970, 'Kirjoittaja, A')
+    book = _book(sub, 'ala', 1, 1980, 'Kirjoittaja, A')
+    _cover(book, 1980, '/images/books/ala.jpg')
+    item = _item(_listing(admin_client), 'bookseries', sid)
+    assert item['cover']['image_src'] == '/images/books/ala.jpg'
 
 
 def test_listing_series_without_covers_has_none(
