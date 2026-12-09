@@ -167,7 +167,8 @@ def api_work_adaptation_save(workid: int) -> Response:
     every stored variant; a link the series holds too may be dropped:
     the work's copy goes); a new Wikipedia article is read at once.
     @apiBody {Object} [overrides] The complete set of fields typed by hand
-    (kind "film"/"tv"/"ep"/null, title_fi, orig_title, directors [], channels [],
+    (kind "film"/"tv"/"ep"/null, title_fi, orig_title, series (an episode's
+    series), directors [], channels [],
     year_start, year_end, running); {} returns every field to the source.
     Stored on the line's own row, so every work showing it sees them.
     @apiDescription Answers the edit data as GET .../adaptations/edit.

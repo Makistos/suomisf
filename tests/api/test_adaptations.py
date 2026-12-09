@@ -707,6 +707,27 @@ def test_overrides_on_the_article_still_apply_after_a_tmdb_link_joins(admin_clie
     assert line['key'] == 'tmdb:movie/841' and line['directors'] == ['D. Lynch']
 
 
+def test_imdb_only_episode_gets_its_series_by_hand(admin_client, restore, monkeypatch):
+    """ An episode with no Wikidata item: its IMDb link, and type, title, series and year typed by hand. """
+    monkeypatch.setattr(impl, 'default_readers', Readers())
+    _set_links(admin_client, 2949, [DUNE_IMDB])
+    resp = _save(admin_client, 'imdb:tt0087182', [DUNE_IMDB],
+                 {'kind': 'ep', 'orig_title': 'The Accomplice', 'series': ' Moment of Fear ', 'year_start': 1960})
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    line = _lines(admin_client)[0]
+    assert (line['kind'], line['orig_title'], line['series'], line['year_start']) == \
+        ('ep', 'The Accomplice', 'Moment of Fear', 1960)
+    assert 'series' in line['overridden']
+    edit = _edit(admin_client).json[0]
+    assert edit['source_data']['series'] is None and edit['overrides']['series'] == 'Moment of Fear'
+    session = new_session()
+    try:
+        session.query(Adaptation).filter_by(source='imdb', source_id='tt0087182').delete()
+        session.commit()
+    finally:
+        session.close()
+
+
 def test_imdb_only_line_gets_details_by_hand(admin_client, restore, monkeypatch):
     monkeypatch.setattr(impl, 'default_readers', Readers())
     _set_links(admin_client, 2949, [DUNE_IMDB])
@@ -732,6 +753,7 @@ def test_imdb_only_line_gets_details_by_hand(admin_client, restore, monkeypatch)
     ([TMDB_841], {'year_start': '1984'}, 'year_start'),
     ([TMDB_841], {'kind': 'play'}, 'kind'),
     ([TMDB_841], {'directors': 'David Lynch'}, 'directors'),
+    ([TMDB_841], {'series': 3}, 'series'),
 ])
 def test_save_refuses_bad_input(admin_client, restore, monkeypatch, links, overrides, text):
     monkeypatch.setattr(impl, 'default_readers', Readers())

@@ -317,7 +317,8 @@ def _lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
 
 
 # Fields an admin may type over the source's (Muokkaa sovituksia); a key present is an override.
-OVERRIDE_FIELDS = ('kind', 'title_fi', 'orig_title', 'directors', 'channels', 'year_start', 'year_end', 'running')
+OVERRIDE_FIELDS = ('kind', 'title_fi', 'orig_title', 'series', 'directors', 'channels', 'year_start', 'year_end',
+                   'running')
 
 
 def _key_pair(key: str) -> Tuple[str, str]:
@@ -1134,7 +1135,7 @@ def _clean_overrides(raw: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]
         if field == 'kind':
             if value not in ('film', 'tv', 'ep', None):
                 return None, bad
-        elif field in ('title_fi', 'orig_title'):
+        elif field in ('title_fi', 'orig_title', 'series'):
             if value is not None and not isinstance(value, str):
                 return None, bad
             value = (value or '').strip() or None
