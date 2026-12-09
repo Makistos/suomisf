@@ -69,6 +69,14 @@ def _filtered(session: Any, params: Dict[str, str]) -> Any:
             Issue, Issue.id == IssueContent.issue_id).filter(
             Issue.magazine_id == magazine)
         query = query.filter(ShortStory.id.in_(in_magazine))
+    nationality = _int(params, 'nationality')
+    if nationality is not None:
+        # As in the book index: the credited writer's country.
+        from_country = session.query(StoryContributor.shortstory_id).join(
+            Person, Person.id == StoryContributor.person_id).filter(
+            StoryContributor.role_id == WRITER,
+            Person.nationality_id == nationality)
+        query = query.filter(ShortStory.id.in_(from_country))
     if params.get('awarded') == '1':
         query = query.filter(ShortStory.id.in_(
             session.query(Awarded.story_id).filter(
@@ -139,8 +147,9 @@ def short_index(params: Dict[str, str]) -> ResponseType:
             2 Kääntäjä, 6 Esiintyy: narrows the person); title, orig_title
             (from the start of a word); year_min, year_max (the story's
             year); magazine (a magazine id); type (comma-separated story
-            type ids); awarded=1; sort (title, author, year, newest); page
-            (from 1); rows (25 or 50; 50 by default).
+            type ids); nationality (writer's country id); awarded=1; sort
+            (title, author, year, newest); page (from 1); rows (25 or 50;
+            50 by default).
 
     Returns:
         ResponseType: {total, page, rows, shorts: [{id, title, orig_title,

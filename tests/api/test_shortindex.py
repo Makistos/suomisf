@@ -119,8 +119,22 @@ class TestShortIndex:
         authors = _get(api_client, '?sort=author&person=Sinisalo&role=1')
         assert authors['total'] > 0
 
+    def test_nationality(self, api_client):
+        country = _rows("SELECT id FROM suomisf.country "
+                        "WHERE name = 'Suomi'")[0][0]
+        data = _get(api_client, f'?nationality={country}')
+        assert data['total'] == _rows(
+            'SELECT count(DISTINCT c.shortstory_id) FROM '
+            'suomisf.storycontributor c JOIN suomisf.person p ON '
+            'p.id = c.person_id WHERE c.role_id = 1 AND '
+            'p.nationality_id = :n', n=country)[0][0] > 0
+        # Combines with the other filters.
+        both = _get(api_client, f'?nationality={country}&awarded=1')
+        assert 0 < both['total'] < data['total']
+
     def test_bad_parameters(self, api_client):
         for query in ('?rows=7', '?page=0', '?sort=x', '?role=9', '?role=x',
-                      '?type=a', '?magazine=x', '?year_min=x'):
+                      '?type=a', '?magazine=x', '?year_min=x',
+                      '?nationality=x'):
             assert api_client.get(f'/api/shortindex{query}').status_code \
                 == 400, query
