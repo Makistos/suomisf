@@ -154,6 +154,8 @@ def apply_test_migrations():
     _apply_migration_059()
     # Apply migration 060 (links on short stories)
     _apply_migration_060()
+    # Apply migration 061 (Sovitukset: TV episodes)
+    _apply_migration_061()
 
 
 MIGRATIONS_DIR = os.path.join(
@@ -240,6 +242,10 @@ MIGRATION_059_SQL = os.path.join(
 
 MIGRATION_060_SQL = os.path.join(
     MIGRATIONS_DIR, '060_storylink.sql'
+)
+
+MIGRATION_061_SQL = os.path.join(
+    MIGRATIONS_DIR, '061_adaptation_episode.sql'
 )
 
 
@@ -353,6 +359,19 @@ def _apply_migration_060():
     if result.returncode != 0:
         raise RuntimeError(f"Migration 060 failed: {result.stderr[:400]}")
     print("[setup] Migration 060 applied")
+
+
+def _apply_migration_061():
+    """Apply migration 061 SQL (Sovitukset: TV episodes)."""
+    print("[setup] Applying migration 061...")
+    result = subprocess.run(
+        ['psql', '-U', DB_USER, '-d', TEST_DB_NAME, '-f', MIGRATION_061_SQL,
+         '-v', 'ON_ERROR_STOP=1'],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"Migration 061 failed: {result.stderr[:400]}")
+    print("[setup] Migration 061 applied")
 
 
 def _apply_migration_055():

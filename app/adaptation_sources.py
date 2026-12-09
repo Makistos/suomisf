@@ -33,14 +33,18 @@ WIKIDATA_TV = {
     'Q526877', 'Q15416', 'Q63952888',  # web series, television program, anime television series
     'Q117467246',  # animated television series
 }
+# One episode of a series (kind 'ep'), e.g. Moment of Fear: The Accomplice, based on Conjure Wife.
+WIKIDATA_EPISODE = {
+    'Q21191270', 'Q21664088',  # television series episode, two-part episode
+}
 
 Get = Callable[..., Any]
 
 
 @dataclass
 class AdaptationData:
-    """ What a source says about a film or series. """
-    kind: Literal['film', 'tv']
+    """ What a source says about a film, a series or one episode of a series. """
+    kind: Literal['film', 'tv', 'ep']
     orig_title: str
     title_fi: Optional[str]
     year_start: Optional[int]
@@ -48,6 +52,8 @@ class AdaptationData:
     running: bool
     directors: list[str] = field(default_factory=list)
     channels: list[str] = field(default_factory=list)
+    # an episode's series (Wikidata P179)
+    series: Optional[str] = None
     imdb_id: Optional[str] = None
     # 'movie/841' or 'tv/1399' (Wikidata P4947 / P4983): joins a Wikidata line to the work's TMDb line
     tmdb_id: Optional[str] = None
@@ -185,8 +191,9 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     orig = (titles[0]['text'] if titles else None) or (labels.get('en') or {}).get('value') or _label(labels) or qid
     director_ids = [v['id'] for v in _values(claims, 'P57')]
     channel_ids = [v['id'] for v in _values(claims, 'P449')]
-    names = _labels_of(director_ids + channel_ids, get, timeout)
-    if kind == 'film':
+    series_ids = [v['id'] for v in _values(claims, 'P179')][:1] if kind == 'ep' else []
+    names = _labels_of(director_ids + channel_ids + series_ids, get, timeout)
+    if kind in ('film', 'ep'):
         years = [y for y in (_year(v) for v in _values(claims, 'P577')) if y]
         start, end, running = (min(years) if years else None), None, False
     else:
@@ -202,7 +209,8 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     by_kind = [('movie', tmdb_movie), ('tv', tmdb_tv)]
     if kind == 'tv':
         by_kind.reverse()
-    tmdb_id = next((f'{path}/{ids[0]}' for path, ids in by_kind if ids), None)
+    # an episode's TV id would be its series': the line would join the whole series
+    tmdb_id = None if kind == 'ep' else next((f'{path}/{ids[0]}' for path, ids in by_kind if ids), None)
     # '_v': read by the reader that collects these ids (migration 056); older rows are re-read once
     ext_ids: dict[str, str] = {'_v': '1'}
     elonet = _values(claims, 'P2346')
@@ -224,11 +232,14 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         year_start=start, year_end=end, running=running,
         directors=[names[i] for i in director_ids if i in names],
         channels=[names[i] for i in channel_ids if i in names],
+        series=next((names[i] for i in series_ids if i in names), None),
         imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id, ext_ids=ext_ids)
 
 
-def _kind(claims: dict) -> Optional[Literal['film', 'tv']]:
+def _kind(claims: dict) -> Optional[Literal['film', 'tv', 'ep']]:
     classes = {v['id'] for v in _values(claims, 'P31')}
+    if classes & WIKIDATA_EPISODE:
+        return 'ep'
     if classes & WIKIDATA_FILM:
         return 'film'
     if classes & WIKIDATA_TV:
@@ -237,7 +248,7 @@ def _kind(claims: dict) -> Optional[Literal['film', 'tv']]:
 
 
 MAX_SUGGESTIONS = 10
-SUGGESTION_KINDS = {'film': 'elokuva', 'tv': 'tv-sarja'}
+SUGGESTION_KINDS = {'film': 'elokuva', 'tv': 'tv-sarja', 'ep': 'tv-jakso'}
 
 
 def read_derived(qids: list[str], *, timeout: float = TIMEOUT,
@@ -263,7 +274,7 @@ def read_derived(qids: list[str], *, timeout: float = TIMEOUT,
         kind = _kind(claims)
         if kind is None:
             continue
-        dates = _values(claims, 'P577' if kind == 'film' else 'P580') \
+        dates = _values(claims, 'P580' if kind == 'tv' else 'P577') \
             or _values(claims, 'P577')
         years = [y for y in (_year(v) for v in dates) if y]
         found.append({'qid': qid,

@@ -205,7 +205,7 @@ def test_listing_shape(admin_client, restore, monkeypatch):
     assert entry['bookseries'] == {'id': 620, 'name': 'Dyyni'}
     assert entry['author_str'] == 'Herbert, Frank'
     assert entry['lines'][0]['key'] == 'tmdb:movie/841'
-    assert set(entry['lines'][0]) == {'key', 'kind', 'title_fi', 'orig_title', 'year_start', 'year_end',
+    assert set(entry['lines'][0]) == {'key', 'kind', 'title_fi', 'orig_title', 'series', 'year_start', 'year_end',
                                       'running', 'directors', 'channels', 'links', 'read', 'tmdb_data',
                                       'overridden', 'target', 'via'}
     assert entry['lines'][0]['via'] is None
@@ -347,6 +347,23 @@ def test_add_save_adds_links_tag_and_line(admin_client, work1, monkeypatch):
     lines = admin_client.get('/api/works/1/adaptations').json
     assert len(lines) == 1
     assert [l['source'] for l in lines[0]['links']] == ['tmdb', 'wikidata', 'imdb', 'elonet', 'archive']
+
+
+ACCOMPLICE = AdaptationData(kind='ep', orig_title='The Accomplice', title_fi=None, year_start=1960,
+                            year_end=None, running=False, series='Moment of Fear', imdb_id='tt0650383')
+
+
+def test_add_tv_episode_tags_tv_sarja_and_shows_its_series(admin_client, work1, monkeypatch):
+    """ One episode (Moment of Fear: The Accomplice, based on Conjure Wife) is added like a film,
+    tagged tv-sarja, and its line names the series. """
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: ACCOMPLICE))
+    body = _add(admin_client, 'Q142121972', True).json
+    assert (body['kind'], body['series'], body['tag_to_add']) == ('ep', 'Moment of Fear', 'tv-sarja')
+    work = admin_client.get('/api/works/1').json
+    assert any(t['id'] == 424 for t in work['tags'])
+    [line] = admin_client.get('/api/works/1/adaptations').json
+    assert (line['kind'], line['orig_title'], line['series'], line['year_start']) == \
+        ('ep', 'The Accomplice', 'Moment of Fear', 1960)
 
 
 @pytest.mark.parametrize('present', [DUNE_TMDB, DUNE_IMDB, DUNE_WIKIDATA])

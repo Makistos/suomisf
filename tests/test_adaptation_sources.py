@@ -98,6 +98,19 @@ def test_wikidata_anime_film_class():
     assert data.tmdb_id == 'movie/37933'
 
 
+def test_wikidata_tv_episode():
+    """ Moment of Fear: The Accomplice (1960), one episode based on Conjure
+    Wife: kind 'ep', the series named, the year from its air date. """
+    data = read_wikidata('Q142121972', get=wikidata_get('Q142121972'))
+    assert data.kind == 'ep'
+    assert data.orig_title == 'The Accomplice'
+    assert data.title_fi is None
+    assert data.series == 'Moment of Fear'
+    assert (data.year_start, data.year_end, data.running) == (1960, None, False)
+    assert data.imdb_id == 'tt0650383'
+    assert data.tmdb_id is None
+
+
 def test_wikidata_novel_rejected():
     with pytest.raises(NotAnAdaptation) as e:
         read_wikidata('Q190192', get=wikidata_get('Q190192'))
@@ -548,3 +561,10 @@ def test_read_derived_error_raises():
     with pytest.raises(AdaptationReadError):
         read_derived(['Q172241'], get=lambda *a, **k: _Response(
             {'error': {'code': 'maxlag'}}))
+
+
+def test_read_derived_tv_episode():
+    get = derived_get('wikidata_Q142121972.json')
+    assert read_derived(['Q142121972'], get=get) == [
+        {'qid': 'Q142121972', 'label': 'The Accomplice', 'year': 1960,
+         'kind': 'tv-jakso'}]

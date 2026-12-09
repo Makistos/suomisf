@@ -109,7 +109,7 @@ def _store(session: Any, source: str, source_id: str, read: Callable[[str], Adap
         app.logger.warning(f'Adaptation read failed {source}:{source_id}: {exp}')
         row.error = str(exp)
     else:
-        for field in ('kind', 'orig_title', 'title_fi', 'year_start', 'year_end', 'running',
+        for field in ('kind', 'orig_title', 'title_fi', 'series', 'year_start', 'year_end', 'running',
                       'directors', 'channels', 'imdb_id', 'tmdb_id', 'ext_ids'):
             setattr(row, field, getattr(data, field))
         row.error = None
@@ -204,13 +204,13 @@ def refresh(session: Any, now: datetime.datetime, readers: Optional[Readers] = N
 
 
 def _line(key: str, kind: Optional[str] = None) -> Dict[str, Any]:
-    return {'key': key, 'kind': kind, 'title_fi': None, 'orig_title': None, 'year_start': None,
+    return {'key': key, 'kind': kind, 'title_fi': None, 'orig_title': None, 'series': None, 'year_start': None,
             'year_end': None, 'running': False, 'directors': [], 'channels': [], 'links': [],
             'read': False, 'tmdb_data': False, '_imdb': None, '_ext': {}, '_srcs': []}
 
 
 def _fill(line: Dict[str, Any], row: Any) -> None:
-    for field in ('kind', 'title_fi', 'orig_title', 'year_start', 'year_end', 'running'):
+    for field in ('kind', 'title_fi', 'orig_title', 'series', 'year_start', 'year_end', 'running'):
         line[field] = getattr(row, field)
     line['directors'] = list(row.directors or [])
     line['channels'] = list(row.channels or [])
@@ -1020,6 +1020,7 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
 
     return ResponseType({
         'qid': qid, 'kind': data.kind, 'title_fi': data.title_fi, 'orig_title': data.orig_title,
+        'series': data.series,
         'year_start': data.year_start, 'year_end': data.year_end, 'running': data.running,
         'directors': data.directors, 'channels': data.channels, 'existing': existing,
         'links_to_add': [{'source': w['source'], 'url': canonical_url(w)} for w in to_add],
@@ -1131,7 +1132,7 @@ def _clean_overrides(raw: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]
         if field not in OVERRIDE_FIELDS:
             return None, f'Tuntematon kenttä {field}.'
         if field == 'kind':
-            if value not in ('film', 'tv', None):
+            if value not in ('film', 'tv', 'ep', None):
                 return None, bad
         elif field in ('title_fi', 'orig_title'):
             if value is not None and not isinstance(value, str):
@@ -1394,7 +1395,7 @@ def remove_adaptation(kind: OwnerKind, owner_id: int,
 
 # --- One-off: adaptations' Wikidata links become Wikipedia links (scripts/convert_wikidata_adaptation_links.py) ---
 
-_ROW_FIELDS = ('kind', 'orig_title', 'title_fi', 'year_start', 'year_end', 'running', 'directors', 'channels',
+_ROW_FIELDS = ('kind', 'orig_title', 'title_fi', 'series', 'year_start', 'year_end', 'running', 'directors', 'channels',
                'imdb_id', 'tmdb_id', 'fetched_at', 'error')
 
 

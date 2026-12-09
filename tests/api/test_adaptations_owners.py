@@ -300,7 +300,7 @@ def test_existing_work_lines_unchanged(
     assert admin_client.get('/api/works/3272').json['bookseries'] is None
     assert _api_lines(admin_client, 3272) == [{
         'key': 'tmdb:tv/125988', 'kind': 'tv', 'title_fi': None,
-        'orig_title': 'Silo', 'year_start': 2023, 'year_end': None,
+        'orig_title': 'Silo', 'series': None, 'year_start': 2023, 'year_end': None,
         'running': True, 'directors': [], 'channels': ['Apple TV+'],
         'links': [{'source': 'tmdb', 'url': SILO_TMDB}], 'read': True,
         'tmdb_data': True, 'overridden': [],

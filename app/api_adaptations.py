@@ -28,7 +28,8 @@ def api_adaptations() -> Response:
     ({image_src, thumb_src} or null) and lines: one per adaptation with
     key ("tmdb:movie/841", "wikipedia:fi:Dyyni_(vuoden_1984_elokuva)",
     "wikidata:Q114819", "imdb:tt0087182"), kind
-    ("film", "tv" or null), title_fi, orig_title, year_start, year_end,
+    ("film", "tv", "ep" for one episode of a series, or null), title_fi,
+    orig_title, series (an episode's series name, else null), year_start, year_end,
     running, directors, channels, links ({source, url}), read (false for
     an item not read yet or that failed, and for an IMDb-only line) and
     tmdb_data (the details came from TMDb: show the TMDb credit).
@@ -105,7 +106,7 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     @apiDescription Reads the item (details; Finnish, else English,
     Wikipedia article; TMDb, IMDb, Elonet and Internet Archive ids). The
     article is linked instead of the item (the item when it has neither)
-    and stored as a row, which makes the link an adaptation link. Answers qid, kind, title_fi, orig_title, year_start,
+    and stored as a row, which makes the link an adaptation link. Answers qid, kind, title_fi, orig_title, series, year_start,
     year_end, running, directors, channels, existing (the work already has
     this adaptation by its Wikipedia, Wikidata, TMDb or IMDb link), links_to_add
     ({source, url}, only those the work lacks), tag_to_add ("elokuva",
@@ -116,8 +117,8 @@ def api_work_adaptation_wikidata(workid: int) -> Response:
     inherited true and via the series (or story); otherwise inherited is
     false and via null.
     400: bad id or address ({msg}), or not a film or series: {msg,
-    suggestions: [{qid, label, year, kind: "elokuva" | "tv-sarja"}]}, the
-    films and series based on the item (its derivative works, at most
+    suggestions: [{qid, label, year, kind: "elokuva" | "tv-sarja" |
+    "tv-jakso"}]}, the films, series and episodes based on the item (its derivative works, at most
     10; [] when none or unread);
     502: Wikidata did not answer.
     """
@@ -166,7 +167,7 @@ def api_work_adaptation_save(workid: int) -> Response:
     every stored variant; a link the series holds too may be dropped:
     the work's copy goes); a new Wikipedia article is read at once.
     @apiBody {Object} [overrides] The complete set of fields typed by hand
-    (kind "film"/"tv"/null, title_fi, orig_title, directors [], channels [],
+    (kind "film"/"tv"/"ep"/null, title_fi, orig_title, directors [], channels [],
     year_start, year_end, running); {} returns every field to the source.
     Stored on the line's own row, so every work showing it sees them.
     @apiDescription Answers the edit data as GET .../adaptations/edit.
