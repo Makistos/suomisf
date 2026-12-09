@@ -1,0 +1,29 @@
+{
+ "entities": {
+  "Q1022995": {
+   "type": "item",
+   "id": "Q1022995",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "CBS Radio"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "CBS Radio"
+    }
+   }
+  },
+  "Q2855378": {
+   "type": "item",
+   "id": "Q2855378",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "The Mercury Theatre on the Air"
+    }
+   }
+  }
+ },
+ "success": 1
+}

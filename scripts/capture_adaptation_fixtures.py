@@ -20,7 +20,8 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                    'tests', 'fixtures', 'adaptations')
 UA = {'User-Agent': 'SuomiSF-bibliografia/1.0 (https://www.sf-bibliografia.fi)'}
 WIKIDATA_ITEMS = ['Q114819', 'Q23572', 'Q190192', 'Q847094', 'Q477516', 'Q721737',
-                  'Q142121972']  # last: a TV episode (Moment of Fear: The Accomplice)
+                  'Q142121972',  # a TV episode (Moment of Fear: The Accomplice)
+                  'Q24958', 'Q3521267']  # radio plays: War of the Worlds 1938, Hitchhiker's Guide 1978
 # Dune 1984, Game of Thrones, the Dune novel, Hitchhiker's Guide 1981
 # (TV with TMDb movie and TV ids), Watership Down 1999 (animated
 # television series class)
@@ -29,7 +30,8 @@ WIKIDATA_PROPS = ['P31', 'P57', 'P577', 'P449', 'P580', 'P582', 'P345', 'P1476',
                   'P2346', 'P724',  # Elonet, Internet Archive
                   # derivative works: Lisää sovitus suggests a book's films
                   'P4969',
-                  'P179']  # an episode's series
+                  'P179',  # an episode's series
+                  'P1191', 'P750']  # a radio play's first broadcast and distributor
 # --derived: a book item and the batched read of its derivative works
 # (the novella Rita Hayworth and Shawshank Redemption -> The Shawshank
 # Redemption; the Dune novel's films, series and others, for the filter)
@@ -77,7 +79,7 @@ def capture_wikidata(qid: str) -> None:
     entity = trim_entity(r.json()['entities'][qid])
     save(f'wikidata_{qid}.json', {'entities': {qid: entity}})
     ids = sorted({c['mainsnak']['datavalue']['value']['id']
-                  for p in ('P57', 'P449', 'P179') for c in entity['claims'].get(p, [])
+                  for p in ('P57', 'P449', 'P179', 'P750') for c in entity['claims'].get(p, [])
                   if c['mainsnak'].get('datavalue')})
     if ids:
         r = requests.get('https://www.wikidata.org/w/api.php', headers=UA, timeout=20, params={

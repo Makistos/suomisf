@@ -37,14 +37,18 @@ WIKIDATA_TV = {
 WIKIDATA_EPISODE = {
     'Q21191270', 'Q21664088',  # television series episode, two-part episode
 }
+# A radio play (kind 'rad'): one play (The War of the Worlds 1938) or a series of them (Hitchhiker's Guide 1978).
+WIKIDATA_RADIO = {
+    'Q2635894', 'Q3511312',  # radio drama, radio drama series
+}
 
 Get = Callable[..., Any]
 
 
 @dataclass
 class AdaptationData:
-    """ What a source says about a film, a series or one episode of a series. """
-    kind: Literal['film', 'tv', 'ep']
+    """ What a source says about a film, a series, one episode of a series or a radio play. """
+    kind: Literal['film', 'tv', 'ep', 'rad']
     orig_title: str
     title_fi: Optional[str]
     year_start: Optional[int]
@@ -191,11 +195,21 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     orig = (titles[0]['text'] if titles else None) or (labels.get('en') or {}).get('value') or _label(labels) or qid
     director_ids = [v['id'] for v in _values(claims, 'P57')]
     channel_ids = [v['id'] for v in _values(claims, 'P449')]
-    series_ids = [v['id'] for v in _values(claims, 'P179')][:1] if kind == 'ep' else []
+    if kind == 'rad' and not channel_ids:
+        # a radio play often names its distributor instead (War of the Worlds 1938: CBS Radio)
+        channel_ids = [v['id'] for v in _values(claims, 'P750')]
+    series_ids = [v['id'] for v in _values(claims, 'P179')][:1] if kind in ('ep', 'rad') else []
     names = _labels_of(director_ids + channel_ids + series_ids, get, timeout)
     if kind in ('film', 'ep'):
         years = [y for y in (_year(v) for v in _values(claims, 'P577')) if y]
         start, end, running = (min(years) if years else None), None, False
+    elif kind == 'rad':
+        # first broadcast (P1191 date of first performance), else publication or start; an end only when
+        # given: Wikidata seldom has one, and a missing end does not mean still on air
+        firsts = [y for p in ('P1191', 'P577', 'P580') for y in (_year(v) for v in _values(claims, p)) if y]
+        ends = [y for y in (_year(v) for v in _values(claims, 'P582')) if y]
+        start = min(firsts) if firsts else None
+        end, running = (max(ends) if ends else None), False
     else:
         starts = [y for y in (_year(v) for v in _values(claims, 'P580')) if y]
         ends = [y for y in (_year(v) for v in _values(claims, 'P582')) if y]
@@ -210,7 +224,7 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
     if kind == 'tv':
         by_kind.reverse()
     # an episode's TV id would be its series': the line would join the whole series
-    tmdb_id = None if kind == 'ep' else next((f'{path}/{ids[0]}' for path, ids in by_kind if ids), None)
+    tmdb_id = None if kind in ('ep', 'rad') else next((f'{path}/{ids[0]}' for path, ids in by_kind if ids), None)
     # '_v': read by the reader that collects these ids (migration 056); older rows are re-read once
     ext_ids: dict[str, str] = {'_v': '1'}
     elonet = _values(claims, 'P2346')
@@ -236,8 +250,10 @@ def read_wikidata(qid: str, *, timeout: float = TIMEOUT, get: Get = requests.get
         imdb_id=imdb[0] if imdb else None, tmdb_id=tmdb_id, ext_ids=ext_ids)
 
 
-def _kind(claims: dict) -> Optional[Literal['film', 'tv', 'ep']]:
+def _kind(claims: dict) -> Optional[Literal['film', 'tv', 'ep', 'rad']]:
     classes = {v['id'] for v in _values(claims, 'P31')}
+    if classes & WIKIDATA_RADIO:
+        return 'rad'
     if classes & WIKIDATA_EPISODE:
         return 'ep'
     if classes & WIKIDATA_FILM:
@@ -248,7 +264,7 @@ def _kind(claims: dict) -> Optional[Literal['film', 'tv', 'ep']]:
 
 
 MAX_SUGGESTIONS = 10
-SUGGESTION_KINDS = {'film': 'elokuva', 'tv': 'tv-sarja', 'ep': 'tv-jakso'}
+SUGGESTION_KINDS = {'film': 'elokuva', 'tv': 'tv-sarja', 'ep': 'tv-jakso', 'rad': 'kuunnelma'}
 
 
 def read_derived(qids: list[str], *, timeout: float = TIMEOUT,
@@ -274,7 +290,7 @@ def read_derived(qids: list[str], *, timeout: float = TIMEOUT,
         kind = _kind(claims)
         if kind is None:
             continue
-        dates = _values(claims, 'P580' if kind == 'tv' else 'P577') \
+        dates = _values(claims, {'tv': 'P580', 'rad': 'P1191'}.get(kind, 'P577')) \
             or _values(claims, 'P577')
         years = [y for y in (_year(v) for v in dates) if y]
         found.append({'qid': qid,

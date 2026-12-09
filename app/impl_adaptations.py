@@ -18,8 +18,8 @@ import datetime
 import json
 import os
 import re
-from typing import (Any, Callable, Dict, List, Literal, Optional, Tuple,
-                    Type)
+from typing import (Any, Callable, Dict, Iterator, List, Literal, Mapping,
+                    Optional, Tuple, Type)
 
 from sqlalchemy import func, text, tuple_
 from sqlalchemy.orm import selectinload
@@ -42,8 +42,43 @@ from app.route_helpers import new_session
 from app.thumbnails import thumb_src
 from app.types import HttpResponseCode
 
-# Tag id -> the kind of connection; plays and musicals join here later.
-ADAPTATION_TAGS: Dict[int, str] = {401: 'elokuva', 424: 'tv-sarja'}
+class _AdaptationTags(Mapping):
+    """ Tag id -> the kind of connection (elokuva, tv-sarja, kuunnelma).
+    elokuva and tv-sarja have the same ids everywhere; kuunnelma (migration
+    062) is looked up by name on first use, as its id differs between
+    databases. A database without it simply has no radio tag. """
+    FIXED = {401: 'elokuva', 424: 'tv-sarja'}
+    BY_NAME = ('kuunnelma',)
+
+    def __init__(self) -> None:
+        self._tags: Optional[Dict[int, str]] = None
+
+    def _load(self) -> Dict[int, str]:
+        if self._tags is None:
+            tags = dict(self.FIXED)
+            session = new_session()
+            try:
+                for tag in session.query(Tag).filter(Tag.name.in_(self.BY_NAME)).order_by(Tag.id):
+                    tags.setdefault(tag.id, tag.name)
+            finally:
+                session.close()
+            self._tags = tags
+        return self._tags
+
+    def __getitem__(self, key: int) -> str:
+        return self._load()[key]
+
+    def __iter__(self) -> Iterator[int]:
+        return iter(self._load())
+
+    def __len__(self) -> int:
+        return len(self._load())
+
+
+ADAPTATION_TAGS = _AdaptationTags()
+
+# The tag Lisää sovitus adds for each kind.
+KIND_TAGS = {'film': 'elokuva', 'tv': 'tv-sarja', 'ep': 'tv-sarja', 'rad': 'kuunnelma'}
 
 Readers = Dict[str, Callable[[str], AdaptationData]]
 
@@ -991,8 +1026,9 @@ def wikidata_adaptation(kind: OwnerKind, owner_id: int, qid_text: str,
     to_add = [] if inherited else [
         w for w in wanted if (w['source'], w['source_id']) not in present]
     tag_names = {name: tag_id for tag_id, name in ADAPTATION_TAGS.items()}
-    tag_to_add = None if _is_tagged(owner) or inherited else (
-        'elokuva' if data.kind == 'film' else 'tv-sarja')
+    tag_to_add = None if _is_tagged(owner) or inherited else KIND_TAGS[data.kind]
+    if tag_to_add not in tag_names:
+        tag_to_add = None  # a database without the kuunnelma tag (migration 062)
 
     if save:
         try:
@@ -1133,7 +1169,7 @@ def _clean_overrides(raw: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]
         if field not in OVERRIDE_FIELDS:
             return None, f'Tuntematon kenttä {field}.'
         if field == 'kind':
-            if value not in ('film', 'tv', 'ep', None):
+            if value not in ('film', 'tv', 'ep', 'rad', None):
                 return None, bad
         elif field in ('title_fi', 'orig_title', 'series'):
             if value is not None and not isinstance(value, str):

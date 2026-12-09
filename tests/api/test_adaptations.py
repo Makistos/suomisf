@@ -16,7 +16,7 @@ import pytest
 import app.impl_adaptations as impl
 from app.adaptation_sources import (AdaptationData, AdaptationReadError,
                                     NotAnAdaptation)
-from app.orm_decl import Adaptation
+from app.orm_decl import Adaptation, Tag
 from app.route_helpers import new_session
 
 DUNE_TMDB = 'https://www.themoviedb.org/movie/841-dune'
@@ -364,6 +364,34 @@ def test_add_tv_episode_tags_tv_sarja_and_shows_its_series(admin_client, work1, 
     [line] = admin_client.get('/api/works/1/adaptations').json
     assert (line['kind'], line['orig_title'], line['series'], line['year_start']) == \
         ('ep', 'The Accomplice', 'Moment of Fear', 1960)
+
+
+WAR_OF_THE_WORLDS = AdaptationData(kind='rad', orig_title='The War of the Worlds', title_fi='Maailmojen sota',
+                                   year_start=1938, year_end=None, running=False,
+                                   series='The Mercury Theatre on the Air', channels=['CBS Radio'])
+
+
+def _tag_id(name):
+    session = new_session()
+    try:
+        return session.query(Tag).filter_by(name=name).one().id
+    finally:
+        session.close()
+
+
+def test_add_radio_play_tags_kuunnelma(admin_client, work1, monkeypatch):
+    """ A radio play adds the kuunnelma tag (migration 062, found by name), which then shows the line. """
+    kuunnelma = _tag_id('kuunnelma')
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: WAR_OF_THE_WORLDS))
+    try:
+        body = _add(admin_client, 'Q24958', True).json
+        assert (body['kind'], body['tag_to_add']) == ('rad', 'kuunnelma')
+        assert any(t['id'] == kuunnelma for t in admin_client.get('/api/works/1').json['tags'])
+        [line] = admin_client.get('/api/works/1/adaptations').json
+        assert (line['kind'], line['series'], line['channels']) == \
+            ('rad', 'The Mercury Theatre on the Air', ['CBS Radio'])
+    finally:
+        admin_client.delete(f'/api/work/1/tags/{kuunnelma}')
 
 
 @pytest.mark.parametrize('present', [DUNE_TMDB, DUNE_IMDB, DUNE_WIKIDATA])

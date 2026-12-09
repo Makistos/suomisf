@@ -1,0 +1,178 @@
+{
+ "entities": {
+  "Q24958": {
+   "id": "Q24958",
+   "labels": {
+    "en": {
+     "language": "en",
+     "value": "The War of the Worlds"
+    },
+    "fi": {
+     "language": "fi",
+     "value": "Maailmojen sota"
+    }
+   },
+   "claims": {
+    "P31": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P31",
+       "hash": "8b8f48ec254290b58a922103d5130b94b7d39d3d",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 2635894,
+         "id": "Q2635894"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q24958$ace9f1ac-4412-bf5c-1ac3-482baec6859e",
+      "rank": "normal"
+     }
+    ],
+    "P179": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P179",
+       "hash": "108fbf0a3496e26d9cff0f4fb5cbf2349ea8eedd",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 2855378,
+         "id": "Q2855378"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q24958$429dd767-457f-f382-59fa-b4df367efaea",
+      "rank": "normal"
+     }
+    ],
+    "P1191": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P1191",
+       "hash": "915674a16ca039eebf04791c9a5e710bafd6cfa9",
+       "datavalue": {
+        "value": {
+         "time": "+1938-10-30T00:00:00Z",
+         "timezone": 0,
+         "before": 0,
+         "after": 0,
+         "precision": 11,
+         "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+        },
+        "type": "time"
+       },
+       "datatype": "time"
+      },
+      "type": "statement",
+      "qualifiers": {
+       "P449": [
+        {
+         "snaktype": "value",
+         "property": "P449",
+         "hash": "18c718697cd352218ae24294fa067505bdd308b9",
+         "datavalue": {
+          "value": {
+           "entity-type": "item",
+           "numeric-id": 18336099,
+           "id": "Q18336099"
+          },
+          "type": "wikibase-entityid"
+         },
+         "datatype": "wikibase-item"
+        }
+       ]
+      },
+      "qualifiers-order": [
+       "P449"
+      ],
+      "id": "Q24958$f7b42fe0-4bf9-3b53-3c1f-aaeddd179fe5",
+      "rank": "normal"
+     }
+    ],
+    "P750": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P750",
+       "hash": "fa4b2ab1713704f4d34e9663b3882872716e6d14",
+       "datavalue": {
+        "value": {
+         "entity-type": "item",
+         "numeric-id": 1022995,
+         "id": "Q1022995"
+        },
+        "type": "wikibase-entityid"
+       },
+       "datatype": "wikibase-item"
+      },
+      "type": "statement",
+      "id": "Q24958$C22E2C1D-AEE6-46CA-8B6B-8FA0C1FC2CFB",
+      "rank": "normal",
+      "references": [
+       {
+        "hash": "9ecbda67adb1f77cab1a03944b67a4ab6973c985",
+        "snaks": {
+         "P143": [
+          {
+           "snaktype": "value",
+           "property": "P143",
+           "hash": "e17507043402fe54ae6c4d65cc51f46cec987de9",
+           "datavalue": {
+            "value": {
+             "entity-type": "item",
+             "numeric-id": 8449,
+             "id": "Q8449"
+            },
+            "type": "wikibase-entityid"
+           },
+           "datatype": "wikibase-item"
+          }
+         ],
+         "P4656": [
+          {
+           "snaktype": "value",
+           "property": "P4656",
+           "hash": "bc6721cacfb28275405f2a36dd08bcaab74ef7ba",
+           "datavalue": {
+            "value": "https://es.wikipedia.org/w/index.php?title=La_guerra_de_los_mundos_(radio)&oldid=125061730",
+            "type": "string"
+           },
+           "datatype": "url"
+          }
+         ]
+        },
+        "snaks-order": [
+         "P143",
+         "P4656"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "sitelinks": {
+    "fiwiki": {
+     "site": "fiwiki",
+     "title": "Maailmojen sota (vuoden 1938 radiokuunnelma)",
+     "url": "https://fi.wikipedia.org/wiki/Maailmojen_sota_(vuoden_1938_radiokuunnelma)"
+    },
+    "enwiki": {
+     "site": "enwiki",
+     "title": "The War of the Worlds (1938 radio drama)",
+     "url": "https://en.wikipedia.org/wiki/The_War_of_the_Worlds_(1938_radio_drama)"
+    }
+   }
+  }
+ }
+}

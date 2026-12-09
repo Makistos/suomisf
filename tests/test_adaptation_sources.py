@@ -111,6 +111,30 @@ def test_wikidata_tv_episode():
     assert data.tmdb_id is None
 
 
+def test_wikidata_radio_play():
+    """ The War of the Worlds 1938: a radio drama, an episode of The Mercury
+    Theatre on the Air; first broadcast (P1191) gives the year, its
+    distributor (P750) stands in for a channel. """
+    data = read_wikidata('Q24958', get=wikidata_get('Q24958'))
+    assert data.kind == 'rad'
+    assert (data.orig_title, data.title_fi) == ('The War of the Worlds', 'Maailmojen sota')
+    assert data.series == 'The Mercury Theatre on the Air'
+    assert data.channels == ['CBS Radio']
+    assert (data.year_start, data.year_end, data.running) == (1938, None, False)
+    assert data.tmdb_id is None
+
+
+def test_wikidata_radio_drama_series():
+    """ Hitchhiker's Guide 1978: a radio drama series with only its first
+    broadcast; no end date is not 'still on air'. """
+    data = read_wikidata('Q3521267', get=wikidata_get('Q3521267'))
+    assert data.kind == 'rad'
+    assert data.title_fi == 'Linnunradan käsikirja liftareille'
+    assert data.series is None
+    assert data.channels == ['BBC Radio 4']
+    assert (data.year_start, data.year_end, data.running) == (1978, None, False)
+
+
 def test_wikidata_novel_rejected():
     with pytest.raises(NotAnAdaptation) as e:
         read_wikidata('Q190192', get=wikidata_get('Q190192'))
@@ -568,3 +592,10 @@ def test_read_derived_tv_episode():
     assert read_derived(['Q142121972'], get=get) == [
         {'qid': 'Q142121972', 'label': 'The Accomplice', 'year': 1960,
          'kind': 'tv-jakso'}]
+
+
+def test_read_derived_radio_play():
+    get = derived_get('wikidata_Q24958.json')
+    assert read_derived(['Q24958'], get=get) == [
+        {'qid': 'Q24958', 'label': 'Maailmojen sota', 'year': 1938,
+         'kind': 'kuunnelma'}]
