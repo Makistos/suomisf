@@ -338,6 +338,7 @@ def _lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
                 line['tmdb_data'] = source == 'tmdb'
             _add_link(line, source, url, sid, owner)
             lines[key] = line
+    _join_by_hand(lines, rows)
     # the owner whose page this is is no line's via
     order = [o for o in {id(o): o for _, _, o in links}.values()
              if o != own]
@@ -349,6 +350,45 @@ def _lines(links: List[OwnedLink], rows: Dict[Tuple[str, str], Any],
         del line['_imdb']
         del line['_ext']
     return result
+
+
+def _join_by_hand(lines: Dict[str, Dict[str, Any]], rows: Dict[Tuple[str, str], Any]) -> None:
+    """ Merges a line into the line its row was joined to by hand (adaptation.joined_to, set when an admin saves
+    links together on one card): the sources gave no shared IMDb or TMDb id. The line joined to keeps its key. """
+    def holding(key: str) -> Optional[Dict[str, Any]]:
+        pair = _key_pair(key)
+        return next((ln for ln in lines.values() if pair in ln['_srcs']), None)
+    changed = True
+    while changed:
+        changed = False
+        for key, line in list(lines.items()):
+            joined = next((row.joined_to for pair in line['_srcs']
+                           if (row := rows.get(pair)) is not None and row.joined_to), None)
+            target = holding(joined) if joined else None
+            if target is None or target is line:
+                continue
+            for link in line['links']:
+                for owner in link['_owners']:
+                    _add_link(target, link['source'], link['url'], _sid(link['url']), owner)
+            target['_srcs'] += [p for p in line['_srcs'] if p not in target['_srcs']]
+            target['_ext'] = {**line['_ext'], **target['_ext']}
+            target['_imdb'] = target['_imdb'] or line['_imdb']
+            if not target['read'] and line['read']:
+                for field in ('kind', 'title_fi', 'orig_title', 'series', 'year_start', 'year_end', 'running',
+                              'directors', 'channels'):
+                    target[field] = line[field]
+                target['read'] = True
+            elif not target['title_fi'] and line['title_fi']:
+                target['title_fi'] = line['title_fi']
+            del lines[key]
+            changed = True
+            break
+
+
+def _sid(url: str) -> str:
+    """ The source id of a canonical adaptation address. """
+    parsed = parse_adaptation_link(url)
+    return parsed['source_id'] if parsed else url
 
 
 # Fields an admin may type over the source's (Muokkaa sovituksia); a key present is an override.
@@ -1205,6 +1245,56 @@ def _refusal(owner: Optional[Owner]) -> ResponseType:
                         HttpResponseCode.BAD_REQUEST.value)
 
 
+# Which line keeps its key when an admin joins lines by hand: the order lines are built in.
+JOIN_ORDER = ('tmdb', 'wikipedia', 'wikidata', 'imdb', 'elonet', 'archive')
+
+
+def _line_ids(session: Any, line: Dict[str, Any]) -> Dict[str, set]:
+    """ The ids a line is known by, per source: its links' and the TMDb and IMDb ids its rows name. """
+    ids: Dict[str, set] = {}
+    for source, sid in line['_srcs']:
+        ids.setdefault(source, set()).add(sid)
+        row = session.query(Adaptation).filter_by(source=source, source_id=sid).first()
+        if row is not None and row.imdb_id:
+            ids.setdefault('imdb', set()).add(row.imdb_id)
+        if row is not None and row.tmdb_id:
+            ids.setdefault('tmdb', set()).add(row.tmdb_id)
+    return ids
+
+
+def _contradicts(a: Dict[str, set], b: Dict[str, set]) -> bool:
+    """ Two lines name different items of the same source (another IMDb title, another TMDb film or
+    Wikidata item): they are different adaptations. """
+    return any(a[s] and b.get(s) and not a[s] & b[s] for s in a)
+
+
+def _join_card(session: Any, kind: OwnerKind, obj: Any, urls: set) -> Optional[Dict[str, Any]]:
+    """ The line of one card's links. Links the sources do not tie together (no shared IMDb or TMDb id) would
+    stand as lines of their own: unless they name different items of the same source, they are joined by hand
+    (adaptation.joined_to) into the line built first (JOIN_ORDER), whose own row is freed of any earlier join.
+    None when the links make no line. """
+    lines = [ln for ln in owner_lines(session, kind, obj, private=True)
+             if any(x['url'] in urls for x in ln['links'])]
+    if len(lines) <= 1:
+        return lines[0] if lines else None
+    lines.sort(key=lambda ln: JOIN_ORDER.index(_key_pair(ln['key'])[0]))
+    main = lines[0]
+    main_ids = _line_ids(session, main)
+    joining = [main] + [ln for ln in lines[1:] if not _contradicts(main_ids, _line_ids(session, ln))]
+    if len(joining) == 1:
+        return main
+    for line in joining:
+        source, sid = _key_pair(line['key'])
+        row = session.query(Adaptation).filter_by(source=source, source_id=sid).first()
+        if row is None:
+            # an IMDb, Elonet or IA link is never read: its row only holds the join
+            row = Adaptation(source=source, source_id=sid)
+            session.add(row)
+        row.joined_to = None if line is main else main['key']
+    session.flush()
+    return next((ln for ln in owner_lines(session, kind, obj, private=True) if ln['key'] == main['key']), None)
+
+
 def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
                     readers: Optional[Readers] = None) -> ResponseType:
     """ Saves one line of the form: its links (replacing the owner's own
@@ -1319,11 +1409,7 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
                 _store(session, parsed['source'], parsed['source_id'], readers[parsed['source']])
         session.flush()
 
-        line = next((ln for ln in owner_lines(session, kind, obj,
-                                              private=True)
-                     if any(x['url'] in (new or wanted)
-                            for x in ln['links'])),
-                    None)
+        line = _join_card(session, kind, obj, set(new) | wanted)
         if line is None:
             session.rollback()
             return ResponseType('Linkeistä ei syntynyt sovitusta (Wikidata-kohde ei ole elokuva eikä sarja).',

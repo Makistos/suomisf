@@ -1860,6 +1860,8 @@ class Adaptation(Base):
     ext_ids = Column(JSONB, nullable=False, default=dict)
     # fields typed by hand over the source's (migration 058): {"directors": [...], "year_start": 1984}
     overrides = Column(JSONB, nullable=False, default=dict)
+    # the key of the line an admin saved this row's link together with (migration 063): "tmdb:tv/313383"
+    joined_to = Column(Text())
     fetched_at = Column(DateTime)
     error = Column(Text())
 

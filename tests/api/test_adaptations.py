@@ -27,7 +27,7 @@ DUNE_WIKIPEDIA_ID = 'fi:Dyyni_(vuoden_1984_elokuva)'
 DUNE_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(vuoden_1984_elokuva)'
 NOVEL_WIKIPEDIA = 'https://fi.wikipedia.org/wiki/Dyyni_(romaani)'
 TEST_SOURCE_IDS = ('movie/841', 'Q114819', 'Q190192', DUNE_WIKIPEDIA_ID, 'fi:Dyyni_(romaani)',
-                   'en:Dune_(1984_film)', 'tt0087182', 'tt1234567')
+                   'en:Dune_(1984_film)', 'tt0087182', 'tt1234567', 'Q135968437')
 ELONET = 'https://elonet.finna.fi/Record/kavi.elonet_elokuva_115493'
 ARCHIVE = 'https://archive.org/details/lost_world'
 
@@ -754,6 +754,42 @@ def test_imdb_only_episode_gets_its_series_by_hand(admin_client, restore, monkey
         session.commit()
     finally:
         session.close()
+
+
+CHAPARDEURS_WIKIDATA = 'https://www.wikidata.org/wiki/Q135968437'
+# Les Chapardeurs on Wikidata: no TMDb or IMDb id, so nothing ties it to the TMDb line by itself
+CHAPARDEURS = AdaptationData(kind='tv', orig_title='Les Chapardeurs', title_fi=None, year_start=2025,
+                             year_end=None, running=False)
+
+
+def test_links_saved_on_one_card_stay_one_line(admin_client, restore, monkeypatch):
+    """ A TMDb link added on the card of a Wikidata line that names no TMDb or IMDb id joins that line
+    (adaptation.joined_to) instead of standing alone; a re-read keeps the join; dropping the link splits them. """
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: CHAPARDEURS))
+    _set_links(admin_client, 2949, [CHAPARDEURS_WIKIDATA])
+    assert [ln['key'] for ln in _lines(admin_client)] == ['wikidata:Q135968437']
+    resp = _save(admin_client, 'wikidata:Q135968437', [CHAPARDEURS_WIKIDATA, TMDB_841])
+    assert resp.status_code == 200, resp.response.get_data(as_text=True)
+    [line] = _lines(admin_client)
+    assert line['key'] == 'tmdb:movie/841'
+    assert sorted(x['source'] for x in line['links']) == ['tmdb', 'wikidata']
+    assert _rows()['Q135968437'].joined_to == 'tmdb:movie/841'
+    impl.read_source_item(new_session(), 'wikidata', 'Q135968437', readers=Readers(wikidata=lambda qid: CHAPARDEURS)())
+    assert [ln['key'] for ln in _lines(admin_client)] == ['tmdb:movie/841']
+    # the card saved without the TMDb link: the Wikidata line stands alone again
+    _save(admin_client, 'tmdb:movie/841', [CHAPARDEURS_WIKIDATA])
+    assert [ln['key'] for ln in _lines(admin_client)] == ['wikidata:Q135968437']
+
+
+def test_a_card_joins_an_imdb_link_the_source_does_not_know(admin_client, restore, monkeypatch):
+    """ Never-read links (IMDb) join too: the join is kept on a row made only for it. """
+    monkeypatch.setattr(impl, 'default_readers', Readers(wikidata=lambda qid: CHAPARDEURS))
+    _set_links(admin_client, 2949, [CHAPARDEURS_WIKIDATA])
+    imdb = 'https://www.imdb.com/title/tt1234567/'
+    assert _save(admin_client, 'wikidata:Q135968437', [CHAPARDEURS_WIKIDATA, imdb]).status_code == 200
+    [line] = _lines(admin_client)
+    assert line['key'] == 'wikidata:Q135968437' and line['orig_title'] == 'Les Chapardeurs'
+    assert sorted(x['source'] for x in line['links']) == ['imdb', 'wikidata']
 
 
 def test_imdb_only_line_gets_details_by_hand(admin_client, restore, monkeypatch):
