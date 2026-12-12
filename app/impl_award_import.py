@@ -616,6 +616,10 @@ class WikipediaTableSource:
     table_index: int = 0
     heading_id: Optional[str] = None
     heading_tag: str = "h2"
+    # A table that also lists runners-up (Newbery's "Honor" books): only rows
+    # whose award_col cell reads award_text are winners.
+    award_col: Optional[int] = None
+    award_text: Optional[str] = None
 
 
 # Local award name -> where to scrape it. All the Finnish awards share the
@@ -702,6 +706,16 @@ WIKIPEDIA_AWARD_SOURCES: Dict[str, WikipediaTableSource] = {
         author_col=1,
         title_col=2,
     ),
+    # One table of Medal winners and Honor books: "Year | Author | Book |
+    # Award", the year rowspan'd over the year's books.
+    "Newbery-mitali": WikipediaTableSource(
+        url="https://en.wikipedia.org/wiki/Newbery_Medal",
+        match_kind="work",
+        author_col=1,
+        title_col=2,
+        award_col=3,
+        award_text="Winner",
+    ),
 }
 
 # The local category assigned to each work-based Wikipedia-table award's
@@ -720,6 +734,7 @@ WIKIPEDIA_AWARD_CATEGORY = {
     "Atorox": "Paras novelli",
     "Portin novellikilpailu": "Paras novelli",
     "Booker-palkinto": "Paras romaani",
+    "Newbery-mitali": "Paras nuortenkirja",
 }
 
 # Wikipedia-table awards given for a FOREIGN work translated into Finnish:
@@ -811,6 +826,9 @@ def parse_award_wikipedia_table(source: WikipediaTableSource,
             return clean(_cells[real_idx].get_text(" ", strip=True))
 
         if pending_year is None:
+            continue
+        if source.award_col is not None and \
+                cell_text(source.award_col) != source.award_text:
             continue
 
         if source.match_kind == "person":

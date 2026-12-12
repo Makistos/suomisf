@@ -10,9 +10,12 @@ column count doesn't match its data rows) and check the resulting
 ScrapedWinner list.
 """
 
+import os
 from unittest.mock import MagicMock, patch
 
 from app.impl_award_import import (
+    WIKIPEDIA_AWARD_CATEGORY,
+    WIKIPEDIA_AWARD_SOURCES,
     WikipediaTableSource,
     parse_award_wikipedia_heading_list,
     parse_award_wikipedia_table,
@@ -254,3 +257,23 @@ def test_heading_list_missing_heading_returns_empty_list(mock_get):
         url="https://example.invalid/x", match_kind="person",
         layout="heading_list", heading_id="No-Such-Heading")
     assert parse_award_wikipedia_heading_list(source) == []
+
+
+NEWBERY_EXCERPT = os.path.join(os.path.dirname(__file__), "..", "fixtures",
+                               "awards", "newbery_medal_excerpt.html")
+
+
+@patch("app.impl_award_import._get")
+def test_newbery_keeps_the_medal_and_leaves_out_honor_books(mock_get):
+    # Captured from the real page: one table of the Medal winner and the
+    # year's Honor books, the year rowspan'd over them ("Year | Author |
+    # Book | Award").
+    with open(NEWBERY_EXCERPT, encoding="utf-8") as fh:
+        mock_get.return_value = _resp(fh.read())
+    winners = parse_award_wikipedia_table(
+        WIKIPEDIA_AWARD_SOURCES["Newbery-mitali"])
+    assert [(w.year, w.title, w.author) for w in winners] == [
+        (1922, "The Story of Mankind", "Hendrik Willem van Loon"),
+        (2026, "All the Blues in the Sky", "Renée Watson"),
+    ]
+    assert WIKIPEDIA_AWARD_CATEGORY["Newbery-mitali"] == "Paras nuortenkirja"
