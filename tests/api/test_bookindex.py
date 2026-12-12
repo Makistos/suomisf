@@ -86,6 +86,15 @@ class TestBookIndexPaging:
         # The list is text only (owner, 2026-11-26): no cover to load.
         assert 'cover' not in row
 
+    def test_edited_book_row_names_its_editors(self, api_client):
+        """An anthology's author line is its editor: the row gives the
+        editor as a person so the line can link it."""
+        row = next(w for w in _get(api_client, '?title=Tuhansien+zombien')
+                   ['works'] if w['id'] == 2008)
+        assert row['author_str'] == 'Nummelin, Juri (toim.)'
+        assert row['authors'] == []
+        assert [p['alt_name'] for p in row['editors']] == ['Juri Nummelin']
+
     def test_row_has_what_the_old_list_showed(self, api_client):
         """Translator, publisher's series, every printing, subtitle."""
         row = next(w for w in _get(api_client, '?author=Le+Guin&rows=200')
@@ -100,6 +109,7 @@ class TestBookIndexPaging:
                    for e in row['editions'])
         assert 'subtitle' in row
         assert row['real_authors'] == []
+        assert row['editors'] == []
         assert row['bookseries']['partof'] is None
 
     def test_each_printing_has_its_own_translators_and_publisher(

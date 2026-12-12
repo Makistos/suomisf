@@ -32,6 +32,7 @@ STATS_TAGS = 50
 SORTS = ('author', 'title', 'year', 'newest', 'series', 'finnish', 'added')
 WRITER = 1
 TRANSLATOR = 2
+EDITOR = 3
 # userbook.condition_id: 1-5 owned in that condition, 6 on the wishlist.
 WISHLIST = 6
 
@@ -241,6 +242,11 @@ def _row(work: Work, owned: Set[int], wished: Set[int]) -> Dict[str, Any]:
         if c.role_id == WRITER and c.real_person and \
                 c.real_person not in real:
             real.append(c.real_person)
+    # an edited book's editors: its author line links them as it links writers
+    editors: List[Person] = []
+    for c in work.contributions or []:
+        if c.role_id == EDITOR and c.person and c.person not in editors:
+            editors.append(c.person)
     series = work.bookseries
     return {
         'id': work.id,
@@ -253,6 +259,7 @@ def _row(work: Work, owned: Set[int], wished: Set[int]) -> Dict[str, Any]:
         'type': work.type,
         'authors': [_brief(p) for p in work.authors or []],
         'real_authors': [_brief(p) for p in real],
+        'editors': [_brief(p) for p in editors],
         'translators': [_brief(p) for p in translators],
         'bookseries': _bookseries(series),
         'bookseriesnum': work.bookseriesnum,
@@ -336,6 +343,8 @@ def book_index(params: Dict[str, str],
                 selectinload(Work.bookseries).selectinload(Bookseries.partof),
                 selectinload(Work.contributions)
                 .selectinload(WorkContributor.real_person),
+                selectinload(Work.contributions)
+                .selectinload(WorkContributor.person),
                 selectinload(Work.editions).selectinload(Edition.publisher),
                 selectinload(Work.editions).selectinload(Edition.pubseries),
                 selectinload(Work.editions).selectinload(Edition.images),
