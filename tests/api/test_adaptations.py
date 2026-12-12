@@ -909,3 +909,36 @@ def test_edit_routes_need_admin(client):
     assert _edit(client).status_code in (401, 403, 422)
     assert _save(client, None, [TMDB_841]).status_code in (401, 403, 422)
     assert _remove(client, 'tmdb:movie/841').status_code in (401, 403, 422)
+
+
+def _tag_ids(client, work=1):
+    return {t['id'] for t in client.get(f'/api/works/{work}').json['tags']}
+
+
+def test_first_adaptation_by_link_adds_its_tag(admin_client, work1, monkeypatch):
+    """ A work with no adaptations gets one by a TMDb link (no Wikidata needed): the elokuva tag comes with it. """
+    monkeypatch.setattr(impl, 'default_readers', Readers(tmdb=lambda sid: DUNE_FULL))
+    assert 401 not in _tag_ids(admin_client)
+    resp = _save(admin_client, None, [TMDB_841], work=1)
+    assert resp.status_code == 200, resp.data
+    assert 401 in _tag_ids(admin_client) and 424 not in _tag_ids(admin_client)
+    assert [ln['key'] for ln in _lines(admin_client, work=1)] == ['tmdb:movie/841']
+
+
+def test_first_adaptation_by_link_takes_the_typed_type(admin_client, work1):
+    """ An IMDb link tells no type: the Tyyppi typed on the card picks the tag. """
+    imdb = 'https://www.imdb.com/title/tt1234567/'
+    resp = _save(admin_client, None, [imdb], {'kind': 'tv', 'title_fi': 'Sarja'}, work=1)
+    assert resp.status_code == 200, resp.data
+    assert 424 in _tag_ids(admin_client) and 401 not in _tag_ids(admin_client)
+    [line] = _lines(admin_client, work=1)
+    assert line['kind'] == 'tv' and line['title_fi'] == 'Sarja'
+
+
+def test_first_adaptation_of_no_known_type_is_refused(admin_client, work1):
+    """ Without a type there is no tag to add: nothing is saved. """
+    imdb = 'https://www.imdb.com/title/tt1234567/'
+    resp = _save(admin_client, None, [imdb], work=1)
+    assert resp.status_code == 400 and 'Valitse sovitukselle tyyppi' in resp.json['msg']
+    assert not _tag_ids(admin_client) & {401, 424}
+    assert imdb not in [ln['link'] for ln in admin_client.get('/api/works/1').json['links']]

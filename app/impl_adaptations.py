@@ -1301,7 +1301,10 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
     links of the line; key None adds a new line) and its overrides (the
     complete set, on the line's own row; other rows of the line lose
     theirs, so nothing hidden keeps applying). A new Wikipedia article
-    must be a film or series.
+    must be a film or series. An owner without the elokuva / tv-sarja /
+    kuunnelma tag may add a new line: the tag of its type (the Tyyppi
+    typed, else the source's) is added; a line of no known type is
+    refused.
 
     On a work, the links it inherits (from its series or a story) stay
     as they are: an unchanged one in the body is ignored, a dropped one
@@ -1362,8 +1365,11 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
         inherited = {x['url']: x['_owners'][0] for ln in shown
                      for x in ln['links']
                      if own not in x['_owners'] and x['url'] in new}
-    if not _is_tagged(obj):
+    # an owner without adaptations gets its first by link too: the tag of the line's type is added with it
+    untagged = not _is_tagged(obj)
+    if untagged and key is not None:
         return ResponseType(spec.no_tag, HttpResponseCode.BAD_REQUEST.value)
+    tag_names = {name: tag_id for tag_id, name in ADAPTATION_TAGS.items()}
     wanted = set(new)
     for url in inherited:
         del new[url]
@@ -1409,7 +1415,25 @@ def save_adaptation(kind: OwnerKind, owner_id: int, body: Dict[str, Any],
                 _store(session, parsed['source'], parsed['source_id'], readers[parsed['source']])
         session.flush()
 
+        new_tag = None
+        if untagged:
+            # elokuva until the line's type is known: an untagged owner shows no lines
+            new_tag = spec.tag_class(**{spec.fk: owner_id}, tag_id=tag_names['elokuva'])
+            session.add(new_tag)
+            session.flush()
+            session.expire(obj, ['tags'])
         line = _join_card(session, kind, obj, set(new) | wanted)
+        if line is not None and new_tag is not None:
+            line_kind = overrides.get('kind') or line['kind']
+            if line_kind is None:
+                session.rollback()
+                return ResponseType('Valitse sovitukselle tyyppi: linkistä ei selviä, onko se elokuva, tv-sarja, '
+                                    'tv-sarjan jakso vai kuunnelma.', HttpResponseCode.BAD_REQUEST.value)
+            if KIND_TAGS[line_kind] not in tag_names:
+                session.rollback()
+                return ResponseType(spec.no_tag, HttpResponseCode.BAD_REQUEST.value)
+            new_tag.tag_id = tag_names[KIND_TAGS[line_kind]]
+            session.flush()
         if line is None:
             session.rollback()
             return ResponseType('Linkeistä ei syntynyt sovitusta (Wikidata-kohde ei ole elokuva eikä sarja).',
