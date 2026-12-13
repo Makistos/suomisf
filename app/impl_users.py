@@ -748,8 +748,10 @@ def user_more_stats(user_id: int, which: str) -> ResponseType:
     owned works (which='owned') or the read ones ('read'): editions per
     condition (owned only), the most-collected writers and their
     nationalities (works, top MORE_STATS_TOP), how many of the works have
-    won an award, and the book series the user has at least two works
-    of, with how many of the series' works that is. """
+    won an award, the book series the user has at least two works of,
+    with how many of the series' works that is, and likewise the
+    publisher series (owned: editions of the series' editions; read:
+    works of the works it has an edition of). """
     if which not in ('owned', 'read'):
         return ResponseType('Virheellinen lista.',
                             HttpResponseCode.BAD_REQUEST.value)
@@ -800,6 +802,23 @@ def user_more_stats(user_id: int, which: str) -> ResponseType:
             'GROUP BY bs.id, bs.name '
             f'HAVING count(*) FILTER (WHERE {mine}) >= 2 '
             'ORDER BY have DESC, total, bs.name'), params).all()
+        # publisher series run by volume: owned editions of the series'
+        # editions; read works of the works it has an edition of
+        if which == 'owned':
+            unit = 'e.id'
+            have = ('EXISTS (SELECT 1 FROM userbook ub WHERE '
+                    'ub.user_id = :uid AND ub.edition_id = e.id '
+                    'AND ub.condition_id BETWEEN 1 AND 5)')
+        else:
+            unit = 'e.work_id'
+            have = f'e.work_id IN ({works})'
+        pubseries_rows = session.execute(text(
+            f'SELECT ps.id, ps.name, count(DISTINCT {unit}) FILTER '
+            f'(WHERE {have}) AS have, count(DISTINCT {unit}) AS total '
+            'FROM edition e JOIN pubseries ps ON ps.id = e.pubseries_id '
+            'GROUP BY ps.id, ps.name '
+            f'HAVING count(DISTINCT {unit}) FILTER (WHERE {have}) >= 2 '
+            'ORDER BY have DESC, total, ps.name'), params).all()
     except SQLAlchemyError as exp:
         app.logger.error(f'user_more_stats: {exp}')
         return ResponseType('Tietokantavirhe.',
@@ -816,4 +835,10 @@ def user_more_stats(user_id: int, which: str) -> ResponseType:
         'series_count': len(series_rows),
         'series_complete': sum(1 for r in series_rows
                                if r.have == r.total),
+        'pubseries': [{'id': int(r.id), 'name': r.name,
+                       'have': int(r.have), 'total': int(r.total)}
+                      for r in pubseries_rows[:MORE_STATS_TOP]],
+        'pubseries_count': len(pubseries_rows),
+        'pubseries_complete': sum(1 for r in pubseries_rows
+                                  if r.have == r.total),
     }, HttpResponseCode.OK.value)

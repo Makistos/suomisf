@@ -526,3 +526,52 @@ def test_owned_genres_count_owned_works_not_the_wishlist(
 def test_more_stats_rejects_an_unknown_list(client, user_id):
     resp = client.get(f'/api/users/{user_id}/stats/more?list=muu')
     assert resp.status_code == 400
+
+
+@pytest.fixture
+def pubseries_books(user_id):
+    """ Editions 3221 and 4475: the two editions (two works) of publisher
+    series 2; the user owns both and has read one of the works. """
+    editions = (3221, 4475)
+
+    def clean():
+        session = new_session()
+        try:
+            session.query(UserBook).filter(
+                UserBook.user_id == user_id,
+                UserBook.edition_id.in_(editions)).delete(
+                    synchronize_session=False)
+            work_ids = [e.work_id for e in session.query(Edition).filter(
+                Edition.id.in_(editions))]
+            session.query(UserWork).filter(
+                UserWork.user_id == user_id,
+                UserWork.work_id.in_(work_ids)).delete(
+                    synchronize_session=False)
+            session.commit()
+            return work_ids
+        finally:
+            session.close()
+    work_ids = clean()
+    session = new_session()
+    try:
+        for edition_id in editions:
+            session.add(UserBook(user_id=user_id, edition_id=edition_id,
+                                 condition_id=4))
+        session.add(UserWork(user_id=user_id, work_id=work_ids[0]))
+        session.commit()
+    finally:
+        session.close()
+    yield
+    clean()
+
+
+def test_more_stats_publisher_series(client, user_id, pubseries_books):
+    owned = client.get(f'/api/users/{user_id}/stats/more').get_json()
+    assert [(s['id'], s['have'], s['total'])
+            for s in owned['pubseries']] == [(2, 2, 2)]
+    assert owned['pubseries_count'] == 1
+    assert owned['pubseries_complete'] == 1
+    # one read work is not two: no publisher series for the read list
+    read = client.get(
+        f'/api/users/{user_id}/stats/more?list=read').get_json()
+    assert read['pubseries'] == [] and read['pubseries_count'] == 0

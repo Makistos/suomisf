@@ -162,10 +162,14 @@ def api_user_more_stats(userid: int) -> Response:
           "nationalities": [{"id": 2, "name": "Yhdysvallat", "count": 415}],
           "works": 1002, "awarded_works": 132,
           "series": [{"id": 12, "name": "Säätiö", "have": 7, "total": 7}],
-          "series_count": 40, "series_complete": 18
+          "series_count": 40, "series_complete": 18,
+          "pubseries": [{"id": 3, "name": "LIKE Scifi", "have": 63,
+                         "total": 69}],
+          "pubseries_count": 38, "pubseries_complete": 9
         }
     Authors, nationalities and series: the ten biggest. Series: those with
-    at least two of the user's works.
+    at least two of the user's works; publisher series: at least two
+    owned editions (list=owned) or read works (list=read).
     """
     return make_api_response(
         user_more_stats(userid, request.args.get('list', 'owned')))
