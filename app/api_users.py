@@ -9,7 +9,8 @@ from app.api_helpers import make_api_response, validate_positive_integer_id
 from app.impl import ResponseType
 from app.impl_userbooks import user_books
 from app.impl_users import (get_current_user, get_user, list_users,
-                             user_genres, user_read_genres, user_read_stats)
+                             user_genres, user_more_stats, user_read_genres,
+                             user_read_stats)
 from app.types import HttpResponseCode
 
 
@@ -144,6 +145,30 @@ def api_userstatsreadgenres(userid: int) -> Response:
     """
 
     return make_api_response(user_read_genres(userid))
+
+
+@app.route('/api/users/<int:userid>/stats/more', methods=['get'])
+def api_user_more_stats(userid: int) -> Response:
+    """
+    The profile's Tilastot beyond the composition charts, for the owned
+    works (?list=owned, the default) or the read ones (?list=read).
+
+    URL: GET /api/users/<userid>/stats/more?list=owned|read
+
+    Response 200 — JSON object:
+        {
+          "conditions": [{"name": "K5", "count": 60}, ...],  // owned only
+          "authors": [{"id": 5, "name": "Philip K. Dick", "count": 22}, ...],
+          "nationalities": [{"id": 2, "name": "Yhdysvallat", "count": 415}],
+          "works": 1002, "awarded_works": 132,
+          "series": [{"id": 12, "name": "Säätiö", "have": 7, "total": 7}],
+          "series_count": 40, "series_complete": 18
+        }
+    Authors, nationalities and series: the ten biggest. Series: those with
+    at least two of the user's works.
+    """
+    return make_api_response(
+        user_more_stats(userid, request.args.get('list', 'owned')))
 
 
 @app.route('/api/user/<int:userid>/read/stats', methods=['get'])

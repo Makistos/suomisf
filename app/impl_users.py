@@ -487,14 +487,17 @@ def user_genres(user_id: int) -> ResponseType:
         #     .filter(UserBook.edition_id == Edition.id)\
         #     .group_by(Genre.id)\
         #     .all()
+        # works, not editions, and only owned ones: K0 (condition 6) is the
+        # wishlist; the same set stats/filterworks?owner= lists
         stmt = 'SELECT genre.name, genre.abbr, genre.id, '
-        stmt += 'count(work.id) as count '
+        stmt += 'count(DISTINCT work.id) as count '
         stmt += 'FROM genre '
         stmt += 'INNER JOIN workgenre ON workgenre.genre_id = genre.id '
         stmt += 'INNER JOIN work ON work.id = workgenre.work_id '
         stmt += 'INNER JOIN edition ON edition.work_id = work.id '
         stmt += 'INNER JOIN userbook ON userbook.edition_id = edition.id '
         stmt += 'WHERE userbook.user_id = :user_id '
+        stmt += 'AND userbook.condition_id BETWEEN 1 AND 5 '
         stmt += 'GROUP BY genre.id, genre.name, genre.abbr'
         genres = session.execute(text(stmt), {'user_id': user_id}).all()
     except SQLAlchemyError as exp:
@@ -727,3 +730,90 @@ def user_read_stats(user_id: int) -> ResponseType:
         'editions_by_year': editions_by_year,
         'origworks_by_year': origworks_by_year,
     }, HttpResponseCode.OK)
+
+
+# Owned = a userbook row in condition K1-K5; K0 (id 6) is the wishlist.
+_OWNED_WORKS = ('SELECT DISTINCT e.work_id FROM userbook ub '
+                'JOIN edition e ON e.id = ub.edition_id '
+                'WHERE ub.user_id = :uid '
+                'AND ub.condition_id BETWEEN 1 AND 5 '
+                'AND e.work_id IS NOT NULL')
+_READ_WORKS = 'SELECT work_id FROM userwork WHERE user_id = :uid'
+# How many of the biggest are listed (authors, nationalities, series).
+MORE_STATS_TOP = 10
+
+
+def user_more_stats(user_id: int, which: str) -> ResponseType:
+    """ The profile's Tilastot beyond the composition charts, for the
+    owned works (which='owned') or the read ones ('read'): editions per
+    condition (owned only), the most-collected writers and their
+    nationalities (works, top MORE_STATS_TOP), how many of the works have
+    won an award, and the book series the user has at least two works
+    of, with how many of the series' works that is. """
+    if which not in ('owned', 'read'):
+        return ResponseType('Virheellinen lista.',
+                            HttpResponseCode.BAD_REQUEST.value)
+    works = _OWNED_WORKS if which == 'owned' else _READ_WORKS
+    params = {'uid': user_id, 'top': MORE_STATS_TOP}
+    session = new_session()
+    try:
+        conditions = []
+        if which == 'owned':
+            conditions = [
+                {'name': r.name, 'count': int(r.count)}
+                for r in session.execute(text(
+                    'SELECT c.name, count(*) AS count FROM userbook ub '
+                    'JOIN bookcondition c ON c.id = ub.condition_id '
+                    'WHERE ub.user_id = :uid '
+                    'AND ub.condition_id BETWEEN 1 AND 5 '
+                    'GROUP BY c.id, c.name, c.value '
+                    'ORDER BY c.value DESC'), params)]
+        authors = [
+            {'id': int(r.id), 'name': r.name, 'count': int(r.count)}
+            for r in session.execute(text(
+                'SELECT p.id, coalesce(p.alt_name, p.name) AS name, '
+                'count(DISTINCT wc.work_id) AS count '
+                'FROM workcontributor wc '
+                'JOIN person p ON p.id = wc.person_id '
+                f'WHERE wc.role_id = 1 AND wc.work_id IN ({works}) '
+                'GROUP BY p.id ORDER BY count DESC, name LIMIT :top'),
+                params)]
+        nationalities = [
+            {'id': int(r.id), 'name': r.name, 'count': int(r.count)}
+            for r in session.execute(text(
+                'SELECT c.id, c.name, count(DISTINCT wc.work_id) AS count '
+                'FROM workcontributor wc '
+                'JOIN person p ON p.id = wc.person_id '
+                'JOIN country c ON c.id = p.nationality_id '
+                f'WHERE wc.role_id = 1 AND wc.work_id IN ({works}) '
+                'GROUP BY c.id ORDER BY count DESC, c.name LIMIT :top'),
+                params)]
+        awarded = session.execute(text(
+            'SELECT count(*) AS total, count(*) FILTER (WHERE EXISTS '
+            '(SELECT 1 FROM awarded a WHERE a.work_id = w.work_id)) '
+            f'AS awarded FROM ({works}) w'), params).one()
+        mine = f'w.id IN ({works})'
+        series_rows = session.execute(text(
+            f'SELECT bs.id, bs.name, count(*) FILTER (WHERE {mine}) '
+            'AS have, count(*) AS total FROM work w '
+            'JOIN bookseries bs ON bs.id = w.bookseries_id '
+            'GROUP BY bs.id, bs.name '
+            f'HAVING count(*) FILTER (WHERE {mine}) >= 2 '
+            'ORDER BY have DESC, total, bs.name'), params).all()
+    except SQLAlchemyError as exp:
+        app.logger.error(f'user_more_stats: {exp}')
+        return ResponseType('Tietokantavirhe.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    return ResponseType({
+        'conditions': conditions,
+        'authors': authors,
+        'nationalities': nationalities,
+        'works': int(awarded.total),
+        'awarded_works': int(awarded.awarded),
+        'series': [{'id': int(r.id), 'name': r.name, 'have': int(r.have),
+                    'total': int(r.total)}
+                   for r in series_rows[:MORE_STATS_TOP]],
+        'series_count': len(series_rows),
+        'series_complete': sum(1 for r in series_rows
+                               if r.have == r.total),
+    }, HttpResponseCode.OK.value)

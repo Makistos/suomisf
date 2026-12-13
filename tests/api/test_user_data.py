@@ -445,3 +445,84 @@ def test_work_ownership_needs_the_user_or_an_admin(
     url = f'/api/user/{user_id}/work/{edition_work_id}/ownership'
     assert client.get(url).status_code == 401
     assert client.get(url, headers=admin_headers).status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Profile statistics beyond the composition charts (stats/more)
+# ---------------------------------------------------------------------------
+
+# Editions 2324 and 2325: the two works of book series 4; edition 44: work
+# 43, which has won an award; edition 86 (work 72) goes on the wishlist.
+MORE_OWNED = {2324: 3, 2325: 5, 44: 3}
+MORE_WISHED = 86
+MORE_READ = 43
+
+
+@pytest.fixture
+def more_stats_books(user_id):
+    def clean():
+        session = new_session()
+        try:
+            session.query(UserBook).filter(
+                UserBook.user_id == user_id,
+                UserBook.edition_id.in_([*MORE_OWNED, MORE_WISHED])).delete(
+                    synchronize_session=False)
+            session.query(UserWork).filter_by(
+                user_id=user_id, work_id=MORE_READ).delete()
+            session.commit()
+        finally:
+            session.close()
+    clean()
+    session = new_session()
+    try:
+        for edition_id, condition in MORE_OWNED.items():
+            session.add(UserBook(user_id=user_id, edition_id=edition_id,
+                                 condition_id=condition))
+        # K0 (id 6) is the wishlist: never counted as owned
+        session.add(UserBook(user_id=user_id, edition_id=MORE_WISHED,
+                             condition_id=6))
+        session.add(UserWork(user_id=user_id, work_id=MORE_READ))
+        session.commit()
+    finally:
+        session.close()
+    yield
+    clean()
+
+
+def test_more_stats_of_the_collection(client, user_id, more_stats_books):
+    body = client.get(f'/api/users/{user_id}/stats/more').get_json()
+    assert body['conditions'] == [{'name': 'K5', 'count': 1},
+                                  {'name': 'K3', 'count': 2}]
+    assert body['works'] == 3 and body['awarded_works'] == 1
+    assert sum(a['count'] for a in body['authors']) >= 3
+    assert [(s['id'], s['have'], s['total']) for s in body['series']] == \
+        [(4, 2, 2)]
+    assert body['series_count'] == 1 and body['series_complete'] == 1
+    # Palkitut teokset's list: the owned works that have won an award
+    works = client.get(
+        f'/api/stats/filterworks?owner={user_id}&awarded=1').get_json()
+    assert [w['id'] for w in works] == [43]
+
+
+def test_more_stats_of_the_read_works(client, user_id, more_stats_books):
+    body = client.get(
+        f'/api/users/{user_id}/stats/more?list=read').get_json()
+    assert body['conditions'] == []
+    assert body['works'] == 1 and body['awarded_works'] == 1
+    assert body['series'] == [] and body['series_count'] == 0
+
+
+def test_owned_genres_count_owned_works_not_the_wishlist(
+        client, user_id, more_stats_books):
+    genres = client.get(f'/api/users/{user_id}/stats/genres').get_json()
+    works = client.get(f'/api/stats/filterworks?owner={user_id}').get_json()
+    for genre in genres:
+        listed = [w for w in works
+                  if genre['id'] in [g['id'] for g in w['genres']]]
+        assert genre['count'] == len(listed), genre
+    assert 72 not in [w['id'] for w in works]
+
+
+def test_more_stats_rejects_an_unknown_list(client, user_id):
+    resp = client.get(f'/api/users/{user_id}/stats/more?list=muu')
+    assert resp.status_code == 400

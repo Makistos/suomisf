@@ -906,6 +906,8 @@ def api_stats_filterworks() -> Response:
         read (int, optional): User ID — restrict to works that user has
             marked read (userwork table). Work-level, independent of
             owner/editions.
+        awarded (int, optional): 1 = only works that have won an award.
+            Not a filter on its own: give it with owner or read.
         publisher_first (int, optional): 1 = with publisher and edition_year,
             match works whose earliest edition from that publisher is in
             the year range (as counted by /api/stats/publishersbyyear)
@@ -1019,6 +1021,7 @@ def api_stats_filterworks() -> Response:
     read_user_id = request.args.get('read', default=None, type=int)
     publisher_first = request.args.get('publisher_first', default=0,
                                        type=int) == 1
+    awarded = request.args.get('awarded', default=0, type=int) == 1
     if all(v is None for v in (language_id, orig_year_min, orig_year_max,
                                edition_year_min, edition_year_max, owner_id,
                                worktype_id, genre_id, publisher_id,
@@ -1033,7 +1036,8 @@ def api_stats_filterworks() -> Response:
     return make_api_response(stats_filterworks(
         language_id, orig_year_min, orig_year_max, edition_year_min,
         edition_year_max, owner_id, worktype_id, genre_id, publisher_id,
-        nationality_id, contributor_role_id, read_user_id, publisher_first))
+        nationality_id, contributor_role_id, read_user_id, publisher_first,
+        awarded))
 
 
 @app.route('/api/stats/storiesbyyear', methods=['GET'])

@@ -1390,7 +1390,8 @@ def stats_filterworks(language_id: Optional[int] = None,
                       nationality_id: Optional[int] = None,
                       contributor_role_id: Optional[int] = None,
                       read_user_id: Optional[int] = None,
-                      publisher_first: bool = False) -> ResponseType:
+                      publisher_first: bool = False,
+                      awarded: bool = False) -> ResponseType:
     """
     Get works matching the given filters.
 
@@ -1421,6 +1422,7 @@ def stats_filterworks(language_id: Optional[int] = None,
             no owner_id), match works whose earliest edition from that
             publisher falls in the year range, instead of matching first
             editions. Mirrors stats_publishersbyyear.
+        awarded: Only works that have won an award.
 
     Returns:
         ResponseType: List of works in WorkBriefSchema format.
@@ -1496,6 +1498,12 @@ def stats_filterworks(language_id: Optional[int] = None,
                 query = (query.join(UserWork, UserWork.work_id == Work.id)
                          .filter(UserWork.user_id == read_user_id))
 
+            if awarded:
+                # works that have won an award (the profile's Palkitut teokset)
+                query = query.filter(Work.id.in_(
+                    session.query(Awarded.work_id)
+                    .filter(Awarded.work_id.isnot(None))))
+
             if orig_year_min is not None:
                 query = query.filter(Work.pubyear >= orig_year_min)
 
@@ -1528,6 +1536,12 @@ def stats_filterworks(language_id: Optional[int] = None,
             if read_user_id is not None:
                 query = (query.join(UserWork, UserWork.work_id == Work.id)
                          .filter(UserWork.user_id == read_user_id))
+
+            if awarded:
+                # works that have won an award (the profile's Palkitut teokset)
+                query = query.filter(Work.id.in_(
+                    session.query(Awarded.work_id)
+                    .filter(Awarded.work_id.isnot(None))))
 
             query = query.distinct().order_by(Work.title)
         else:
@@ -1573,6 +1587,12 @@ def stats_filterworks(language_id: Optional[int] = None,
             if read_user_id is not None:
                 query = (query.join(UserWork, UserWork.work_id == Work.id)
                          .filter(UserWork.user_id == read_user_id))
+
+            if awarded:
+                # works that have won an award (the profile's Palkitut teokset)
+                query = query.filter(Work.id.in_(
+                    session.query(Awarded.work_id)
+                    .filter(Awarded.work_id.isnot(None))))
 
             if edition_year_min is not None:
                 query = query.filter(Edition.pubyear >= edition_year_min)
