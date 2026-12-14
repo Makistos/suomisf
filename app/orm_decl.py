@@ -1,6 +1,6 @@
 # pylint: disable=too-many-lines
 """ Database models"""
-from typing import Any, List, Union, Dict
+from typing import Any, List, Tuple, Union, Dict
 import datetime
 import html
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -1724,6 +1724,22 @@ class Work(Base):
         return self.title
 
     # @hybrid_property
+    @property
+    def ordered_authors(self) -> List[Any]:
+        """ The authors in the order author_str names them (the book's
+        credited order, kept by hand: "Vacklin, Anders & Parhamaa, Aki").
+        workcontributor has no order of its own, so `authors` comes in
+        whatever order the database returns the rows, which differs
+        between servers. Authors author_str doesn't name come last, by
+        name. """
+        names = [n.strip() for n in (self.author_str or '').split(' & ')]
+
+        def place(person: Any) -> Tuple[int, str]:
+            name = person.name or ''
+            return (names.index(name) if name in names else len(names),
+                    name)
+        return sorted(self.authors, key=place)
+
     def update_author_str(self) -> Any:
         """
         Update the author string.
@@ -1733,7 +1749,8 @@ class Work(Base):
         """
         retval: str = ''
         if len(self.authors) > 0:
-            retval = ' & '.join([x.name for x in self.authors])
+            # the order author_str had stays: a save keeps it
+            retval = ' & '.join([x.name for x in self.ordered_authors])
         else:
             # No authors: use WorkContributor editors (role_id=3).
             # Avoids relying on editions[0].editors, which is empty

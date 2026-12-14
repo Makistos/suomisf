@@ -216,7 +216,7 @@ def _row(e: Edition, owned: set, wished: set) -> Dict[str, Any]:
             'author_str': work.author_str, 'type': work.type,
             'bookseries': _bookseries(work.bookseries),
             'bookseriesnum': work.bookseriesnum,
-            'authors': [_brief(p) for p in work.authors or []],
+            'authors': [_brief(p) for p in work.ordered_authors],
             'genres': [{'id': g.id, 'abbr': g.abbr, 'name': g.name}
                        for g in work.genres or []],
         } if work else None,

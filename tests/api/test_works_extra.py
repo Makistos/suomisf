@@ -647,3 +647,44 @@ class TestWorkTagsLifecycle(BaseAPITest):
                     get_resp3.assert_success()
                     tag_ids = {t['id'] for t in get_resp3.data.get('tags', [])}
                     assert tag_id not in tag_ids, "Tag should be removed"
+
+
+# Work 164 (Vanha koira): author_str "Vuorela, Ville & Hiltunen, Petri"
+# names its authors in the credited order; the database returns its
+# workcontributor rows the other way round (and alphabetically too).
+CREDITED_ORDER_WORK_ID = 164
+
+
+def test_book_lists_give_authors_in_the_credited_order(admin_client):
+    rows = admin_client.get(
+        '/api/bookindex?title=Vanha+koira&rows=200&page=1&sort=author'
+    ).json['works']
+    row = next(r for r in rows if r['id'] == CREDITED_ORDER_WORK_ID)
+    assert [a['name'] for a in row['authors']] == \
+        ['Vuorela, Ville', 'Hiltunen, Petri']
+
+
+def test_saving_a_work_keeps_its_author_order(admin_client):
+    work = admin_client.get(f'/api/works/{CREDITED_ORDER_WORK_ID}').json
+    assert work['author_str'] == 'Vuorela, Ville & Hiltunen, Petri'
+    resp = admin_client.put('/api/works', data={'data': work})
+    assert resp.status_code == 200, resp.data
+    work = admin_client.get(f'/api/works/{CREDITED_ORDER_WORK_ID}').json
+    assert work['author_str'] == 'Vuorela, Ville & Hiltunen, Petri'
+
+
+def test_ordered_authors_follow_author_str_whatever_the_row_order():
+    """ The database may return the authors in any order (production gave
+    "Terhi Rannela, Anneli Kanto" for "Kanto, Anneli & Rannela, Terhi"). """
+    from types import SimpleNamespace
+    from app.orm_decl import Work
+    person = lambda name: SimpleNamespace(name=name)  # noqa: E731
+    work = SimpleNamespace(
+        author_str='Kanto, Anneli & Rannela, Terhi',
+        authors=[person('Uusi, Tekijä'), person('Rannela, Terhi'),
+                 person('Kanto, Anneli')])
+    assert [p.name for p in Work.ordered_authors.fget(work)] == \
+        ['Kanto, Anneli', 'Rannela, Terhi', 'Uusi, Tekijä']
+    work.author_str = None
+    assert [p.name for p in Work.ordered_authors.fget(work)] == \
+        ['Kanto, Anneli', 'Rannela, Terhi', 'Uusi, Tekijä']

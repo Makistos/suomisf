@@ -257,7 +257,7 @@ def _row(work: Work, owned: Set[int], wished: Set[int]) -> Dict[str, Any]:
         'pubyear': work.pubyear,
         'author_str': work.author_str,
         'type': work.type,
-        'authors': [_brief(p) for p in work.authors or []],
+        'authors': [_brief(p) for p in work.ordered_authors],
         'real_authors': [_brief(p) for p in real],
         'editors': [_brief(p) for p in editors],
         'translators': [_brief(p) for p in translators],
