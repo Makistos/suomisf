@@ -1769,17 +1769,21 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
                     WHERE ws.work_id = w.id
                 ))""")
             elif field == 'kirjasampo_tags':
-                # Has a Kirjasampo link but tags were never imported from it
-                conditions.append("""(
-                    w.kirjasampo_imported IS NULL AND EXISTS (
+                # Has a Kirjasampo link but tags were never imported from
+                # it; a Kokoomateos shows its parts' tags, so it's left out
+                conditions.append(f"""(
+                    w.type IS DISTINCT FROM {int(OMNIBUS_TYPE)}
+                    AND w.kirjasampo_imported IS NULL AND EXISTS (
                         SELECT 1 FROM worklink wl2
                         WHERE wl2.work_id = w.id
                         AND wl2.link LIKE '%kirjasampo.fi%'
                     ))""")
             elif field == 'kirjasampo_link':
-                # No Kirjasampo link, and not marked missing from it
+                # No Kirjasampo link, not marked missing from it, and no
+                # Kokoomateos (it shows its parts' tags)
                 conditions.append(f"""(
-                    NOT EXISTS (
+                    w.type IS DISTINCT FROM {int(OMNIBUS_TYPE)}
+                    AND NOT EXISTS (
                         SELECT 1 FROM worklink wl3
                         WHERE wl3.work_id = w.id
                         AND wl3.link LIKE '%kirjasampo.fi%'

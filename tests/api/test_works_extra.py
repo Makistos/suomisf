@@ -10,7 +10,7 @@ Note: Run tests/scripts/setup_test_db.py before running these tests.
 import pytest
 from sqlalchemy import text
 
-from app.impl_works import KIRJASAMPO_MISSING_TAG_ID
+from app.impl_works import KIRJASAMPO_MISSING_TAG_ID, OMNIBUS_TYPE
 from app.route_helpers import new_session
 
 from .base_test import BaseAPITest
@@ -366,12 +366,60 @@ class TestRandomIncompleteWorks(BaseAPITest):
                     session.execute(text("DELETE FROM suomisf.bookseries WHERE id = :s"), {'s': sid})
                 session.commit()
             session.close()
+    def test_kirjasampo_searches_leave_out_kokoomateos(self, api_client):
+        """ Neither Kirjasampo search lists a Kokoomateos: it shows its
+        parts' tags. Work 6876 (Kokoomateos, no Kirjasampo link) gets a
+        link for the "Asiasanat tuomatta" case, inside a rollback. """
+        def listed(field):
+            """ (ids of 10 random ones, total); 10 as the admin page asks,
+            each work opens its own connection until the request ends """
+            response = api_client.post('/api/works/random/incomplete',
+                                       data={'count': 10,
+                                             'missing_fields': [field]})
+            assert response.status_code == 200
+            return ({w['id'] for w in response.data['works']},
+                    response.data['total'])
+
+        assert OMNIBUS_TYPE == 6
+        session = new_session()
+        imported = session.execute(text(
+            'SELECT kirjasampo_imported FROM suomisf.work WHERE id = 6876'
+        )).scalar()
+        try:
+            omnibuses = {wid for (wid,) in session.execute(text(
+                'SELECT id FROM suomisf.work WHERE type = 6'))}
+            assert 6876 in omnibuses
+            assert not listed('kirjasampo_link')[0] & omnibuses
+            tags_total = listed('kirjasampo_tags')[1]
+            session.execute(text(
+                "INSERT INTO suomisf.worklink (work_id, link) VALUES "
+                "(6876, 'https://www.kirjasampo.fi/fi/kulsa/qq')"))
+            session.execute(text(
+                'UPDATE suomisf.work SET kirjasampo_imported = NULL '
+                'WHERE id = 6876'))
+            session.commit()
+            # now linked and never imported, it is still not counted
+            ids, total = listed('kirjasampo_tags')
+            assert total == tags_total
+            assert 6876 not in ids
+        finally:
+            session.rollback()
+            session.execute(text(
+                "DELETE FROM suomisf.worklink WHERE work_id = 6876 "
+                "AND link = 'https://www.kirjasampo.fi/fi/kulsa/qq'"))
+            session.execute(text(
+                'UPDATE suomisf.work SET kirjasampo_imported = :d '
+                'WHERE id = 6876'), {'d': imported})
+            session.commit()
+            session.close()
+
     def test_random_incomplete_kirjasampo_link(self, api_client):
         """kirjasampo_link: works without a Kirjasampo link, leaving out
         those tagged as missing from Kirjasampo (tag id, not name)."""
         tag = KIRJASAMPO_MISSING_TAG_ID
         no_link = """
-            SELECT count(*) FROM suomisf.work w WHERE NOT EXISTS (
+            SELECT count(*) FROM suomisf.work w WHERE w.type <> 6
+                AND NOT EXISTS (
                 SELECT 1 FROM suomisf.worklink l WHERE l.work_id = w.id
                 AND l.link LIKE '%kirjasampo.fi%')"""
         session = new_session()
