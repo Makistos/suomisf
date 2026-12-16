@@ -23,7 +23,7 @@ from app.orm_decl import (Awarded, AntikvaariWorkProduct, Edition,
 from app.model import (OmnibusSchema, WorkBriefSchema, WorkTypeBriefSchema,
                        ShortBriefSchema)
 from app.model_bookindex import (BookIndexSchema)
-from app.model import WorkSchema
+from app.model import TagBriefSchema, WorkSchema
 from app.impl_contributors import (update_work_contributors,
                                    contributors_have_changed,
                                    get_contributors_string,
@@ -272,6 +272,26 @@ def _work_list_loaders() -> List[Any]:
     ]
 
 
+OMNIBUS_TYPE = 6  # worktype Kokoomateos
+
+
+def _parts_tags(work: Work) -> List[Dict[str, Any]]:
+    """ A Kokoomateos's parts' tags (issue #111), each once and none the
+    omnibus has itself, in the parts' order: shown with its own tags, kept
+    apart so the edit form doesn't save them onto the omnibus. Empty for
+    other works. """
+    if work.type != OMNIBUS_TYPE:
+        return []
+    seen = {tag.id for tag in work.tags}
+    tags = []
+    for part in work.consists_of:
+        for tag in (part.work.tags if part.work else []):
+            if tag.id not in seen:
+                seen.add(tag.id)
+                tags.append(tag)
+    return TagBriefSchema(only=('id', 'name', 'type'), many=True).dump(tags)
+
+
 def get_work(work_id: int) -> ResponseType:
     """
     Retrieves a specific work from the database based on the provided work ID.
@@ -317,6 +337,7 @@ def get_work(work_id: int) -> ResponseType:
             contributions = []
         schema = WorkSchema()
         retval = schema.dump(work)
+        retval['parts_tags'] = _parts_tags(work)
     except exceptions.MarshmallowError as exp:
         app.logger.error('GetWork schema error: ' + str(exp))
         return ResponseType('GetWork: Skeemavirhe.',

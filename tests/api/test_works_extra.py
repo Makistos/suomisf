@@ -688,3 +688,25 @@ def test_ordered_authors_follow_author_str_whatever_the_row_order():
     work.author_str = None
     assert [p.name for p in Work.ordered_authors.fget(work)] == \
         ['Kanto, Anneli', 'Rannela, Terhi', 'Uusi, Tekijä']
+
+
+# Work 6876 (Tarinoita muumilaaksosta), a Kokoomateos: 11 tags of its own,
+# 38 different ones on its parts (54 with repeats), 9 of those shared.
+OMNIBUS_WITH_TAGS = 6876
+
+
+def test_omnibus_shows_its_parts_tags_once(admin_client):
+    """ Issue #111: a Kokoomateos's parts' tags, each once and none it has
+    itself; its own tags stay as they are (the form saves those). """
+    work = admin_client.get(f'/api/works/{OMNIBUS_WITH_TAGS}').json
+    own = [t['id'] for t in work['tags']]
+    parts = [t['id'] for t in work['parts_tags']]
+    assert len(own) == 11
+    assert len(parts) == len(set(parts)) == 38 - 9
+    assert not set(own) & set(parts)
+    assert set(work['parts_tags'][0]) == {'id', 'name', 'type'}
+
+
+def test_other_works_have_no_parts_tags(admin_client):
+    assert admin_client.get(f'/api/works/{BASIC_WORK_ID}').json[
+        'parts_tags'] == []
