@@ -99,10 +99,40 @@ class TestOwnedOnly:
             owned = {w['id'] for w in _post(
                 api_client, {'owned': True, 'user_id': uid})}
             assert owned == {self.OWNED_WORK}
-            # the opposite filter still leaves out what is owned
-            not_owned = {w['id'] for w in _post(
-                api_client, {'owned': False, 'user_id': uid})}
-            assert self.OWNED_WORK not in not_owned
-            assert self.WISHED_WORK in not_owned
+            # "not owned" (with a filter: alone it is refused) has the
+            # wished-for work and not the owned one
+            def not_owned(title):
+                return {w['id'] for w in _post(api_client, {
+                    'owned': False, 'user_id': uid, 'title': title})}
+            assert self.WISHED_WORK in not_owned('Kiinalaisen koettelemukset')
+            assert self.OWNED_WORK not in not_owned('Kuunsulka')
         finally:
             self._user_books([])
+
+
+class TestRefusedSearches:
+    """ A list search that narrows nothing would be every work (a worker
+    hung 30 s on it): refused. Random suggestions and facets stay. """
+
+    def test_a_list_without_filters_is_refused(self, api_client):
+        for body in ({}, {'author': '', 'title': '', 'genre': []},
+                     {'owned': False, 'user_id': 1}, {'exclude': [1, 2]}):
+            response = api_client.post('/api/searchworks', data=body)
+            assert response.status_code == 400, body
+            assert 'hakuehto' in str(response.data)
+
+    def test_a_body_that_is_no_object_is_refused(self, api_client):
+        response = api_client.post('/api/searchworks', data=[1, 2])
+        assert response.status_code == 400
+
+    def test_one_filter_is_enough(self, api_client):
+        works = _post(api_client, {'title': 'Pimeyden vasen'})
+        assert any(w['title'] == 'Pimeyden vasen käsi' for w in works)
+
+    def test_random_needs_no_filter_but_is_capped(self, api_client):
+        assert len(_post(api_client, {'random': True, 'count': 3})) == 3
+        assert len(_post(api_client, {'random': True,
+                                      'count': 100000})) == 50
+
+    def test_facets_need_no_filter(self, api_client):
+        assert _post(api_client, {'facets': True})['total'] > 0

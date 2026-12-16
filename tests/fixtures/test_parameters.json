@@ -460,7 +460,8 @@
       },
       {
         "data": {
-          "year": 2000
+          "pubyear_first": "2000",
+          "pubyear_last": "2000"
         },
         "note": "Vuosi"
       }

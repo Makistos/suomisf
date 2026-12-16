@@ -590,7 +590,13 @@ def api_searchworks() -> Response:
     - This function assumes that the 'search_books' and 'make_api_response'
       functions are defined elsewhere in the codebase.
     """
-    params = json.loads(request.data)
+    try:
+        params = json.loads(request.data)
+    except ValueError:
+        params = None
+    if not isinstance(params, dict):
+        return make_api_response(ResponseType(
+            'Virheellinen haku.', HttpResponseCode.BAD_REQUEST.value))
     retval = search_books(params)
 
     return make_api_response(retval)

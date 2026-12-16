@@ -352,6 +352,27 @@ def get_work(work_id: int) -> ResponseType:
 #     return ResponseType('', 200)
 
 
+# Most works one random (suggestion) request returns.
+MAX_RANDOM_COUNT = 50
+
+# The search parameters that narrow the list (the rest only shape it).
+NARROWING_SEARCH_PARAMS = (
+    'author', 'title', 'orig_name', 'printyear_first', 'printyear_last',
+    'pubyear_first', 'pubyear_last', 'genre', 'nationality', 'type',
+    'decades', 'length', 'tag_groups', 'award_only')
+
+
+def _narrows(params: Dict[str, Any]) -> bool:
+    """ Whether a search limits the works at all. Without a filter the list
+    is every work in the database: a worker hung for 30 s building it. Only
+    owned/read=True narrow (False leaves nearly every work). """
+    if any(params.get(key) not in (None, '', [], {}, False)
+           for key in NARROWING_SEARCH_PARAMS):
+        return True
+    return bool(params.get('user_id')) and (
+        params.get('owned') is True or params.get('read') is True)
+
+
 def search_books(params: Dict[str, str]) -> ResponseType:
     """
     Searches for books based on the given parameters.
@@ -387,8 +408,13 @@ def search_books(params: Dict[str, str]) -> ResponseType:
               total, the number of matching works
 
     Returns:
-        ResponseType: An object representing the response of the search.
+        ResponseType: An object representing the response of the search;
+        400 for a list (not random, not facets) that no filter narrows.
     """
+    if not params.get('random') and not params.get('facets') \
+            and not _narrows(params):
+        return ResponseType('Anna vähintään yksi hakuehto.',
+                            HttpResponseCode.BAD_REQUEST.value)
     session = new_session()
 
     try:
@@ -706,6 +732,8 @@ def search_books(params: Dict[str, str]) -> ResponseType:
                 count = int(params.get('count', 10))
             except (ValueError, TypeError):
                 count = 10
+            # the pages ask for 10; a huge count would be every work again
+            count = max(1, min(count, MAX_RANDOM_COUNT))
             work_ids = [wid for (wid,) in
                         query.with_entities(Work.id).distinct().all()]
             random.shuffle(work_ids)
