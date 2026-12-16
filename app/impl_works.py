@@ -366,8 +366,16 @@ def _narrows(params: Dict[str, Any]) -> bool:
     """ Whether a search limits the works at all. Without a filter the list
     is every work in the database: a worker hung for 30 s building it. Only
     owned/read=True narrow (False leaves nearly every work). """
-    if any(params.get(key) not in (None, '', [], {}, False)
-           for key in NARROWING_SEARCH_PARAMS):
+    for key in NARROWING_SEARCH_PARAMS:
+        value = params.get(key)
+        if value in (None, '', [], {}, False):
+            continue
+        if key.endswith(('year_first', 'year_last')):
+            # a year that is no number is skipped by the search
+            try:
+                int(value)
+            except (ValueError, TypeError):
+                continue
         return True
     return bool(params.get('user_id')) and (
         params.get('owned') is True or params.get('read') is True)
@@ -423,7 +431,7 @@ def search_books(params: Dict[str, str]) -> ResponseType:
 
         # Add author filter
         if 'author' in params and params['author']:
-            author = bleach.clean(params['author'])
+            author = bleach.clean(str(params['author']))
             query = query\
                 .join(WorkContributor,
                       Work.id == WorkContributor.work_id)\
@@ -461,16 +469,16 @@ def search_books(params: Dict[str, str]) -> ResponseType:
 
             if 'printyear_first' in params and params['printyear_first']:
                 try:
-                    year = int(bleach.clean(params['printyear_first']))
+                    year = int(params['printyear_first'])
                     query = query.filter(Edition.pubyear >= year)
-                except ValueError:
+                except (ValueError, TypeError):
                     app.logger.error('Failed to convert printyear_first')
 
             if 'printyear_last' in params and params['printyear_last']:
                 try:
-                    year = int(bleach.clean(params['printyear_last']))
+                    year = int(params['printyear_last'])
                     query = query.filter(Edition.pubyear <= year)
-                except ValueError:
+                except (ValueError, TypeError):
                     app.logger.error('Failed to convert printyear_last')
 
         # Add genre filter with explicit join to handle multiple genres
@@ -520,7 +528,7 @@ def search_books(params: Dict[str, str]) -> ResponseType:
 
         # Add title filters
         if 'title' in params and params['title']:
-            title = bleach.clean(params['title'])
+            title = bleach.clean(str(params['title']))
             query = query.filter(
                 or_(
                     Work.title.ilike(f'{title}%'),
@@ -529,7 +537,7 @@ def search_books(params: Dict[str, str]) -> ResponseType:
             )
 
         if 'orig_name' in params and params['orig_name']:
-            orig_name = bleach.clean(params['orig_name'])
+            orig_name = bleach.clean(str(params['orig_name']))
             query = query.filter(
                 or_(
                     Work.orig_title.ilike(f'{orig_name}%'),
@@ -540,16 +548,16 @@ def search_books(params: Dict[str, str]) -> ResponseType:
         # Add publication year filters
         if 'pubyear_first' in params and params['pubyear_first']:
             try:
-                year = int(bleach.clean(params['pubyear_first']))
+                year = int(params['pubyear_first'])
                 query = query.filter(Work.pubyear >= year)
-            except ValueError:
+            except (ValueError, TypeError):
                 app.logger.error('Failed to convert pubyear_first')
 
         if 'pubyear_last' in params and params['pubyear_last']:
             try:
-                year = int(bleach.clean(params['pubyear_last']))
+                year = int(params['pubyear_last'])
                 query = query.filter(Work.pubyear <= year)
-            except ValueError:
+            except (ValueError, TypeError):
                 app.logger.error('Failed to convert pubyear_last')
 
         # Add work type filter

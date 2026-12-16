@@ -136,3 +136,24 @@ class TestRefusedSearches:
 
     def test_facets_need_no_filter(self, api_client):
         assert _post(api_client, {'facets': True})['total'] > 0
+
+
+class TestYearAndTextTypes:
+    """ The JSON may carry a year or title as a number: no 500 for it. """
+
+    def test_a_year_may_be_a_number(self, api_client):
+        works = _post(api_client, {'pubyear_first': 1969,
+                                   'pubyear_last': 1969})
+        assert works and all(w['pubyear'] == 1969 for w in works)
+        assert _post(api_client, {'printyear_first': 2000,
+                                  'printyear_last': 2000})
+
+    def test_a_title_may_be_a_number(self, api_client):
+        titles = {w['title'] for w in _post(api_client, {'title': 13})}
+        assert {'13 kirousta', '13 lahjaa', '13 salaisuutta'} <= titles
+
+    def test_a_year_that_is_no_number_does_not_count(self, api_client):
+        for year in ('abc', [1969], {'a': 1}):
+            response = api_client.post('/api/searchworks',
+                                       data={'pubyear_first': year})
+            assert response.status_code == 400, year
