@@ -578,9 +578,11 @@ def search_books(params: Dict[str, str]) -> ResponseType:
                 and params.get('user_id'):
             try:
                 uid = int(params['user_id'])
+                # owned = condition K1-K5; K0 (id 6) is the wishlist
                 owned_subq = session.query(Edition.work_id).join(
                     UserBook, UserBook.edition_id == Edition.id
-                ).filter(UserBook.user_id == uid)
+                ).filter(UserBook.user_id == uid,
+                         UserBook.condition_id.between(1, 5))
                 if params['owned']:
                     query = query.filter(Work.id.in_(owned_subq))
                 else:

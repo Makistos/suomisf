@@ -65,3 +65,44 @@ class TestRandomSuggestions:
         again = _post(api_client, {'random': True, 'count': 10,
                                    'genre': [SF], 'exclude': seen})
         assert not set(seen) & {w['id'] for w in again}
+
+
+class TestOwnedOnly:
+    """ "Vain omistamani teokset": the wishlist (condition K0, id 6) is not
+    owned. """
+
+    OWNED_EDITION, OWNED_WORK = 2324, 2019
+    WISHED_EDITION, WISHED_WORK = 86, 72
+
+    def _user_books(self, rows):
+        from app.orm_decl import User, UserBook
+        session = new_session()
+        try:
+            uid = session.query(User).filter_by(name='Test User').one().id
+            session.query(UserBook).filter(
+                UserBook.user_id == uid,
+                UserBook.edition_id.in_([self.OWNED_EDITION,
+                                         self.WISHED_EDITION])).delete(
+                    synchronize_session=False)
+            for edition_id, condition in rows:
+                session.add(UserBook(user_id=uid, edition_id=edition_id,
+                                     condition_id=condition))
+            session.commit()
+            return uid
+        finally:
+            session.close()
+
+    def test_owned_only_leaves_out_the_wishlist(self, api_client):
+        uid = self._user_books([(self.OWNED_EDITION, 3),
+                                (self.WISHED_EDITION, 6)])
+        try:
+            owned = {w['id'] for w in _post(
+                api_client, {'owned': True, 'user_id': uid})}
+            assert owned == {self.OWNED_WORK}
+            # the opposite filter still leaves out what is owned
+            not_owned = {w['id'] for w in _post(
+                api_client, {'owned': False, 'user_id': uid})}
+            assert self.OWNED_WORK not in not_owned
+            assert self.WISHED_WORK in not_owned
+        finally:
+            self._user_books([])
