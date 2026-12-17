@@ -41,6 +41,7 @@ from app.impl_stats import (
     stats_nationalitiesbydecade,
     stats_birthdecades,
     stats_translatorlanguages,
+    stats_pagesbyperson,
     stats_worktypecounts,
     stats_genresbyyear,
     stats_tagcounts,
@@ -1279,6 +1280,18 @@ def api_stats_translatorlanguages() -> Response:
     del args['role_id']
     count = request.args.get('count', default=20, type=int)
     return make_api_response(stats_translatorlanguages(**args, count=count))
+
+
+@app.route('/api/stats/pagesbyperson', methods=['GET'])
+def api_stats_pagesbyperson() -> Response:
+    """
+    Works and pages per author, translator or editor (each work once).
+
+    Endpoint: GET /api/stats/pagesbyperson?role=1|2|3[&genre=]
+    """
+    role = request.args.get('role', default=0, type=int)
+    genre = request.args.get('genre', default=None, type=str)
+    return make_api_response(stats_pagesbyperson(role, genre))
 
 
 @app.route('/api/stats/worktypecounts', methods=['GET'])

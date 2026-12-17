@@ -2447,6 +2447,80 @@ def stats_birthdecades(material: str = 'books',
                          'decades': decades}, HttpResponseCode.OK.value)
 
 
+# Roles stats_pagesbyperson can count: kirjoittaja, kääntäjä, toimittaja.
+PAGE_ROLES = (1, 2, 3)
+OMNIBUS_TYPE = 6  # worktype Kokoomateos
+
+
+def stats_pagesbyperson(role_id: int,
+                        genre: Optional[str] = None) -> ResponseType:
+    """
+    Pages per person in a role: every work once, with the pages of its
+    first printing that has a page count. A translator's (or an edition
+    editor's) work is read from the printings they took part in, so a
+    translation printed several times counts once, and a work translated
+    again by someone else is theirs alone. Works without any page count
+    and Kokoomateos (whose parts are counted already) are left out.
+
+    Returns:
+        ResponseType: [{"id", "name", "alt_name", "works", "pages"}],
+        most pages first; the caller filters and sorts further.
+    """
+    session = new_session()
+    try:
+        if role_id not in PAGE_ROLES:
+            raise _BadParameter(f'Virheellinen rooli: {role_id}')
+        genre_id = _genre_id(session, genre)
+        cols = (Edition.work_id.label('work_id'), Edition.pages)
+        printed = and_(Edition.pages > 0, Edition.work_id.isnot(None),
+                       Work.type.is_distinct_from(OMNIBUS_TYPE))
+        parts = []
+        if role_id in (1, 3):
+            # on the work: any of its printings
+            parts.append(_where_genre(
+                select(WorkContributor.person_id.label('person_id'),
+                       *cols, Edition.pubyear, Edition.editionnum,
+                       Edition.version, Edition.id.label('edition_id'))
+                .join(Edition, Edition.work_id == WorkContributor.work_id)
+                .join(Work, Work.id == Edition.work_id)
+                .where(WorkContributor.role_id == role_id, printed),
+                Edition.work_id, genre_id))
+        if role_id in (2, 3):
+            # on printings: only those
+            parts.append(_where_genre(
+                select(EditionContributor.person_id.label('person_id'),
+                       *cols, Edition.pubyear, Edition.editionnum,
+                       Edition.version, Edition.id.label('edition_id'))
+                .join(Edition, Edition.id == EditionContributor.edition_id)
+                .join(Work, Work.id == Edition.work_id)
+                .where(EditionContributor.role_id == role_id, printed),
+                Edition.work_id, genre_id))
+        rows = union(*parts).subquery()
+        ranked = select(
+            rows.c.person_id, rows.c.work_id, rows.c.pages,
+            func.row_number().over(
+                partition_by=[rows.c.person_id, rows.c.work_id],
+                order_by=[rows.c.pubyear.asc().nullslast(),
+                          rows.c.editionnum.asc().nullslast(),
+                          rows.c.version.asc().nullslast(),
+                          rows.c.edition_id]).label('n')).subquery()
+        query = (select(Person.id, Person.name, Person.alt_name,
+                        func.count().label('works'),
+                        func.sum(ranked.c.pages).label('pages'))
+                 .select_from(ranked)
+                 .join(Person, Person.id == ranked.c.person_id)
+                 .where(ranked.c.n == 1)
+                 .group_by(Person.id)
+                 .order_by(desc('pages'), Person.name))
+        _log_query('stats_pagesbyperson', query)
+        # sum() is a Decimal, which JSON doesn't take
+        result = [{**r._mapping, 'pages': int(r.pages)}
+                  for r in session.execute(query)]
+    except (SQLAlchemyError, _UnknownGenre, _BadParameter) as exp:
+        return _people_error('stats_pagesbyperson', exp)
+    return ResponseType(result, HttpResponseCode.OK.value)
+
+
 TRANSLATOR_COUNT = 20
 
 

@@ -847,3 +847,84 @@ class TestStatsCoverage(BaseAPITest):
         assert data['stories']['total'] == misc['total_stories']
         works = data['works']
         assert works['translator'] <= works['translated_works']
+
+
+class TestPagesByPerson(BaseAPITest):
+    """ /api/stats/pagesbyperson: works and pages per author, translator or
+    editor, each work once with its first printing's pages. """
+
+    # Independent count: DISTINCT ON picks a (person, work)'s first printing
+    # with pages among the printings the role is read from.
+    SQL = """
+        WITH c AS (
+            SELECT wc.person_id, e.* FROM suomisf.workcontributor wc
+            JOIN suomisf.edition e ON e.work_id = wc.work_id
+            WHERE wc.role_id = :r AND :r IN (1, 3)
+            UNION
+            SELECT ec.person_id, e.* FROM suomisf.editioncontributor ec
+            JOIN suomisf.edition e ON e.id = ec.edition_id
+            WHERE ec.role_id = :r AND :r IN (2, 3)),
+        f AS (
+            SELECT DISTINCT ON (c.person_id, c.work_id)
+                c.person_id, c.work_id, c.pages FROM c
+            JOIN suomisf.work w ON w.id = c.work_id
+            WHERE c.pages > 0 AND w.type <> 6
+            ORDER BY c.person_id, c.work_id, c.pubyear NULLS LAST,
+                c.editionnum NULLS LAST, c.version NULLS LAST, c.id)
+        SELECT person_id, count(*), sum(pages) FROM f GROUP BY person_id"""
+
+    def _expected(self, role):
+        from sqlalchemy import text
+        from app.route_helpers import new_session
+        session = new_session()
+        try:
+            return {p: (n, int(s)) for p, n, s in
+                    session.execute(text(self.SQL), {'r': role})}
+        finally:
+            session.close()
+
+    @pytest.mark.parametrize('role', [1, 2, 3])
+    def test_matches_an_independent_count(self, api_client, role):
+        response = api_client.get(f'/api/stats/pagesbyperson?role={role}')
+        response.assert_status(200)
+        rows = response.json
+        assert rows and set(rows[0]) == {'id', 'name', 'alt_name', 'works',
+                                         'pages'}
+        assert {r['id']: (r['works'], r['pages']) for r in rows} == \
+            self._expected(role)
+        pages = [r['pages'] for r in rows]
+        assert pages == sorted(pages, reverse=True)
+
+    def test_a_translation_printed_34_times_counts_once(self, api_client):
+        """ Person 163 translated work 1505, printed 34 times between 312
+        and 352 pages: one work, the first printing's 312 pages. """
+        rows = api_client.get('/api/stats/pagesbyperson?role=2').json
+        mine = next(r for r in rows if r['id'] == 163)
+        alone = self._expected(2)[163]
+        assert (mine['works'], mine['pages']) == alone
+        from sqlalchemy import text
+        from app.route_helpers import new_session
+        session = new_session()
+        try:
+            printings = session.execute(text(
+                "SELECT count(*) FROM suomisf.editioncontributor ec "
+                "JOIN suomisf.edition e ON e.id = ec.edition_id "
+                "WHERE ec.person_id = 163 AND ec.role_id = 2 "
+                "AND e.pages > 0 AND e.work_id IS NOT NULL")).scalar()
+        finally:
+            session.close()
+        assert printings > mine['works']
+
+    def test_genre_narrows_it(self, api_client):
+        everything = api_client.get('/api/stats/pagesbyperson?role=1').json
+        sf = api_client.get('/api/stats/pagesbyperson?role=1&genre=SF')
+        sf.assert_status(200)
+        total = {r['id']: r['works'] for r in everything}
+        assert 0 < len(sf.json) < len(everything)
+        assert all(r['works'] <= total[r['id']] for r in sf.json)
+
+    @pytest.mark.parametrize('query', ['', '?role=4', '?role=x',
+                                       '?role=1&genre=nope'])
+    def test_bad_parameters(self, api_client, query):
+        response = api_client.get(f'/api/stats/pagesbyperson{query}')
+        assert response.status_code == 400
