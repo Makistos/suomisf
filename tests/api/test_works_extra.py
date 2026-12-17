@@ -366,6 +366,17 @@ class TestRandomIncompleteWorks(BaseAPITest):
                     session.execute(text("DELETE FROM suomisf.bookseries WHERE id = :s"), {'s': sid})
                 session.commit()
             session.close()
+    def test_hundred_works_do_not_run_out_of_connections(self, api_client):
+        """ count=100 (the most) loads 100 works one by one; each kept its
+        own connection until the request ended, so the database ran out of
+        them (max_connections 100) and works went missing. """
+        response = api_client.post(
+            '/api/works/random/incomplete',
+            data={'count': 100, 'missing_fields': ['kirjasampo_link']})
+        assert response.status_code == 200
+        assert response.data['total'] > 100
+        assert len(response.data['works']) == 100
+
     def test_kirjasampo_searches_leave_out_kokoomateos(self, api_client):
         """ Neither Kirjasampo search lists a Kokoomateos: it shows its
         parts' tags. Work 6876 (Kokoomateos, no Kirjasampo link) gets a

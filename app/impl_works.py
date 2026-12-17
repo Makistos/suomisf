@@ -303,7 +303,18 @@ def get_work(work_id: int) -> ResponseType:
         ResponseType: The response object containing the retrieved work if
         successful, or an error message with a status code if unsuccessful.
     """
+    # Closed here, not only at the request's end: a caller looping over
+    # works (get_random_incomplete_works) held one connection per work and
+    # ran the server out of them at 100 works.
     session = new_session()
+    try:
+        return _get_work(session, work_id)
+    finally:
+        session.close()
+
+
+def _get_work(session: Any, work_id: int) -> ResponseType:
+    """ get_work with the caller's session. """
     try:
         work = session.query(Work).options(*_work_list_loaders())\
             .filter(Work.id == work_id).first()
