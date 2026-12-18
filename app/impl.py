@@ -700,9 +700,10 @@ def get_frontpage_latest(count: int = 6) -> ResponseType:
 
     Looks at the newest count * 10 editions. Editions of the same work are
     one entry, placed where the work's newest edition falls, and shown
-    with the work's oldest edition that has a cover image (else its oldest
-    edition). This is what the front page used to work out itself from 60
-    full edition records (~250 KB); here it sends only the fields it shows.
+    with that edition: the one just added. If it has no cover image, the
+    newest of the others with one, else the added one without a cover.
+    This is what the front page used to work out itself from 60 full
+    edition records (~250 KB); here it sends only the fields it shows.
     """
     session = new_session()
     try:
@@ -724,10 +725,11 @@ def get_frontpage_latest(count: int = 6) -> ResponseType:
         else:
             by_work.setdefault(edition.work_id, []).append(edition)
     for work_editions in by_work.values():
-        oldest_first = sorted(work_editions, key=lambda e: e.id)
-        with_cover = [e for e in oldest_first
+        newest_first = sorted(work_editions, key=lambda e: e.id,
+                              reverse=True)
+        with_cover = [e for e in newest_first
                       if e.images and e.images[0].image_src]
-        shown = with_cover[0] if with_cover else oldest_first[0]
+        shown = with_cover[0] if with_cover else newest_first[0]
         groups.append((max(e.id for e in work_editions), shown))
     groups.sort(key=lambda g: g[0], reverse=True)
 

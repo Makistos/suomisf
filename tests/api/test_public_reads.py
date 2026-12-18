@@ -207,7 +207,8 @@ def test_frontpage_latest_bad_count_is_400(api_client, count):
 
 def test_frontpage_latest_groups_editions_of_a_work(admin_client):
     """Three new editions of one work are one entry, placed first (the
-    newest addition), shown with the oldest edition that has a cover."""
+    newest addition). The newest has no cover: shown with the newest of
+    the others that has one."""
     from app.orm_decl import Edition, EditionImage
     from .test_works import create_test_work
     work_id = create_test_work(admin_client, PERSON_ID, title='B4 kansitesti')
@@ -233,7 +234,7 @@ def test_frontpage_latest_groups_editions_of_a_work(admin_client):
 
         latest = admin_client.get('/api/frontpage/latest').json
         assert latest[0]['work']['id'] == work_id
-        assert latest[0]['id'] == extra[0], 'oldest edition with a cover'
+        assert latest[0]['id'] == extra[0], 'newest edition with a cover'
         assert [e['work']['id'] for e in latest].count(work_id) == 1
         assert first.id not in [e['id'] for e in latest]
     finally:
@@ -243,6 +244,45 @@ def test_frontpage_latest_groups_editions_of_a_work(admin_client):
         ).delete(synchronize_session=False)
         session.query(Edition).filter(Edition.id.in_(extra)).delete(
             synchronize_session=False)
+        session.commit()
+        session.close()
+        delete_test_work(admin_client, work_id)
+
+
+def test_frontpage_latest_shows_the_added_printing(admin_client):
+    """A new printing of a work whose first printing has a cover shows its
+    own cover, not the first printing's."""
+    from app.orm_decl import Edition, EditionImage
+    from .test_works import create_test_work
+    work_id = create_test_work(admin_client, PERSON_ID, title='B4 uusi painos')
+    session = new_session()
+    added = None
+    try:
+        first = session.query(Edition).filter_by(work_id=work_id).one()
+        session.add(EditionImage(edition_id=first.id,
+                                 image_src='/static/b4-first.jpg'))
+        edition = Edition(title='B4 uusi painos', pubyear=2099,
+                          work_id=work_id, editionnum=2, version=1)
+        session.add(edition)
+        session.flush()
+        added = edition.id
+        session.add(EditionImage(edition_id=added,
+                                 image_src='/static/b4-second.jpg'))
+        session.commit()
+
+        latest = admin_client.get('/api/frontpage/latest').json
+        assert latest[0]['work']['id'] == work_id
+        assert latest[0]['id'] == added
+        assert latest[0]['images'][0]['image_src'] == '/static/b4-second.jpg'
+    finally:
+        session.rollback()
+        ids = [i for i in (added, first.id) if i]
+        session.query(EditionImage).filter(
+            EditionImage.edition_id.in_(ids)
+        ).delete(synchronize_session=False)
+        if added:
+            session.query(Edition).filter(Edition.id == added).delete(
+                synchronize_session=False)
         session.commit()
         session.close()
         delete_test_work(admin_client, work_id)
