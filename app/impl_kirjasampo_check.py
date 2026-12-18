@@ -33,7 +33,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import app
 from app.impl import ResponseType
-from app.impl_kirjasampo import LINK_DESCRIPTION
+from app.impl_kirjasampo import LINK_DESCRIPTION, _is_valid_kirjasampo_url
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes
 # By id, as the 'kirjasampo_link' search: the tag may be renamed.
@@ -317,9 +317,10 @@ def _still_tagged(session: Any, work_ids: Optional[List[int]] = None,
 
 
 def _kirjasampo_link(person: Any) -> Optional[str]:
+    # Links are typed by admins: only www.kirjasampo.fi pages are fetched.
     for pl in person.links:
-        if "kirjasampo.fi" in (pl.link or ""):
-            return pl.link
+        if _is_valid_kirjasampo_url((pl.link or "").strip()):
+            return pl.link.strip()
     return None
 
 

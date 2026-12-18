@@ -2445,6 +2445,7 @@ counts waits; `_new_check(person_ids, work_ids)` uses `create_check`;
 | `test_person_search_words_are_first_name_first` | name/alt name | "First Last"; a one-part name as is |
 | `test_person_name_matches_only_the_same_name` | Kirjasampo names | same name or turned-around alt name; longer name and other people don't match |
 | `test_pacer_waits_a_minute_between_calls` | fake clock | first call at once, 55 s wait after a 5 s call, none after 90 s |
+| `test_only_www_kirjasampo_links_are_read` | person links | a www.kirjasampo.fi page (trimmed) is read; look-alike hosts and other hosts are not |
 | `test_person_found_by_search_is_linked_and_their_work_found` | Laulumaa, Rinneoja, work 6286 | check done 3/3; one finding (7270, not title only); Laulumaa's link saved as "Kirjasampo", logged with the admin's id; Rinneoja's page read without a search; 4 calls, 4 pacer waits |
 | `test_person_not_in_kirjasampo_saves_nothing` | empty search | item note "ei Kirjasammossa"; no finding, no link |
 | `test_work_without_author_is_found_by_title_only` | hand-made search page with the title | finding marked title only |

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 from app.impl_kirjasampo_check import (
     Pacer,
+    _kirjasampo_link,
     parse_person_works,
     parse_search,
     person_name_matches,
@@ -119,3 +120,14 @@ def test_pacer_waits_a_minute_between_calls():
     now[0] += 90  # a slow item: no extra wait
     pacer.wait()
     assert waits == [55.0]
+
+
+def test_only_www_kirjasampo_links_are_read():
+    def person(*links):
+        return SimpleNamespace(links=[SimpleNamespace(link=x) for x in links])
+
+    page = "https://www.kirjasampo.fi/fi/kulsa/kauno%253Aperson_1"
+    assert _kirjasampo_link(person(" " + page)) == page
+    assert _kirjasampo_link(person(
+        "https://kirjasampo.fi.example.org/x",
+        "http://localhost/kirjasampo.fi")) is None
