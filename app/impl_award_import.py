@@ -620,6 +620,11 @@ class WikipediaTableSource:
     # whose award_col cell reads award_text are winners.
     award_col: Optional[int] = None
     award_text: Optional[str] = None
+    # layout "section_lists": one award with several categories, each a
+    # "YYYY - Author: <i>Title</i> (...)" bullet list under its own heading
+    # (heading_tag) - (heading id, local category name) pairs. See
+    # parse_award_wikipedia_section_lists.
+    sections: Optional[List[Tuple[str, str]]] = None
 
 
 # Local award name -> where to scrape it. All the Finnish awards share the
@@ -716,6 +721,19 @@ WIKIPEDIA_AWARD_SOURCES: Dict[str, WikipediaTableSource] = {
         award_col=3,
         award_text="Winner",
     ),
+    # Finlandia = domestic, Globalia = translated, Kuopus = children's/YA;
+    # the Tieto (non-fiction) list is left out.
+    "Blogistanian kirjallisuuspalkinnot": WikipediaTableSource(
+        url="https://fi.wikipedia.org/wiki/Blogistanian_kirjallisuuspalkinnot",
+        match_kind="work",
+        layout="section_lists",
+        heading_tag="h3",
+        sections=[
+            ("Finlandia", "Paras romaani"),
+            ("Globalia", "Paras ulkomainen romaani"),
+            ("Kuopus", "Paras lasten- tai nuortenkirja"),
+        ],
+    ),
 }
 
 # The local category assigned to each work-based Wikipedia-table award's
@@ -743,7 +761,10 @@ WIKIPEDIA_AWARD_CATEGORY = {
 # and _match_title matches by default - see also_local_title there. The
 # other Wikipedia-table awards (Finlandia, Topelius, Lydecken, Kuvastaja)
 # are for domestic Finnish-authored works, where title == orig_title.
-WIKIPEDIA_TRANSLATED_WORK_AWARDS = {"Tähtivaeltaja", "Tähtifantasia"}
+# Blogistania lists every work by its Finnish title (and its domestic works
+# do not always have orig_title filled in).
+WIKIPEDIA_TRANSLATED_WORK_AWARDS = {
+    "Tähtivaeltaja", "Tähtifantasia", "Blogistanian kirjallisuuspalkinnot"}
 
 _FOOTNOTE_RE = re.compile(r"\[\s*\d+\s*\]")
 # Strips a trailing "(1839-1907)"-style lifespan off a Wikipedia laureate
@@ -852,6 +873,29 @@ def parse_award_wikipedia_table(source: WikipediaTableSource,
     return winners
 
 
+def _heading_list_nodes(soup: Any, heading_id: str, heading_tag: str):
+    """The <ul> elements of the section under the given heading, up to the
+    next heading. Modern Wikipedia wraps each heading in a
+    <div class="mw-heading">, so the lists are that div's siblings."""
+    content = soup.find(class_="mw-parser-output") or soup
+    heading = content.find(heading_tag, id=heading_id)
+    if heading is None:
+        return
+    node = (
+        heading.parent
+        if heading.parent and heading.parent.name == "div"
+        else heading
+    )
+    while True:
+        node = node.find_next_sibling()
+        if node is None:
+            return
+        if node.name == "div" and "mw-heading" in (node.get("class") or []):
+            return
+        if node.name == "ul":
+            yield node
+
+
 # A bullet-list line reads "1985: Kari Mäentaka" or "1996: Turun science
 # fiction -seura" (an organization, not a person - _build_person_entry
 # simply won't find a matching Person row for it, the same safe outcome as
@@ -875,26 +919,9 @@ def parse_award_wikipedia_heading_list(
     """
     resp = _get(source.url, max_attempts=max_attempts)
     soup = BeautifulSoup(resp.content, "html.parser")
-    content = soup.find(class_="mw-parser-output") or soup
-    heading = content.find(source.heading_tag, id=source.heading_id)
-    if heading is None:
-        return []
-
-    container = (
-        heading.parent
-        if heading.parent and heading.parent.name == "div"
-        else heading
-    )
-    node = container
     winners: List[ScrapedWinner] = []
-    while True:
-        node = node.find_next_sibling()
-        if node is None:
-            break
-        if node.name == "div" and "mw-heading" in (node.get("class") or []):
-            break  # reached the next section
-        if node.name != "ul":
-            continue
+    for node in _heading_list_nodes(soup, source.heading_id or "",
+                                    source.heading_tag):
         for li in node.find_all("li", recursive=False):
             # Strip footnote markers from the whole line first - one can
             # land between the year and the colon (e.g. "2018 [9]: Name").
@@ -909,6 +936,74 @@ def parse_award_wikipedia_heading_list(
         break  # one list is the whole section's content here
 
     return winners
+
+
+_SECTION_ITEM_YEAR_RE = re.compile(r"^\s*(\d{4})")
+# "Murhabotin päiväkirjat 1) Hälytystila": a series name and number before
+# the book's own title.
+_SERIES_PREFIX_RE = re.compile(r"^.+?\s\d+\)\s+(.+)$")
+
+
+def _section_item_author(text: str) -> str:
+    """The author from the text before a title: drop the year, the previous
+    winner's "(Publisher) [n] ja" and the colon after the name."""
+    text = _FOOTNOTE_RE.sub("", text)
+    text = text.rsplit(":", 1)[0]
+    text = text.rsplit(")", 1)[-1]
+    text = re.sub(r"^\s*\d{4}\s*[-–]\s*", "", text)
+    text = re.sub(r"^\s*ja\s+", "", text.strip())
+    return " ".join(text.split())
+
+
+def _parse_section_item(li: Any) -> List[ScrapedWinner]:
+    """Winners in one "2018 - A: <i>X</i> (Otava) ja B: <i>Y</i> (Tammi)"
+    list item. The titles are the <i> elements; each author is the text
+    between the previous title and its own."""
+    match = _SECTION_ITEM_YEAR_RE.match(li.get_text())
+    if not match:
+        return []
+    year = int(match.group(1))
+    winners: List[ScrapedWinner] = []
+    before = ""
+    for child in li.children:
+        name = getattr(child, "name", None)
+        if name == "sup":
+            continue
+        if name != "i":
+            # No separator: a name can be split across elements
+            # ("Kytömäk<span></span>i").
+            before += child.get_text() if name else str(child)
+            continue
+        title = " ".join(child.get_text().split())
+        if title:
+            series = _SERIES_PREFIX_RE.match(title)
+            winners.append(ScrapedWinner(
+                year=year, title=title,
+                author=_section_item_author(before),
+                alt_title=series.group(1) if series else None))
+        before = ""
+    return winners
+
+
+def parse_award_wikipedia_section_lists(
+    source: WikipediaTableSource, max_attempts: int = 1
+) -> List[Tuple[str, str, List[ScrapedWinner]]]:
+    """
+    Parse an award page with one bullet list per category (e.g.
+    Blogistanian kirjallisuuspalkinnot) into (heading id, local category,
+    winners) per source.sections entry. A missing heading gives an empty
+    winner list.
+    """
+    resp = _get(source.url, max_attempts=max_attempts)
+    soup = BeautifulSoup(resp.content, "html.parser")
+    result = []
+    for heading_id, category in source.sections or []:
+        winners: List[ScrapedWinner] = []
+        for ul in _heading_list_nodes(soup, heading_id, source.heading_tag):
+            for li in ul.find_all("li", recursive=False):
+                winners.extend(_parse_section_item(li))
+        result.append((heading_id, category, winners))
+    return result
 
 
 def parse_wikipedia_award_source(source: WikipediaTableSource,
@@ -1040,6 +1135,7 @@ _AUTHOR_ROLE_ID = 1
 
 # Name suffixes ignored when comparing author names.
 _NAME_SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+_RUN_TOGETHER_INITIALS_RE = re.compile(r"\b[A-ZÅÄÖ]{2,3}\b")
 
 
 def _name_tokens(name: Optional[str]) -> Tuple[str, ...]:
@@ -1050,6 +1146,10 @@ def _name_tokens(name: Optional[str]) -> Tuple[str, ...]:
     """
     if not name:
         return ()
+    # Run-together initials ("TJ Klune") equal dotted ones ("T. J. Klune").
+    name = _RUN_TOGETHER_INITIALS_RE.sub(
+        lambda m: m.group(0) if m.group(0).lower() in _NAME_SUFFIXES
+        else " ".join(m.group(0)), name)
     cleaned = name.lower().replace(".", " ").replace(",", " ")
     return tuple(t for t in cleaned.split() if t not in _NAME_SUFFIXES)
 
@@ -1119,12 +1219,14 @@ def _author_matches(session: Any, match_type: str, item_id: int,
     authors. If the scrape provides no author, we cannot verify and treat
     it as a match (rare).
     """
-    scraped = _name_tokens(scraped_author)
+    # Co-authors may be joined with "&" ("Salla Simukka & JP Ahonen"):
+    # any one of them is enough.
+    scraped = [t for t in (_name_tokens(part)
+                           for part in scraped_author.split("&")) if t]
     if not scraped:
         return True
-    return any(_names_match(scraped, variant)
-               for variant in _author_name_variants(
-                   session, match_type, item_id))
+    variants = _author_name_variants(session, match_type, item_id)
+    return any(_names_match(s, v) for s in scraped for v in variants)
 
 
 # awardcategory.type used when resolving our_category for each match kind.
@@ -1421,12 +1523,20 @@ def _collect_wikipedia(award: Any, errors: List[str]):
     wiki_source = WIKIPEDIA_AWARD_SOURCES.get(award.name)
     if not wiki_source:
         return None
+    item_type = _WIKIPEDIA_MATCH_KIND_TO_ITEM_TYPE[wiki_source.match_kind]
+    if wiki_source.layout == "section_lists":
+        try:
+            sections = parse_award_wikipedia_section_lists(wiki_source)
+        except requests.RequestException as exc:
+            errors.append(f'wikipedia {wiki_source.url}: {exc}')
+            return []
+        return [(item_type, category, label, winners)
+                for label, category, winners in sections]
     try:
         winners = parse_wikipedia_award_source(wiki_source)
     except requests.RequestException as exc:
         errors.append(f'wikipedia {wiki_source.url}: {exc}')
         return []
-    item_type = _WIKIPEDIA_MATCH_KIND_TO_ITEM_TYPE[wiki_source.match_kind]
     if item_type == ITEM_PERSON:
         return [(item_type, None, award.name, winners)]
     our_category = WIKIPEDIA_AWARD_CATEGORY.get(award.name)

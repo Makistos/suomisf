@@ -11,13 +11,18 @@ ScrapedWinner list.
 """
 
 import os
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from app.impl_award_import import (
+    ITEM_WORK,
     WIKIPEDIA_AWARD_CATEGORY,
     WIKIPEDIA_AWARD_SOURCES,
+    WIKIPEDIA_TRANSLATED_WORK_AWARDS,
     WikipediaTableSource,
+    _collect_wikipedia,
     parse_award_wikipedia_heading_list,
+    parse_award_wikipedia_section_lists,
     parse_award_wikipedia_table,
 )
 
@@ -277,3 +282,95 @@ def test_newbery_keeps_the_medal_and_leaves_out_honor_books(mock_get):
         (2026, "All the Blues in the Sky", "Renée Watson"),
     ]
     assert WIKIPEDIA_AWARD_CATEGORY["Newbery-mitali"] == "Paras nuortenkirja"
+
+
+BLOGISTANIA_EXCERPT = os.path.join(
+    os.path.dirname(__file__), "..", "fixtures", "awards",
+    "blogistania_excerpt.html")
+BLOGISTANIA = "Blogistanian kirjallisuuspalkinnot"
+
+
+def _blogistania_sections(mock_get):
+    with open(BLOGISTANIA_EXCERPT, encoding="utf-8") as fh:
+        mock_get.return_value = _resp(fh.read())
+    return parse_award_wikipedia_section_lists(
+        WIKIPEDIA_AWARD_SOURCES[BLOGISTANIA])
+
+
+@patch("app.impl_award_import._get")
+def test_blogistania_reads_one_list_per_category(mock_get):
+    # Captured from the real page: "YYYY - Author: <i>Title</i> (Publisher)"
+    # bullet lists under h3 headings; the Tieto (non-fiction) list is left
+    # out.
+    sections = _blogistania_sections(mock_get)
+    assert [(label, cat) for label, cat, _ in sections] == [
+        ("Finlandia", "Paras romaani"),
+        ("Globalia", "Paras ulkomainen romaani"),
+        ("Kuopus", "Paras lasten- tai nuortenkirja"),
+    ]
+    finlandia = sections[0][2]
+    # "Anni Kytömäk<span></span>i" is one name, the footnote is dropped and
+    # the subtitle stays in the title.
+    assert [(w.year, w.title, w.author) for w in finlandia] == [
+        (2011, "Kätilö", "Katja Kettu"),
+        (2014, "Kultarinta", "Anni Kytömäki"),
+        (2022, "Hävitys: Tapauskertomus", "Iida Rauma"),
+    ]
+
+
+@patch("app.impl_award_import._get")
+def test_blogistania_series_prefix_gives_an_alt_title(mock_get):
+    globalia = _blogistania_sections(mock_get)[1][2]
+    assert [(w.year, w.title, w.author, w.alt_title) for w in globalia] == [
+        (2011, "Vieras kartanossa", "Sarah Waters", None),
+        (2023, "Murhabotin päiväkirjat 1) Hälytystila", "Martha Wells",
+         "Hälytystila"),
+    ]
+
+
+@patch("app.impl_award_import._get")
+def test_blogistania_joint_winners_and_co_authors(mock_get):
+    # Two winners in one year are joined with "ja"; co-authors with "&".
+    kuopus = _blogistania_sections(mock_get)[2][2]
+    assert [(w.year, w.title, w.author) for w in kuopus] == [
+        (2013, "Vain pahaa unta", "Aino Tietäväinen & Ville Tietäväinen"),
+        (2018, "Kolmas sisar", "Magdalena Hai"),
+        (2018, "Maresin voima", "Maria Turtschaninoff"),
+        (2024, "Poika ullakolla, poika kellarissa",
+         "Salla Simukka & JP Ahonen"),
+        (2024, "Meren koskettamat", "Leena Paasio"),
+        (2025, "Sydän vasta puolillaan", "Nora Dåsnes"),
+        (2025, "Sulamispiste", "Annukka Salama"),
+    ]
+
+
+def test_blogistania_matches_finnish_edition_titles():
+    # Globalia and part of Kuopus are translations listed by their Finnish
+    # title.
+    assert BLOGISTANIA in WIKIPEDIA_TRANSLATED_WORK_AWARDS
+
+
+@patch("app.impl_award_import._get")
+def test_collect_wikipedia_gives_one_group_per_section(mock_get):
+    with open(BLOGISTANIA_EXCERPT, encoding="utf-8") as fh:
+        mock_get.return_value = _resp(fh.read())
+    errors = []
+    collected = _collect_wikipedia(SimpleNamespace(name=BLOGISTANIA), errors)
+    assert errors == []
+    assert [(item_type, cat, label, len(winners))
+            for item_type, cat, label, winners in collected] == [
+        (ITEM_WORK, "Paras romaani", "Finlandia", 3),
+        (ITEM_WORK, "Paras ulkomainen romaani", "Globalia", 2),
+        (ITEM_WORK, "Paras lasten- tai nuortenkirja", "Kuopus", 7),
+    ]
+
+
+@patch("app.impl_award_import._get")
+def test_section_lists_missing_heading_is_skipped(mock_get):
+    mock_get.return_value = _resp(HEADING_LIST_PAGE)
+    source = WikipediaTableSource(
+        url="https://example.invalid/x", match_kind="work",
+        layout="section_lists", heading_tag="h3",
+        sections=[("No-Such-Heading", "Paras romaani")])
+    assert parse_award_wikipedia_section_lists(source) == [
+        ("No-Such-Heading", "Paras romaani", [])]

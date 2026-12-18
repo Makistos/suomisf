@@ -7,12 +7,15 @@ ambiguous title is resolved to a candidate that already holds THIS award.
 """
 
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.impl_award_import import (
     STATUS_AMBIGUOUS,
     STATUS_AWARDED,
     STATUS_NEW,
     STATUS_NOT_FOUND,
+    _author_matches,
+    _name_tokens,
     _resolve_matches,
 )
 
@@ -88,3 +91,26 @@ def test_no_candidates_is_not_found():
     assert match_type is None
     assert matched is None
     assert cands == []
+
+
+def _authors(*names):
+    return [_name_tokens(n) for n in names]
+
+
+@patch("app.impl_award_import._author_name_variants")
+def test_co_authors_joined_with_ampersand_match_any_author(mock_variants):
+    # Blogistania lists co-authors as "Salla Simukka & JP Ahonen".
+    mock_variants.return_value = _authors("JP Ahonen")
+    assert _author_matches(None, "work", 1, "Salla Simukka & JP Ahonen")
+    mock_variants.return_value = _authors("Someone Else")
+    assert not _author_matches(None, "work", 1,
+                               "Salla Simukka & JP Ahonen")
+
+
+def test_run_together_initials_match_dotted_initials():
+    # Wikipedia "TJ Klune" vs stored "T. J. Klune".
+    assert _name_tokens("TJ Klune") == _name_tokens("T. J. Klune")
+    # Ordinary names are unchanged.
+    assert _name_tokens("Ng Kim") == ("ng", "kim")
+    # A roman-numeral suffix is still dropped, not split into letters.
+    assert _name_tokens("John Smith III") == ("john", "smith")
