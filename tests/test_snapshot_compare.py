@@ -3,7 +3,7 @@ Unit tests for snapshot_helpers.sort_tag_lists: tag lists come from an
 unordered relationship, so the snapshot check compares them sorted by id.
 """
 
-from snapshot_helpers import sort_tag_lists
+from tests.snapshot_helpers import sort_tag_lists
 
 
 def test_nested_tag_lists_are_sorted_by_id():

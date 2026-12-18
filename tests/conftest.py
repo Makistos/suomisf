@@ -25,7 +25,7 @@ sys.path.insert(
 
 import pytest
 
-from snapshot_helpers import sort_tag_lists
+from tests.snapshot_helpers import sort_tag_lists
 
 
 # -------------------------------------------------------------------
