@@ -130,7 +130,10 @@ what they test, their parameter values, and expected behaviors.
     before `create_test_users()` runs, since that's what triggers the
     first import of `app` in the pytest process.
   - `api_client`: Flask test client wrapper with auth support
-  - `snapshot_manager`: Manages snapshot comparisons
+  - `snapshot_manager`: Manages snapshot comparisons. `tags` lists are
+    compared sorted by id (`snapshot_helpers.sort_tag_lists`): they come
+    from an unordered relationship, so their order varies between runs.
+    Unit tests: `test_snapshot_compare.py`.
   - `app`, `client`, `db_session`: Flask app fixtures
 
 - **test_parameters.json**: Parameterized test data

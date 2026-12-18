@@ -25,6 +25,8 @@ sys.path.insert(
 
 import pytest
 
+from snapshot_helpers import sort_tag_lists
+
 
 # -------------------------------------------------------------------
 # Database configuration
@@ -979,7 +981,10 @@ class SnapshotManager:
                 "generate."
             )
 
-        expected = self.get_expected_data(name)
+        # Tags come from an unordered many-to-many relationship, so their
+        # order varies between runs.
+        expected = sort_tag_lists(self.get_expected_data(name))
+        actual_data = sort_tag_lists(actual_data)
 
         # Check counts for list responses
         if (
