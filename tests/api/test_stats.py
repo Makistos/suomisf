@@ -928,3 +928,81 @@ class TestPagesByPerson(BaseAPITest):
     def test_bad_parameters(self, api_client, query):
         response = api_client.get(f'/api/stats/pagesbyperson{query}')
         assert response.status_code == 400
+
+
+class TestUserPages:
+    """ /api/users/<id>/stats/pages: the profile's Sivumäärät, from the
+    printings the user owns or the works they have read. """
+
+    # Work 1505, translated by person 163 and written by person 1011:
+    # owned printings 6722 (1989, 307 pp) and 10238 (2025, 352 pp).
+    # Edition 1 (work 1, 390 pp) is on the wishlist (K0, condition 6).
+    OWNED = ((6722, 3), (10238, 2), (1, 6))
+
+    def _set(self, books=(), read=()):
+        from sqlalchemy import text
+        from app.route_helpers import new_session
+        session = new_session()
+        try:
+            uid = session.execute(text(
+                "SELECT id FROM suomisf.user WHERE name = 'Test User'"
+            )).scalar()
+            session.execute(text(
+                'DELETE FROM suomisf.userbook WHERE user_id = :u'), {'u': uid})
+            session.execute(text(
+                'DELETE FROM suomisf.userwork WHERE user_id = :u'), {'u': uid})
+            for edition, condition in books:
+                session.execute(text(
+                    'INSERT INTO suomisf.userbook (user_id, edition_id, '
+                    'condition_id) VALUES (:u, :e, :c)'),
+                    {'u': uid, 'e': edition, 'c': condition})
+            for work in read:
+                session.execute(text(
+                    'INSERT INTO suomisf.userwork (user_id, work_id) '
+                    'VALUES (:u, :w)'), {'u': uid, 'w': work})
+            session.commit()
+            return uid
+        finally:
+            session.close()
+
+    def _get(self, api_client, uid, query):
+        response = api_client.get(f'/api/users/{uid}/stats/pages?{query}')
+        response.assert_status(200)
+        return {r['id']: (r['works'], r['pages']) for r in response.json}
+
+    def test_owned_counts_the_owned_printings_once(self, api_client):
+        uid = self._set(books=self.OWNED)
+        try:
+            # two owned printings of one translation: once, the earlier
+            # one; the 2025 printing's second translator (488) gets that
+            assert self._get(api_client, uid, 'role=2&list=owned') == \
+                {163: (1, 307), 488: (1, 352)}
+            # the wishlist book's author isn't there
+            assert self._get(api_client, uid, 'role=1&list=owned') == \
+                {1011: (1, 307)}
+            assert self._get(api_client, uid, 'role=1&list=read') == {}
+        finally:
+            self._set()
+
+    def test_read_uses_the_works_first_printing(self, api_client):
+        from sqlalchemy import text
+        from app.route_helpers import new_session
+        uid = self._set(read=(1505,))
+        session = new_session()
+        try:
+            first = session.execute(text(
+                'SELECT pages FROM suomisf.edition WHERE work_id = 1505 '
+                'AND pages > 0 ORDER BY pubyear NULLS LAST, '
+                'editionnum NULLS LAST, version NULLS LAST, id LIMIT 1'
+            )).scalar()
+            assert self._get(api_client, uid, 'role=1&list=read') == \
+                {1011: (1, first)}
+            assert self._get(api_client, uid, 'role=1&list=owned') == {}
+        finally:
+            session.close()
+            self._set()
+
+    @pytest.mark.parametrize('query', ['role=1&list=x', 'role=5', 'list=read'])
+    def test_bad_parameters(self, api_client, query):
+        response = api_client.get(f'/api/users/1/stats/pages?{query}')
+        assert response.status_code == 400

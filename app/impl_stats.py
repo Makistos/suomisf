@@ -2453,7 +2453,9 @@ OMNIBUS_TYPE = 6  # worktype Kokoomateos
 
 
 def stats_pagesbyperson(role_id: int,
-                        genre: Optional[str] = None) -> ResponseType:
+                        genre: Optional[str] = None,
+                        user_id: Optional[int] = None,
+                        user_list: str = 'owned') -> ResponseType:
     """
     Pages per person in a role: every work once, with the pages of its
     first printing that has a page count. A translator's (or an edition
@@ -2461,6 +2463,11 @@ def stats_pagesbyperson(role_id: int,
     translation printed several times counts once, and a work translated
     again by someone else is theirs alone. Works without any page count
     and Kokoomateos (whose parts are counted already) are left out.
+
+    With user_id, only the user's books (the profile's Tilastot):
+    user_list 'owned' reads the printings they own (K1-K5, not the
+    wishlist), 'read' the works they have marked read (a read mark names
+    no printing, so the work's printings as above).
 
     Returns:
         ResponseType: [{"id", "name", "alt_name", "works", "pages"}],
@@ -2474,6 +2481,18 @@ def stats_pagesbyperson(role_id: int,
         cols = (Edition.work_id.label('work_id'), Edition.pages)
         printed = and_(Edition.pages > 0, Edition.work_id.isnot(None),
                        Work.type.is_distinct_from(OMNIBUS_TYPE))
+        if user_id is not None:
+            if user_list == 'owned':
+                printed = and_(printed, Edition.id.in_(
+                    select(UserBook.edition_id).where(
+                        UserBook.user_id == user_id,
+                        UserBook.condition_id.between(1, 5))))
+            elif user_list == 'read':
+                printed = and_(printed, Edition.work_id.in_(
+                    select(UserWork.work_id).where(
+                        UserWork.user_id == user_id)))
+            else:
+                raise _BadParameter(f'Virheellinen lista: {user_list}')
         parts = []
         if role_id in (1, 3):
             # on the work: any of its printings

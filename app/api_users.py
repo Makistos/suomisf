@@ -8,6 +8,7 @@ from app import app
 from app.api_helpers import make_api_response, validate_positive_integer_id
 from app.impl import ResponseType
 from app.impl_userbooks import user_books
+from app.impl_stats import stats_pagesbyperson
 from app.impl_users import (get_current_user, get_user, list_users,
                              user_genres, user_more_stats, user_read_genres,
                              user_read_stats)
@@ -173,6 +174,21 @@ def api_user_more_stats(userid: int) -> Response:
     """
     return make_api_response(
         user_more_stats(userid, request.args.get('list', 'owned')))
+
+
+@app.route('/api/users/<int:userid>/stats/pages', methods=['get'])
+def api_user_pages_stats(userid: int) -> Response:
+    """
+    The profile's Sivumäärät: works and pages per author, translator or
+    editor among the user's owned printings or read works, each work once.
+
+    URL: GET /api/users/<userid>/stats/pages?role=1|2|3&list=owned|read
+    Response 200: [{"id", "name", "alt_name", "works", "pages"}], most
+    pages first (as GET /api/stats/pagesbyperson).
+    """
+    return make_api_response(stats_pagesbyperson(
+        request.args.get('role', default=0, type=int),
+        user_id=userid, user_list=request.args.get('list', 'owned')))
 
 
 @app.route('/api/user/<int:userid>/read/stats', methods=['get'])
