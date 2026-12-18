@@ -3,6 +3,7 @@
 import json
 
 from flask import Response, request
+from flask_jwt_extended import get_jwt_identity
 
 from app import app
 from app.api_helpers import make_api_response
@@ -15,6 +16,8 @@ from app.impl_kirjasampo import (
     work_import_tags,
     work_kirjasampo_link_add,
 )
+from app.impl_kirjasampo_check import (check_status, start_check,
+                                      stop_check)
 from app.types import HttpResponseCode
 
 
@@ -272,3 +275,97 @@ def api_get_import_mappings() -> Response:
     Response 500 — Database error.
     """
     return make_api_response(get_import_mappings())
+
+
+@app.route("/api/kirjasampo/check", methods=["GET"])
+@jwt_admin_required()  # type: ignore
+def api_kirjasampo_check_status() -> Response:
+    """
+    Status of the Kirjasampo check (admin only).
+
+    URL: GET /api/kirjasampo/check
+
+    Authentication: Admin JWT required.
+
+    The check looks for the works tagged puuttuu_kirjasammosta on
+    kirjasampo.fi, one call a minute, in the backend (see
+    app/impl_kirjasampo_check.py).
+
+    Response 200:
+        {
+          "running": true,
+          "latest": {                     # the newest check, or null
+            "id": 3, "status": "running",  # running | done | stopped
+            "started_at": "2026-12-19T14:02:11",
+            "finished_at": null,
+            "started_by": {"id": 1, "name": "Matti"},   # or null
+            "total": 151, "done": 57,
+            "current": "Laulumaa, Jarkko",  # item being checked, or null
+            "error": null,
+            "findings": [
+              {"work": {"id": 7270, "title": "Kadotuksen aika",
+                        "author_str": "Laulumaa, Jarkko"},
+               "url": "https://www.kirjasampo.fi/fi/kulsa/...",
+               "kirjasampo_title": "Kadotuksen aika",
+               "title_only": false,   # found by title, no author check
+               "linked": false}       # the work has a Kirjasampo link now
+            ],
+            "people_linked": [{"id": 8075, "name": "Laulumaa, Jarkko"}]
+          },
+          "last_finished": {              # the newest finished check, or
+            "id": 2, "status": "done",    # null
+            "started_at": "...", "finished_at": "...",
+            "total": 150, "done": 150, "findings": 3
+          }
+        }
+
+    Response 401/403 — Authentication required.
+    Response 500 — Database error.
+    """
+    return make_api_response(check_status())
+
+
+@app.route("/api/kirjasampo/check", methods=["POST"])
+@jwt_admin_required()  # type: ignore
+def api_kirjasampo_check_start() -> Response:
+    """
+    Start a Kirjasampo check (admin only).
+
+    URL: POST /api/kirjasampo/check
+
+    Authentication: Admin JWT required.
+
+    Builds the check's items (one per author of the tagged works, one per
+    tagged work with no author) and starts the runner thread. A person
+    found by name gets a Kirjasampo link, logged as the admin who started
+    the check.
+
+    Responses:
+        201  {"id": <check id>}
+        401/403  Authentication required.
+        409  "Tarkistus on jo käynnissä."
+        500  Database error.
+    """
+    return make_api_response(start_check(int(get_jwt_identity())))
+
+
+@app.route("/api/kirjasampo/check/stop", methods=["POST"])
+@jwt_admin_required()  # type: ignore
+def api_kirjasampo_check_stop() -> Response:
+    """
+    Stop the running Kirjasampo check (admin only).
+
+    URL: POST /api/kirjasampo/check/stop
+
+    Authentication: Admin JWT required.
+
+    The runner stops before its next call to kirjasampo.fi; findings so
+    far are kept.
+
+    Responses:
+        200  {"id": <check id>}
+        401/403  Authentication required.
+        409  "Tarkistus ei ole käynnissä."
+        500  Database error.
+    """
+    return make_api_response(stop_check())

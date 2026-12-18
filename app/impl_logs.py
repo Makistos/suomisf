@@ -113,7 +113,8 @@ table_locals = {'article': 'Artikkeli',
 # pylint: disable-next=dangerous-default-value
 def log_changes(session: Any, obj: Any, name_field: str = "name",
                 action: str = 'Päivitys',
-                old_values: Optional[Dict[str, Any]] = None) -> int:
+                old_values: Optional[Dict[str, Any]] = None,
+                user_id: Optional[int] = None) -> int:
     ''' Log a change made to data.
 
     Logging is done in the same session as the object itself, so it will
@@ -132,6 +133,9 @@ def log_changes(session: Any, obj: Any, name_field: str = "name",
                                                Needed for "Päivitys" and
                                                "Poisto", not used for
                                                "Uusi".
+        user_id (int, optional): Who made the change when there is no
+                                 request to read it from (a background
+                                 job run for an admin).
 
     Returns:
         int: The number of log entries added, 0 if nothing was logged.
@@ -151,17 +155,18 @@ def log_changes(session: Any, obj: Any, name_field: str = "name",
         # A new object: flush so the log row can point to its id.
         session.flush()
 
-    try:
-        jwt_id = get_jwt_identity()
-    except RuntimeError:
-        # Called outside a request, e.g. from a script: no user to log.
-        jwt_id = None
+    if user_id is None:
+        try:
+            jwt_id = get_jwt_identity()
+        except RuntimeError:
+            # Called outside a request, e.g. from a script: no user to log.
+            jwt_id = None
 
-    if jwt_id is None:
-        app.logger.warning('No JWT token or missing identity.')
-        return retval
+        if jwt_id is None:
+            app.logger.warning('No JWT token or missing identity.')
+            return retval
 
-    user_id = int(jwt_id)
+        user_id = int(jwt_id)
     if action in ['Päivitys', 'Poisto']:
         for field, value in (old_values or {}).items():
             # old_value is a String(500) column, but callers pass mixed

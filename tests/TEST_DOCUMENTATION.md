@@ -36,6 +36,7 @@ what they test, their parameter values, and expected behaviors.
 24. [Work Contributor Tests (test_work_contributors.py)](#work-contributor-tests)
 25. [Edition Work Link Tests (test_edition_work_link.py)](#edition-work-link-tests)
 26. [Kirjasampo Tag Fetch Tests (test_kirjasampo.py)](#kirjasampo-tag-fetch-tests)
+    - [Kirjasampo Check Tests (test_kirjasampo_check.py)](#kirjasampo-check-tests)
 27. [Change Log Tests (test_change_log.py)](#change-log-tests)
 28. [Work Similarity Tests (test_work_similarity.py)](#work-similarity-tests)
 29. [Similar Works API Tests (test_work_similarity_api.py)](#similar-works-api-tests)
@@ -2411,6 +2412,51 @@ links from `GET /api/works/<id>`.
 | `test_missing_link_returns_400` | `{}` | status 400 |
 | `test_nonexistent_work_returns_400` | work_id=999999999 | status 400 |
 | `test_requires_admin_auth` | unauthenticated, work_id=1 | status 401 or 403 |
+
+---
+
+## Kirjasampo Check Tests
+
+**Files:** `tests/test_kirjasampo_check.py` (pure: parsers, matching,
+pacing) and `tests/api/test_kirjasampo_check.py` (runner and API, test
+DB). Pages are captures in `tests/fixtures/kirjasampo/`: `search_person.html`
+(search "Jarkko Laulumaa"), `search_title.html` (search "Kadotuksen aika"),
+`search_empty.html` (no hits), `person_page.html` (Rinneoja's page, 17
+works), `person_page_found.html` (Laulumaa's page). No network.
+
+**Test data (golden):** Laulumaa, Jarkko (8075, no Kirjasampo link) wrote
+the tagged "Kadotuksen aika" (7270); Rinneoja, Jasu (3771, has a link)
+wrote the tagged "Verenperintö" (7345); "Salaperäisiä tarinoita" (6286) is
+tagged and has no author.
+
+**Fixtures / helpers:** `FakeFetch` serves pages by URL (unknown URL →
+empty search; `fail` raises `FetchError`; `on_call` hook); `FakePacer`
+counts waits; `_new_check(person_ids, work_ids)` uses `create_check`;
+`clean` (autouse) deletes the checks and Laulumaa's Kirjasampo links.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_search_url_quotes_the_words` | "Jarkko Laulumaa", "Yumeno Kyūsaku" | percent-encoded search URL |
+| `test_search_page_gives_people_and_works` | `search_person.html` | one person (name, absolute URL), one work |
+| `test_search_works_come_from_every_work_group` | `search_title.html` | works from novels, poem and story collections; people kept apart |
+| `test_search_with_no_hits_is_empty` | `search_empty.html` | no people, no works |
+| `test_person_page_lists_the_works` | `person_page.html` | 17 works incl. a story; first title and URL; no "Verenperintö" |
+| `test_titles_match_ignores_case_quotes_and_a_missing_subtitle` | title pairs | case, quotes, subtitle; different titles and empty don't match |
+| `test_person_search_words_are_first_name_first` | name/alt name | "First Last"; a one-part name as is |
+| `test_person_name_matches_only_the_same_name` | Kirjasampo names | same name or turned-around alt name; longer name and other people don't match |
+| `test_pacer_waits_a_minute_between_calls` | fake clock | first call at once, 55 s wait after a 5 s call, none after 90 s |
+| `test_person_found_by_search_is_linked_and_their_work_found` | Laulumaa, Rinneoja, work 6286 | check done 3/3; one finding (7270, not title only); Laulumaa's link saved as "Kirjasampo", logged with the admin's id; Rinneoja's page read without a search; 4 calls, 4 pacer waits |
+| `test_person_not_in_kirjasampo_saves_nothing` | empty search | item note "ei Kirjasammossa"; no finding, no link |
+| `test_work_without_author_is_found_by_title_only` | hand-made search page with the title | finding marked title only |
+| `test_failed_call_fails_the_item_and_the_run_goes_on` | Laulumaa's search fails | item failed with the error; Rinneoja done; check done |
+| `test_stop_ends_the_run_before_the_next_call` | check stopped after the 1st call | status stopped; 1 call; later items pending |
+| `test_a_restarted_run_does_only_the_pending_items` | Laulumaa done already | only Rinneoja's page fetched; check done 2 |
+| `test_runner_needs_the_lock` | lock 7301004 held by another connection | `run_worker` False and no calls; after unlock True |
+| `test_status_and_start_are_admin_only` | no login; user | GET 401; GET/POST/stop 403 |
+| `test_status_without_any_check` | admin | `{running: false, latest: null, last_finished: null}` |
+| `test_start_builds_items_and_refuses_a_second_start` | admin, runner thread patched | 201; runner spawned once; running; started_by; items = authors + authorless tagged works; second start 409 |
+| `test_stop` | admin | stop with none running 409; after start 200, status stopped, it is last_finished |
+| `test_status_lists_findings_and_linked_people` | a finished run | finding with work, URL, title, flags; people_linked; last_finished count 1 |
 
 ---
 

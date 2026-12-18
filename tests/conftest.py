@@ -162,6 +162,8 @@ def apply_test_migrations():
     _apply_migration_062()
     # Apply migration 063 (Sovitukset: links joined by hand)
     _apply_migration_063()
+    # Apply migration 066 (Kirjasampo check)
+    _apply_migration_066()
 
 
 MIGRATIONS_DIR = os.path.join(
@@ -260,6 +262,10 @@ MIGRATION_062_SQL = os.path.join(
 
 MIGRATION_063_SQL = os.path.join(
     MIGRATIONS_DIR, '063_adaptation_joined.sql'
+)
+
+MIGRATION_066_SQL = os.path.join(
+    MIGRATIONS_DIR, '066_kirjasampo_check.sql'
 )
 
 
@@ -412,6 +418,19 @@ def _apply_migration_063():
     if result.returncode != 0:
         raise RuntimeError(f"Migration 063 failed: {result.stderr[:400]}")
     print("[setup] Migration 063 applied")
+
+
+def _apply_migration_066():
+    """Apply migration 066 SQL (Kirjasampo check)."""
+    print("[setup] Applying migration 066...")
+    result = subprocess.run(
+        ['psql', '-U', DB_USER, '-d', TEST_DB_NAME, '-f', MIGRATION_066_SQL,
+         '-v', 'ON_ERROR_STOP=1'],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"Migration 066 failed: {result.stderr[:400]}")
+    print("[setup] Migration 066 applied")
 
 
 def _apply_migration_055():

@@ -1995,6 +1995,57 @@ class WorkType(Base):
     name = Column(String(100), nullable=False, index=True)
 
 
+# Kirjasampo check (migration 066): the schema is named so that a backend
+# started before the migration doesn't create_all() copies in public.
+class KirjasampoCheck(Base):
+    """ One check of the works tagged puuttuu_kirjasammosta. """
+    __tablename__ = 'kirjasampo_check'
+    __table_args__ = {'schema': 'suomisf'}
+    id = Column(Integer, primary_key=True)
+    started_at = Column(DateTime, nullable=False)
+    started_by = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'))
+    finished_at = Column(DateTime)
+    # 'running', 'done' or 'stopped'
+    status = Column(String(10), nullable=False, default='running')
+    total = Column(Integer, nullable=False, default=0)
+    done = Column(Integer, nullable=False, default=0)
+    current = Column(String(300))
+    error = Column(Text())
+
+
+class KirjasampoCheckItem(Base):
+    """ An author (person_id) or an authorless work (work_id) to check. """
+    __tablename__ = 'kirjasampo_check_item'
+    __table_args__ = {'schema': 'suomisf'}
+    id = Column(Integer, primary_key=True)
+    check_id = Column(
+        Integer,
+        ForeignKey('suomisf.kirjasampo_check.id', ondelete='CASCADE'),
+        nullable=False)
+    person_id = Column(Integer, ForeignKey('person.id', ondelete='CASCADE'))
+    work_id = Column(Integer, ForeignKey('work.id', ondelete='CASCADE'))
+    # 'pending', 'done' or 'failed'
+    status = Column(String(10), nullable=False, default='pending')
+    note = Column(String(300))
+
+
+class KirjasampoCheckFinding(Base):
+    """ A tagged work that Kirjasampo now has. """
+    __tablename__ = 'kirjasampo_check_finding'
+    __table_args__ = {'schema': 'suomisf'}
+    id = Column(Integer, primary_key=True)
+    check_id = Column(
+        Integer,
+        ForeignKey('suomisf.kirjasampo_check.id', ondelete='CASCADE'),
+        nullable=False)
+    work_id = Column(Integer, ForeignKey('work.id', ondelete='CASCADE'),
+                     nullable=False)
+    url = Column(Text(), nullable=False)
+    kirjasampo_title = Column(String(500))
+    # Found by a title search (a work with no author), not by its author.
+    title_only = Column(Boolean, nullable=False, default=False)
+
+
 personworks_table = Table('personworks', Base.metadata,
                           Column('person_id', Integer, ForeignKey(
                               'person.id'), primary_key=True),
