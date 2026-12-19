@@ -367,8 +367,10 @@ def _process_person(session: Any, check: Any, item: Any,
         before_call()
         result = parse_search(fetch(search_url(
             person_search_words(person))))
+        # The hit is saved and fetched: only www.kirjasampo.fi pages.
         hit = next((h for h in result.people
-                    if person_name_matches(h.title, person)), None)
+                    if person_name_matches(h.title, person)
+                    and _is_valid_kirjasampo_url(h.url)), None)
         if hit is None:
             return NOTE_NOT_FOUND
         _save_person_link(session, person, hit.url, check.started_by)

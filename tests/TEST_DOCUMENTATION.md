@@ -2448,6 +2448,7 @@ counts waits; `_new_check(person_ids, work_ids)` uses `create_check`;
 | `test_only_www_kirjasampo_links_are_read` | person links | a www.kirjasampo.fi page (trimmed) is read; look-alike hosts and other hosts are not |
 | `test_person_found_by_search_is_linked_and_their_work_found` | Laulumaa, Rinneoja, work 6286 | check done 3/3; one finding (7270, not title only); Laulumaa's link saved as "Kirjasampo", logged with the admin's id; Rinneoja's page read without a search; 4 calls, 4 pacer waits |
 | `test_person_not_in_kirjasampo_saves_nothing` | empty search | item note "ei Kirjasammossa"; no finding, no link |
+| `test_person_hit_on_another_host_is_not_saved_or_fetched` | search page whose person link points to another host | treated as not found: no link saved, the page not fetched |
 | `test_work_without_author_is_found_by_title_only` | hand-made search page with the title | finding marked title only |
 | `test_failed_call_fails_the_item_and_the_run_goes_on` | Laulumaa's search fails | item failed with the error; Rinneoja done; check done |
 | `test_stop_ends_the_run_before_the_next_call` | check stopped after the 1st call | status stopped; 1 call; later items pending |

@@ -218,6 +218,27 @@ def test_person_not_in_kirjasampo_saves_nothing():
         session.close()
 
 
+def test_person_hit_on_another_host_is_not_saved_or_fetched():
+    elsewhere = 'https://kirjasampo.fi.example.org/laulumaa'
+    page = _page('search_person.html').replace(
+        '/fi/kulsa/http%253A%252F%252Fdata.kirjasampo.fi'
+        '%252Factor_Laulumaa%25252C%252BJarkko', elsewhere)
+    assert elsewhere in page
+    check_id = _new_check([LAULUMAA])
+    fetch = FakeFetch({search_url('Jarkko Laulumaa'): page})
+    run_pending(fetch, FakePacer())
+    check, items, findings = _check(check_id)
+    assert items[LAULUMAA] == ('done', 'ei Kirjasammossa')
+    assert elsewhere not in fetch.calls
+    session = new_session()
+    try:
+        assert session.query(PersonLink).filter(
+            PersonLink.person_id == LAULUMAA,
+            PersonLink.link.like('%kirjasampo.fi%')).count() == 0
+    finally:
+        session.close()
+
+
 def test_work_without_author_is_found_by_title_only():
     session = new_session()
     try:
