@@ -351,11 +351,47 @@ def test_status_and_start_are_admin_only(client, user_h):
                        headers=user_h).status_code == 403
 
 
+def _counted_from_db():
+    session = new_session()
+    try:
+        tagged = [r[0] for r in session.execute(text(
+            'SELECT work_id FROM suomisf.worktag WHERE tag_id = :t'),
+            {'t': KIRJASAMPO_MISSING_TAG_ID})]
+        authors = session.execute(text(
+            'SELECT count(DISTINCT person_id) FROM suomisf.workcontributor '
+            'WHERE role_id = 1 AND work_id = ANY(:w)'),
+            {'w': tagged}).scalar()
+        authored = session.execute(text(
+            'SELECT count(DISTINCT work_id) FROM suomisf.workcontributor '
+            'WHERE role_id = 1 AND work_id = ANY(:w)'),
+            {'w': tagged}).scalar()
+        return {'works': len(tagged), 'authors': authors,
+                'without_author': len(tagged) - authored}
+    finally:
+        session.close()
+
+
 def test_status_without_any_check(client, admin_h):
     resp = client.get('/api/kirjasampo/check', headers=admin_h)
     assert resp.status_code == 200
-    assert resp.get_json() == {
-        'running': False, 'latest': None, 'last_finished': None}
+    body = resp.get_json()
+    to_check = body.pop('to_check')
+    assert body == {'running': False, 'latest': None, 'last_finished': None}
+    assert to_check == _counted_from_db()
+    assert to_check['works'] > 0 and to_check['authors'] > 0
+    assert to_check['without_author'] >= 1  # Salaperäisiä tarinoita
+
+
+@patch('app.impl_kirjasampo_check.spawn_runner')
+def test_to_check_matches_the_items_of_a_started_check(spawn, client,
+                                                      admin_h):
+    to_check = client.get('/api/kirjasampo/check',
+                          headers=admin_h).get_json()['to_check']
+    client.post('/api/kirjasampo/check', headers=admin_h)
+    latest = client.get('/api/kirjasampo/check',
+                        headers=admin_h).get_json()['latest']
+    assert latest['total'] == (to_check['authors']
+                               + to_check['without_author'])
 
 
 @patch('app.impl_kirjasampo_check.spawn_runner')

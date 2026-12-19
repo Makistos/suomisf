@@ -2455,7 +2455,8 @@ counts waits; `_new_check(person_ids, work_ids)` uses `create_check`;
 | `test_a_restarted_run_does_only_the_pending_items` | Laulumaa done already | only Rinneoja's page fetched; check done 2 |
 | `test_runner_needs_the_lock` | lock 7301004 held by another connection | `run_worker` False and no calls; after unlock True |
 | `test_status_and_start_are_admin_only` | no login; user | GET 401; GET/POST/stop 403 |
-| `test_status_without_any_check` | admin | `{running: false, latest: null, last_finished: null}` |
+| `test_status_without_any_check` | no checks | running false, latest and last_finished null; to_check counts equal the tagged works, their authors and the authorless ones (SQL) |
+| `test_to_check_matches_the_items_of_a_started_check` | start after reading to_check | the check's total is authors + works without an author |
 | `test_start_builds_items_and_refuses_a_second_start` | admin, runner thread patched | 201; runner spawned once; running; started_by; items = authors + authorless tagged works; second start 409 |
 | `test_stop` | admin | stop with none running 409; after start 200, status stopped, it is last_finished |
 | `test_status_lists_findings_and_linked_people` | a finished run | finding with work, URL, title, flags; people_linked; last_finished count 1 |

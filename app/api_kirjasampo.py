@@ -318,6 +318,11 @@ def api_kirjasampo_check_status() -> Response:
             "id": 2, "status": "done",    # null
             "started_at": "...", "finished_at": "...",
             "total": 150, "done": 150, "findings": 3
+          },
+          "to_check": {                   # what a check started now covers
+            "works": 160,                 # works with the tag
+            "authors": 141,               # their authors (one item each)
+            "without_author": 9           # searched by title
           }
         }
 

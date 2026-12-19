@@ -215,6 +215,20 @@ def _has_author():
                           WorkContributor.role_id == _AUTHOR_ROLE_ID)
 
 
+def _plan(session: Any) -> tuple[List[int], List[int], int]:
+    """Authors of the tagged works, tagged works without an author, and
+    the number of tagged works."""
+    tagged = _tagged_works_query(session)
+    person_ids = sorted({
+        pid for (pid,) in session.query(WorkContributor.person_id)
+        .filter(WorkContributor.role_id == _AUTHOR_ROLE_ID,
+                WorkContributor.work_id.in_(tagged.with_entities(Work.id)))})
+    work_ids = sorted(
+        wid for (wid,) in tagged.filter(~_has_author())
+        .with_entities(Work.id))
+    return person_ids, work_ids, tagged.count()
+
+
 def create_check(session: Any, user_id: Optional[int],
                  person_ids: List[int], work_ids: List[int]) -> Any:
     """Add a running check with the given items (not committed)."""
@@ -239,15 +253,7 @@ def start_check(user_id: int) -> ResponseType:
         if session.query(KirjasampoCheck).filter(
                 KirjasampoCheck.status == STATUS_RUNNING).count():
             return _already_running()
-        tagged = _tagged_works_query(session)
-        person_ids = sorted({
-            pid for (pid,) in session.query(WorkContributor.person_id)
-            .filter(WorkContributor.role_id == _AUTHOR_ROLE_ID,
-                    WorkContributor.work_id.in_(
-                        tagged.with_entities(Work.id)))})
-        work_ids = sorted(
-            wid for (wid,) in tagged.filter(~_has_author())
-            .with_entities(Work.id))
+        person_ids, work_ids, _works = _plan(session)
         check = create_check(session, user_id, person_ids, work_ids)
         session.commit()
         check_id = check.id
@@ -627,10 +633,11 @@ def _check_dict(session: Any, check: Any) -> dict:
 
 
 def check_status() -> ResponseType:
-    """The latest check (running or not) with its findings, and a summary
-    of the last finished one."""
+    """The latest check (running or not) with its findings, a summary of
+    the last finished one, and what a check started now would cover."""
     session = new_session()
     try:
+        person_ids, work_ids, works = _plan(session)
         latest = session.query(KirjasampoCheck).order_by(
             KirjasampoCheck.id.desc()).first()
         finished = session.query(KirjasampoCheck).filter(
@@ -652,6 +659,8 @@ def check_status() -> ResponseType:
             "running": bool(latest and latest.status == STATUS_RUNNING),
             "latest": _check_dict(session, latest) if latest else None,
             "last_finished": last_finished,
+            "to_check": {"works": works, "authors": len(person_ids),
+                         "without_author": len(work_ids)},
         }, HttpResponseCode.OK)
     except SQLAlchemyError as exc:
         app.logger.error(f"check_status: {exc}")
