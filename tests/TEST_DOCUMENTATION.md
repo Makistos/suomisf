@@ -2459,6 +2459,10 @@ counts waits; `_new_check(person_ids, work_ids)` uses `create_check`;
 | `test_start_builds_items_and_refuses_a_second_start` | admin, runner thread patched | 201; runner spawned once; running; started_by; items = authors + authorless tagged works; second start 409 |
 | `test_stop` | admin | stop with none running 409; after start 200, status stopped, it is last_finished |
 | `test_status_lists_findings_and_linked_people` | a finished run | finding with work, URL, title, flags; people_linked; last_finished count 1 |
+| `test_apply_links_the_work_and_removes_the_tag` | finding for Kadotuksen aika | 200 linked+untagged; link and tag change logged as the admin; status then linked, not tagged |
+| `test_apply_twice_changes_nothing_more` | applied finding | second call 200 with nothing done, one link |
+| `test_apply_keeps_an_existing_kirjasampo_link` | work already has another Kirjasampo link | link kept, only the tag removed |
+| `test_apply_is_admin_only_and_needs_a_finding` | no token, user, unknown id | 401, 403, 404; work unchanged |
 
 ---
 

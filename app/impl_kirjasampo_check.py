@@ -35,7 +35,7 @@ from app import app
 from app.impl import ResponseType
 from app.impl_kirjasampo import LINK_DESCRIPTION, _is_valid_kirjasampo_url
 from app.impl_links import links_old_value
-from app.impl_logs import log_changes
+from app.impl_logs import log_changes, log_tag_change
 # By id, as the 'kirjasampo_link' search: the tag may be renamed.
 from app.impl_works import KIRJASAMPO_MISSING_TAG_ID
 from app.orm_decl import (KirjasampoCheck, KirjasampoCheckFinding,
@@ -523,6 +523,53 @@ def start_watcher() -> None:
                      daemon=True).start()
 
 
+def apply_finding(finding_id: int) -> ResponseType:
+    """Act on a finding for the admin: give the work the Kirjasampo link
+    found (unless it has one) and remove the tag; both logged as the
+    admin. Doing it again changes nothing.
+
+    Returns 200 {"linked": bool, "untagged": bool} (what was done), 404
+    for an unknown finding, 400 if the stored address isn't a Kirjasampo
+    one.
+    """
+    session = new_session()
+    try:
+        finding = session.get(KirjasampoCheckFinding, finding_id)
+        if finding is None:
+            return ResponseType("Löytöä ei ole.", HttpResponseCode.NOT_FOUND)
+        url = (finding.url or "").strip()
+        if not _is_valid_kirjasampo_url(url):
+            return ResponseType("Löydön osoite ei ole Kirjasammon.",
+                                HttpResponseCode.BAD_REQUEST)
+        work = session.get(Work, finding.work_id)
+        linked = not any("kirjasampo.fi" in (wl.link or "")
+                         for wl in work.links)
+        if linked:
+            old_links = links_old_value(work.links)
+            session.add(WorkLink(work_id=work.id, link=url,
+                                 description=LINK_DESCRIPTION))
+            session.flush()
+            log_changes(session, obj=work, name_field="title",
+                        old_values={"Linkit": old_links})
+        work_tag = session.get(WorkTag,
+                               (work.id, KIRJASAMPO_MISSING_TAG_ID))
+        if work_tag is not None:
+            session.delete(work_tag)
+            log_tag_change(session, work, KIRJASAMPO_MISSING_TAG_ID, False,
+                           name_field="title")
+        session.commit()
+        return ResponseType({"linked": linked,
+                             "untagged": work_tag is not None},
+                            HttpResponseCode.OK)
+    except SQLAlchemyError as exc:
+        session.rollback()
+        app.logger.error(f"apply_finding: {exc}")
+        return ResponseType("Tietokantavirhe.",
+                            HttpResponseCode.INTERNAL_SERVER_ERROR)
+    finally:
+        session.close()
+
+
 # --- status ---------------------------------------------------------------
 
 def _iso(value: Optional[datetime.datetime]) -> Optional[str]:
@@ -538,12 +585,18 @@ def _findings(session: Any, check_id: int) -> List[dict]:
         wid for (wid,) in session.query(WorkLink.work_id).filter(
             WorkLink.work_id.in_([w.id for _f, w in rows]),
             WorkLink.link.like("%kirjasampo.fi%"))}
+    tagged = {
+        wid for (wid,) in session.query(WorkTag.work_id).filter(
+            WorkTag.work_id.in_([w.id for _f, w in rows]),
+            WorkTag.tag_id == KIRJASAMPO_MISSING_TAG_ID)}
     return [{
+        "id": f.id,
         "work": {"id": w.id, "title": w.title, "author_str": w.author_str},
         "url": f.url,
         "kirjasampo_title": f.kirjasampo_title,
         "title_only": f.title_only,
         "linked": w.id in linked,
+        "tagged": w.id in tagged,
     } for f, w in rows]
 
 

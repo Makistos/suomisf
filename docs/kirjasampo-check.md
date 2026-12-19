@@ -3,14 +3,17 @@
 Checks whether kirjasampo.fi has added the works tagged
 *puuttuu_kirjasammosta*. An admin starts it from the admin page tool
 *Kirjasampo: puuttuvat*; it runs in the backend, **one call to
-kirjasampo.fi a minute**, and lists the works Kirjasampo now has. Works are
-not changed: the admin adds the link and removes the tag. Design: suomisf-ui
+kirjasampo.fi a minute**, and lists the works Kirjasampo now has. The check
+doesn't change works: the admin presses *Lisää linkki ja poista asiasana* on
+a finding (`POST .../findings/<id>/apply`), which adds the work's Kirjasampo
+link (unless it has one) and removes the tag, logged as that admin. Design:
+suomisf-ui
 `docs/ui-redesign/implementation/2026-12-19-kirjasampo-check.md`.
 
 | File | What |
 |---|---|
 | `app/impl_kirjasampo_check.py` | parsers, matching, the runner, its lock and watcher |
-| `app/api_kirjasampo.py` | `GET/POST /api/kirjasampo/check`, `POST /api/kirjasampo/check/stop` |
+| `app/api_kirjasampo.py` | `GET/POST /api/kirjasampo/check`, `POST /api/kirjasampo/check/stop`, `POST /api/kirjasampo/check/findings/<id>/apply` |
 | `migrations/066_kirjasampo_check.sql` | the check, its items and findings |
 | `wsgi.py` | starts each gunicorn worker's watcher |
 

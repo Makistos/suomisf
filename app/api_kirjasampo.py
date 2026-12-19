@@ -16,8 +16,8 @@ from app.impl_kirjasampo import (
     work_import_tags,
     work_kirjasampo_link_add,
 )
-from app.impl_kirjasampo_check import (check_status, start_check,
-                                      stop_check)
+from app.impl_kirjasampo_check import (apply_finding, check_status,
+                                      start_check, stop_check)
 from app.types import HttpResponseCode
 
 
@@ -303,12 +303,14 @@ def api_kirjasampo_check_status() -> Response:
             "current": "Laulumaa, Jarkko",  # item being checked, or null
             "error": null,
             "findings": [
-              {"work": {"id": 7270, "title": "Kadotuksen aika",
+              {"id": 3,                # for .../findings/<id>/apply
+               "work": {"id": 7270, "title": "Kadotuksen aika",
                         "author_str": "Laulumaa, Jarkko"},
                "url": "https://www.kirjasampo.fi/fi/kulsa/...",
                "kirjasampo_title": "Kadotuksen aika",
                "title_only": false,   # found by title, no author check
-               "linked": false}       # the work has a Kirjasampo link now
+               "linked": false,       # the work has a Kirjasampo link now
+               "tagged": true}        # the work still has the tag
             ],
             "people_linked": [{"id": 8075, "name": "Laulumaa, Jarkko"}]
           },
@@ -369,3 +371,28 @@ def api_kirjasampo_check_stop() -> Response:
         500  Database error.
     """
     return make_api_response(stop_check())
+
+
+@app.route("/api/kirjasampo/check/findings/<int:finding_id>/apply",
+           methods=["POST"])
+@jwt_admin_required()  # type: ignore
+def api_kirjasampo_check_apply(finding_id: int) -> Response:
+    """
+    Act on a finding of the Kirjasampo check (admin only).
+
+    URL: POST /api/kirjasampo/check/findings/<finding_id>/apply
+
+    Authentication: Admin JWT required.
+
+    Gives the found work the Kirjasampo link of the finding (if it has no
+    Kirjasampo link yet) and removes the tag puuttuu_kirjasammosta; both
+    changes are logged as the admin. Calling it again changes nothing.
+
+    Responses:
+        200  {"linked": bool, "untagged": bool}  What was done.
+        400  "..."  The finding's address isn't a www.kirjasampo.fi one.
+        401/403  Authentication required.
+        404  "Löytöä ei ole."
+        500  Database error.
+    """
+    return make_api_response(apply_finding(finding_id))

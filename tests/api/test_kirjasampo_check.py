@@ -27,8 +27,10 @@ from app.impl_kirjasampo_check import (
     run_worker,
     search_url,
 )
+from app.impl_works import KIRJASAMPO_MISSING_TAG_ID
 from app.orm_decl import (KirjasampoCheck, KirjasampoCheckFinding,
-                          KirjasampoCheckItem, Log, PersonLink, User, Work)
+                          KirjasampoCheckItem, Log, PersonLink, User, Work,
+                          WorkLink, WorkTag)
 from app.route_helpers import new_session
 
 TEST_ADMIN = ('Test Admin', 'testadminpass123')
@@ -95,6 +97,15 @@ def _clean():
             PersonLink.person_id == LAULUMAA,
             PersonLink.link.like('%kirjasampo.fi%')).delete(
                 synchronize_session=False)
+        # The apply tests link Kadotuksen aika and untag it.
+        session.query(WorkLink).filter(
+            WorkLink.work_id == KADOTUKSEN_AIKA,
+            WorkLink.link.like('%kirjasampo.fi%')).delete(
+                synchronize_session=False)
+        if session.get(WorkTag, (KADOTUKSEN_AIKA,
+                                 KIRJASAMPO_MISSING_TAG_ID)) is None:
+            session.add(WorkTag(work_id=KADOTUKSEN_AIKA,
+                                tag_id=KIRJASAMPO_MISSING_TAG_ID))
         session.commit()
     finally:
         session.close()
@@ -397,6 +408,8 @@ def test_status_lists_findings_and_linked_people(client, admin_h):
     latest = status['latest']
     assert latest['id'] == check_id and latest['status'] == 'done'
     assert latest['current'] is None
+    finding_ids = [f.pop('id') for f in latest['findings']]
+    assert all(isinstance(i, int) for i in finding_ids)
     assert latest['findings'] == [{
         'work': {'id': KADOTUKSEN_AIKA, 'title': 'Kadotuksen aika',
                  'author_str': 'Laulumaa, Jarkko'},
@@ -404,8 +417,95 @@ def test_status_lists_findings_and_linked_people(client, admin_h):
         'kirjasampo_title': 'Kadotuksen aika',
         'title_only': False,
         'linked': False,
+        'tagged': True,
     }]
     assert latest['people_linked'] == [
         {'id': LAULUMAA, 'name': 'Laulumaa, Jarkko'}]
     assert status['last_finished']['id'] == check_id
     assert status['last_finished']['findings'] == 1
+
+
+# --- applying a finding ---------------------------------------------------
+
+def _finding_id():
+    check_id = _new_check([LAULUMAA])
+    run_pending(FakeFetch(_laulumaa_pages()), FakePacer())
+    session = new_session()
+    try:
+        return session.query(KirjasampoCheckFinding).filter(
+            KirjasampoCheckFinding.check_id == check_id).one().id
+    finally:
+        session.close()
+
+
+def _work_state():
+    session = new_session()
+    try:
+        links = [wl.link for wl in session.query(WorkLink).filter(
+            WorkLink.work_id == KADOTUKSEN_AIKA,
+            WorkLink.link.like('%kirjasampo.fi%'))]
+        tagged = session.get(
+            WorkTag, (KADOTUKSEN_AIKA, KIRJASAMPO_MISSING_TAG_ID)) is not None
+        return links, tagged
+    finally:
+        session.close()
+
+
+def _apply(client, headers, finding_id):
+    return client.post(f'/api/kirjasampo/check/findings/{finding_id}/apply',
+                       headers=headers)
+
+
+def test_apply_links_the_work_and_removes_the_tag(client, admin_h):
+    finding_id = _finding_id()
+    assert _work_state() == ([], True)
+    resp = _apply(client, admin_h, finding_id)
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+    assert resp.get_json() == {'linked': True, 'untagged': True}
+    assert _work_state() == ([KADOTUKSEN_AIKA_KS], False)
+
+    session = new_session()
+    try:
+        fields = {(lg.field_name, lg.user_id) for lg in session.query(
+            Log).filter(Log.table_name == 'Teos',
+                        Log.table_id == KADOTUKSEN_AIKA)}
+        assert {('Linkit', _admin_id()),
+                ('Asiasanat', _admin_id())} <= fields
+    finally:
+        session.close()
+
+    finding = client.get('/api/kirjasampo/check',
+                         headers=admin_h).get_json()['latest']['findings'][0]
+    assert (finding['linked'], finding['tagged']) == (True, False)
+
+
+def test_apply_twice_changes_nothing_more(client, admin_h):
+    finding_id = _finding_id()
+    _apply(client, admin_h, finding_id)
+    resp = _apply(client, admin_h, finding_id)
+    assert resp.status_code == 200
+    assert resp.get_json() == {'linked': False, 'untagged': False}
+    assert _work_state() == ([KADOTUKSEN_AIKA_KS], False)
+
+
+def test_apply_keeps_an_existing_kirjasampo_link(client, admin_h):
+    finding_id = _finding_id()
+    other = 'https://www.kirjasampo.fi/fi/kulsa/toinen'
+    session = new_session()
+    try:
+        session.add(WorkLink(work_id=KADOTUKSEN_AIKA, link=other,
+                             description='Kirjasampo'))
+        session.commit()
+    finally:
+        session.close()
+    resp = _apply(client, admin_h, finding_id)
+    assert resp.get_json() == {'linked': False, 'untagged': True}
+    assert _work_state() == ([other], False)
+
+
+def test_apply_is_admin_only_and_needs_a_finding(client, admin_h, user_h):
+    finding_id = _finding_id()
+    assert _apply(client, {}, finding_id).status_code == 401
+    assert _apply(client, user_h, finding_id).status_code == 403
+    assert _apply(client, admin_h, 999999999).status_code == 404
+    assert _work_state() == ([], True)
