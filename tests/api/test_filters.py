@@ -232,22 +232,6 @@ class TestFilterLinkNames(BaseAPITest):
 # Works by Initial
 # ---------------------------------------------------------------------------
 
-class TestWorksByInitial(BaseAPITest):
-    """Tests for /api/worksbyinitial/{letter} endpoint."""
-
-    @pytest.mark.parametrize(
-        'letter', get_filter_params('worksbyinitial', 'letter')
-    )
-    def test_worksbyinitial_returns_list(self, api_client, letter):
-        """GET /api/worksbyinitial/{letter} should return 200.
-
-        Also checks:
-        - GET /api/worksbyinitial/{letter} should return a list.
-        """
-        response = api_client.get(f'/api/worksbyinitial/{letter}')
-        response.assert_status(200)
-        response.assert_success().assert_data_is_list()
-
 
 # ---------------------------------------------------------------------------
 # Search Works (POST)

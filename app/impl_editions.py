@@ -5,7 +5,6 @@ from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import selectinload
 from marshmallow import exceptions
 from app.api_helpers import allowed_image, unique_filename
 from app.covers import resize_cover
@@ -29,8 +28,7 @@ from app.orm_decl import (
     EditionLink,
     EditionPrice,
     ShortStory,
-    UserBook,
-    WorkContributor
+    UserBook
 )
 from app.impl_contributors import (
     contributors_have_changed,
@@ -40,7 +38,7 @@ from app.impl_contributors import (
 )
 from app.route_helpers import new_session
 from app.model import (BindingBriefSchema, EditionSchema, ShortBriefSchema,
-                       EditionBriefSchema, UserBookSchema)
+                       UserBookSchema)
 from app.impl import ResponseType, check_int
 from app.impl_pubseries import add_pubseries
 from app.types import ContributorTarget, HttpResponseCode
@@ -1051,106 +1049,6 @@ def save_edition_shorts(edition_id: int, short_ids: list[int]) -> ResponseType:
         )
 
     return ResponseType('OK', HttpResponseCode.OK.value)
-
-
-def get_latest_editions(count: int) -> ResponseType:
-    """
-    Retrieves the latest editions from the database.
-
-    Args:
-        count (int): The number of editions to retrieve.
-
-    Returns:
-        ResponseType: The response object containing the list of editions.
-    """
-    session = new_session()
-    try:
-        # Batch-load everything EditionBriefSchema (and its nested
-        # WorkBriefSchema/WorkEditionBriefSchema) touches so serializing
-        # doesn't issue a lazy-load query per relationship per row — this
-        # endpoint was issuing >1000 individual SELECTs for 60 editions
-        # before this (same pattern as the fix in impl_stats.py).
-        editions = (
-            session.query(Edition)
-            .options(
-                selectinload(Edition.editors),
-                selectinload(Edition.translators),
-                selectinload(Edition.contributions).selectinload(
-                    EditionContributor.person
-                ),
-                selectinload(Edition.contributions).selectinload(
-                    EditionContributor.real_person
-                ),
-                selectinload(Edition.contributions).selectinload(
-                    EditionContributor.role
-                ),
-                selectinload(Edition.images),
-                selectinload(Edition.publisher),
-                selectinload(Edition.owners),
-                selectinload(Edition.wishlisted),
-                selectinload(Edition.binding),
-                selectinload(Edition.work)
-                .selectinload(Work.contributions)
-                .selectinload(WorkContributor.person),
-                selectinload(Edition.work)
-                .selectinload(Work.contributions)
-                .selectinload(WorkContributor.real_person),
-                selectinload(Edition.work)
-                .selectinload(Work.contributions)
-                .selectinload(WorkContributor.role),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.editors),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.translators),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.contributions)
-                .selectinload(EditionContributor.person),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.contributions)
-                .selectinload(EditionContributor.real_person),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.contributions)
-                .selectinload(EditionContributor.role),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.images),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.publisher),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.owners),
-                selectinload(Edition.work)
-                .selectinload(Work.editions)
-                .selectinload(Edition.wishlisted),
-                selectinload(Edition.work).selectinload(Work.genres),
-                selectinload(Edition.work).selectinload(Work.bookseries),
-                selectinload(Edition.work).selectinload(Work.tags),
-                selectinload(Edition.work).selectinload(Work.language_name),
-            )
-            .order_by(Edition.id.desc())
-            .limit(count)
-            .all()
-        )
-    except SQLAlchemyError as exp:
-        app.logger.error(f'get_latest_editions: {str(exp)}')
-        return ResponseType('get_latest_editions: Tietokantavirhe',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    try:
-        schema = EditionBriefSchema(many=True)
-        retval = schema.dump(editions)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error(f'Exception in get_latest_editions(): {str(exp)}')
-        return ResponseType('get_latest_editions: Tietokantavirhe',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    return ResponseType(retval, HttpResponseCode.OK.value)
 
 
 def editionowner_get(editionid: int, userid: int) -> ResponseType:

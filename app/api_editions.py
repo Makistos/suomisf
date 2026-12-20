@@ -14,7 +14,6 @@ from app.impl_editions import (
     edition_shorts, save_edition_shorts,
     editionowner_list, editionowner_get, editionowner_getowned,
     editionowner_remove, editionowner_add, editionowner_update, get_edition,
-    get_latest_editions,
     update_edition, work_edition_ownership, work_edition_prices,
 )
 from app import app
@@ -373,27 +372,3 @@ def api_editionshorts(editionid: int) -> Response:
         return make_api_response(save_edition_shorts(editionid, short_ids))
     return make_api_response(edition_shorts(str(editionid)))
 
-
-@app.route('/api/latest/editions/<count>', methods=['get'])
-def api_latesteditions(count: int) -> Response:
-    """
-    Get the latest editions.
-
-    Args:
-        count (int): The number of editions to return.
-
-    Returns:
-        Response: The response object containing the list of latest editions.
-
-    Raises:
-        ValueError: If the count is not an integer.
-    """
-    try:
-        count = int(count)
-    except (ValueError, TypeError):
-        app.logger.error(f'api_latesteditions: Invalid count {count}.')
-        response = ResponseType(
-            f'api_latesteditions: Virheellinen maara {count}.',
-            status=HttpResponseCode.BAD_REQUEST.value)
-        return make_api_response(response)
-    return make_api_response(get_latest_editions(count))

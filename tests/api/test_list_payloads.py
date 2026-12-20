@@ -105,7 +105,6 @@ def test_person_page_nested_editions_are_slim(client):
     assert set(tagged['tags'][0]) == {'id', 'name', 'type'}
 
 
-
 def test_person_page_works_have_subtitles(client):
     """The person page's work list shows a work's subtitle."""
     # Work 57, "Kuolemanlaakson kurimuksessa: jännitysromaani nuorisolle".
@@ -133,15 +132,6 @@ def test_tag_page_work_editions_are_slim(client):
     assert set(work['editions'][0]) == {
         'id', 'title', 'pubyear', 'editionnum', 'version', 'publisher',
         'contributions', 'images', 'size', 'owners', 'wishlisted'}
-
-
-def test_works_by_type_query_count(client):
-    """1,366 queries for non-fiction (type 4) before the editions'
-    relationships were loaded up front."""
-    with count_queries() as queries:
-        response = client.get('/api/works/bytype/4')
-    assert response.status_code == 200
-    assert queries['n'] <= 200, f"{queries['n']} queries"
 
 
 def test_story_drilldown_is_slim_and_batched(client):

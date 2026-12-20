@@ -10,8 +10,7 @@ from app.api_helpers import make_api_response
 
 from app.impl import ResponseType
 from app.impl_peopleindex import people_index
-from app.impl_people import (filter_people, get_latest_people,
-                             get_person_articles,
+from app.impl_people import (filter_people, get_person_articles,
                              get_person_issue_contributions,
                              get_person_real_names,
                              list_people,
@@ -421,31 +420,6 @@ def api_filterpeople(pattern: str) -> Response:
         return make_api_response(response)
     retval = filter_people(pattern)
     return make_api_response(retval)
-
-
-@app.route('/api/latest/people/<count>', methods=['get'])
-def api_latestpeople(count: int) -> Response:
-    """
-    Get the latest people.
-
-    Args:
-        count (int): The number of people to return.
-
-    Returns:
-        Response: The response object containing the list of latest people.
-
-    Raises:
-        ValueError: If the count is not an integer.
-    """
-    try:
-        count = int(count)
-    except (ValueError, TypeError):
-        app.logger.error(f'api_latestpeople: Invalid count {count}.')
-        response = ResponseType(
-            f'api_latestpeople: Virheellinen maara {count}.',
-            status=HttpResponseCode.BAD_REQUEST.value)
-        return make_api_response(response)
-    return make_api_response(get_latest_people(count))
 
 
 @app.route('/api/people/<person_id>/issue-contributions', methods=['get'])

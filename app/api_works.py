@@ -15,14 +15,13 @@ from app.impl_awards import get_awards_for_work
 from app.impl_bookindex import book_index, book_index_stats
 from app.impl_work_similarity import DEFAULT_LIMIT, get_similar_works
 from app.impl_adaptations import read_new_adaptations
-from app.impl_works import (get_author_works, get_latest_works, get_omnibus,
+from app.impl_works import (get_author_works, get_omnibus,
                             get_work, get_work_shorts, save_omnibus,
                             save_work_shorts,
-                            search_books, search_works_by_authorstr, work_add,
+                            search_books, work_add,
                             work_delete, work_read_list, work_read_remove,
                             work_read_set, work_tag_add, work_tag_remove,
-                            work_cover_set, work_update, works_by_type,
-                            worktype_get_all)
+                            work_cover_set, work_update, worktype_get_all)
 from app.types import HttpResponseCode
 
 from app import app
@@ -208,31 +207,6 @@ def api_workcreateupdate() -> Response:
     return retval
 
 
-@app.route('/api/latest/works/<count>', methods=['get'])
-def api_latestworks(count: int) -> Response:
-    """
-    Get the latest works.
-
-    Args:
-        count (int): The number of works to return.
-
-    Returns:
-        Response: The response object containing the list of latest works.
-
-    Raises:
-        ValueError: If the count is not an integer.
-    """
-    try:
-        count = int(count)
-    except (ValueError, TypeError):
-        app.logger.error(f'api_latestworks: Invalid count {count}.')
-        response = ResponseType(
-            f'api_latestworks: Virheellinen maara {count}.',
-            status=HttpResponseCode.BAD_REQUEST.value)
-        return make_api_response(response)
-    return make_api_response(get_latest_works(count))
-
-
 @app.route('/api/works/<workid>/awards', methods=['get'])
 def api_workawards(workid: str) -> Response:
     """
@@ -362,19 +336,6 @@ def api_workshorts_save() -> Response:
     params = request.data.decode('utf-8')
     params = json.loads(params)
     return make_api_response(save_work_shorts(params))
-
-
-@app.route('/api/works/bytype/<worktype>', methods=['get'])
-def api_works_bytype(worktype: int) -> Response:
-    try:
-        wt = int(worktype)
-    except (TypeError, ValueError) as exp:
-        app.logger.error(exp)
-        response = ResponseType('Virheellinen tunniste',
-                                status=HttpResponseCode.BAD_REQUEST.value)
-        return make_api_response(response)
-
-    return make_api_response(works_by_type(wt))
 
 
 @app.route('/api/worktypes', methods=['get'])
@@ -521,23 +482,6 @@ def api_tagtowork(workid: int, tagid: int) -> Response:
     if func is work_tag_add and int(retval.status) < 300:
         read_new_adaptations(work_id)
 
-    return make_api_response(retval)
-
-
-@app.route('/api/worksbyinitial/<letter>', methods=['get'])
-def api_searchworksbyinitial(letter: str) -> Response:
-    """
-    Searches for works by author initial.
-
-    Args:
-        letter (str): The author initial to search for.
-
-    Returns:
-        Response: The API response containing the search results.
-    """
-    params = {}
-    params['letter'] = letter
-    retval = search_works_by_authorstr(params)
     return make_api_response(retval)
 
 
