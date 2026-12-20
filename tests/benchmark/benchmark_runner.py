@@ -82,10 +82,6 @@ class BenchmarkRunner:
         ("GET", "/api/roles/"),
 
         # Latest endpoints
-        ("GET", "/api/latest/works/10"),
-        ("GET", "/api/latest/editions/10"),
-        ("GET", "/api/latest/people/10"),
-        ("GET", "/api/latest/shorts/10"),
         ("GET", "/api/latest/covers/10"),
 
         # Statistics endpoints (typically expensive)

@@ -22,7 +22,6 @@ from app.orm_decl import (Awarded, AntikvaariWorkProduct, Edition,
                           WorkReview, Bookseries, ShortStory, Person)
 from app.model import (OmnibusSchema, WorkBriefSchema, WorkTypeBriefSchema,
                        ShortBriefSchema)
-from app.model_bookindex import (BookIndexSchema)
 from app.model import TagBriefSchema, WorkSchema
 from app.impl_contributors import (update_work_contributors,
                                    contributors_have_changed,
@@ -225,7 +224,6 @@ def _set_work_type(
                         old_values['Tyyppi'] = ''
             work.type = work_type_id
     return None
-
 
 
 def similar_description(
@@ -792,46 +790,6 @@ def search_books(params: Dict[str, str]) -> ResponseType:
         )
 
 
-def search_works_by_authorstr(params: Dict[str, str]) -> ResponseType:
-    """
-    Search for works by author.
-
-    Args:
-        params (Dict[str, str]): A dictionary of parameters for the search.
-
-    Returns:
-        ResponseType: The response type containing the search results.
-
-    Raises:
-        SQLAlchemyError: If there is an error in the SQLAlchemy query.
-        exceptions.MarshmallowError: If there is an error in the Marshmallow
-                                     schema.
-
-    """
-    session = new_session()
-
-    try:
-        works = session.query(Work)\
-            .filter(Work.author_str.ilike(params['letter'] + '%'))\
-            .order_by(Work.author_str).all()
-    except SQLAlchemyError as exp:
-        app.logger.error(exp)
-        return ResponseType('Tietokantavirhe',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-    # queries = get_recorded_queries()
-    # app.logger.debug(queries)
-    try:
-        # schema = WorkBriefSchema(many=True)
-        schema = BookIndexSchema(many=True)
-        retval = schema.dump(works)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error(exp)
-        return ResponseType('Skeemavirhe.',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    return ResponseType(retval, HttpResponseCode.OK.value)
-
-
 def get_author_works(author_id: int) -> ResponseType:
     """
     Retrieves works associated with a specific author.
@@ -870,31 +828,6 @@ def get_author_works(author_id: int) -> ResponseType:
     except exceptions.MarshmallowError as exp:
         app.logger.error('GetAuthorWorks schema error: ' + str(exp))
         return ResponseType('GetAuthorWorks: Skeemavirhe.',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    return ResponseType(retval, HttpResponseCode.OK.value)
-
-
-def works_by_type(work_type: int) -> ResponseType:
-    """
-    Get all works by type.
-    """
-
-    session = new_session()
-    works = []
-
-    try:
-        works = session.query(Work).options(*_work_list_loaders()).filter(
-            Work.type == work_type).all()
-    except SQLAlchemyError as exp:
-        app.logger.error(exp)
-
-    try:
-        schema = BookIndexSchema(many=True)
-        retval = schema.dump(works)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error(exp)
-        return ResponseType('Skeemavirhe.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
 
     return ResponseType(retval, HttpResponseCode.OK.value)
@@ -1650,67 +1583,6 @@ def save_work_shorts(params: Any) -> ResponseType:
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
 
     return ResponseType('OK', HttpResponseCode.OK.value)
-
-
-def get_latest_works(count: int) -> ResponseType:
-    """
-    Returns the latest works.
-
-    Args:
-        count (number): The number of works to return.
-
-    Returns:
-        ResponseType: The response containing the list of works.
-    """
-    session = new_session()
-    # Batch-load everything WorkBriefSchema touches so serializing doesn't
-    # issue a lazy-load query per relationship per row (same fix as the
-    # eager-load options in impl_stats.py's work-filtering query).
-    works = (
-        session.query(Work)
-        .options(
-            selectinload(Work.contributions).selectinload(
-                WorkContributor.person
-            ),
-            selectinload(Work.contributions).selectinload(
-                WorkContributor.real_person
-            ),
-            selectinload(Work.contributions).selectinload(
-                WorkContributor.role
-            ),
-            selectinload(Work.editions).selectinload(Edition.editors),
-            selectinload(Work.editions).selectinload(Edition.translators),
-            selectinload(Work.editions)
-            .selectinload(Edition.contributions)
-            .selectinload(EditionContributor.person),
-            selectinload(Work.editions)
-            .selectinload(Edition.contributions)
-            .selectinload(EditionContributor.real_person),
-            selectinload(Work.editions)
-            .selectinload(Edition.contributions)
-            .selectinload(EditionContributor.role),
-            selectinload(Work.editions).selectinload(Edition.images),
-            selectinload(Work.editions).selectinload(Edition.publisher),
-            selectinload(Work.editions).selectinload(Edition.owners),
-            selectinload(Work.editions).selectinload(Edition.wishlisted),
-            selectinload(Work.genres),
-            selectinload(Work.bookseries),
-            selectinload(Work.tags),
-            selectinload(Work.language_name),
-        )
-        .order_by(Work.id.desc())
-        .limit(count)
-        .all()
-    )
-    try:
-        schema = WorkBriefSchema(many=True)
-        retval = schema.dump(works)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error(f'Exception in get_latest_works(): {exp}')
-        return ResponseType('get_latest_works: Skeemavirhe',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    return ResponseType(retval, HttpResponseCode.OK.value)
 
 
 def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:

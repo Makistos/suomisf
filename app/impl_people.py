@@ -1,8 +1,6 @@
 """ People related stuff. """
 import asyncio
-import json
-from collections import Counter
-from typing import Tuple, Dict, Any, List, Union
+from typing import Dict, Any, List, Union
 from operator import not_
 from sqlalchemy import func, or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -239,33 +237,6 @@ def get_person_real_names(person_id: int) -> ResponseType:
             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
     schema = PersonBriefSchema(only=('id', 'name'), many=True)
     return ResponseType(schema.dump(persons), HttpResponseCode.OK.value)
-
-
-def get_author_first_letters(target: str) -> Tuple[str, int]:
-    """
-    Finds all the letters that have any authors starting with it.
-
-    """
-    retval = ('', HttpResponseCode.OK.value)
-    session = new_session()
-
-    if target == 'works':
-        # Substring doesn't really work with unicode names in SQL so have to
-        # that manually.
-        names = session.query(Work.author_str)\
-            .filter(Work.author_str.isnot(None))\
-            .order_by(Work.author_str)\
-            .distinct()\
-            .all()
-        letters = sorted(
-            {s[0][0].upper()
-                     for s in names
-                     if s[0] is not None and s[0][0].isalpha()})
-        retval = json.dumps(Counter(letters)), HttpResponseCode.OK.value
-    else:
-        retval = ('', HttpResponseCode.BAD_REQUEST.value)
-
-    return retval
 
 
 def _people_with_role(session: Any, role_name: Any) -> Any:
@@ -1179,40 +1150,6 @@ def person_shorts(person_id: int) -> ResponseType:
         app.logger.error('PersonShorts schema error: ' + str(exp))
         return ResponseType('PersonShorts: Skeemavirhe.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-    return ResponseType(retval, HttpResponseCode.OK.value)
-
-
-def get_latest_people(count: int) -> ResponseType:
-    """
-    Retrieves a list of the latest people from the database.
-
-    Args:
-        count (int): The number of people to retrieve.
-
-    Returns:
-        ResponseType: The response object containing the list of latest people
-                      in JSON format.
-    """
-    session = new_session()
-
-    try:
-        people = session.query(Person)\
-            .order_by(Person.id.desc())\
-            .limit(count)\
-            .all()
-    except SQLAlchemyError as exp:
-        app.logger.error(
-            'Exception in get_latest_people(): ' + str(exp))
-        return ResponseType('get_latest_people: Tietokantavirhe.',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-    try:
-        schema = PersonBriefSchema(many=True)
-        retval = schema.dump(people)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error('get_latest_people schema error: ' + str(exp))
-        return ResponseType('get_latest_people: Skeemavirhe.',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
     return ResponseType(retval, HttpResponseCode.OK.value)
 
 

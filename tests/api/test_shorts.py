@@ -548,40 +548,6 @@ class TestShortCRUDWithTypes(BaseAPITest):
             )
 
 
-class TestLatestShorts(BaseAPITest):
-    """Tests for GET /api/latest/shorts/{count} endpoint."""
-
-    def test_latest_shorts_has_required_fields(self, api_client):
-        """GET /api/latest/shorts/{count} should return 200.
-
-        Also checks:
-        - GET /api/latest/shorts/{count} should return a list.
-        - Each short in latest should have id and title.
-        """
-        response = api_client.get('/api/latest/shorts/5')
-        response.assert_success()
-
-        data = response.data
-        assert isinstance(data, list), "Response should be a list"
-
-        for short in response.data:
-            assert 'id' in short, "Short missing 'id'"
-            assert 'title' in short, "Short missing 'title'"
-
-    def test_latest_shorts_respects_count(self, api_client):
-        """GET /api/latest/shorts/{count} should respect count limit."""
-        response = api_client.get('/api/latest/shorts/3')
-        response.assert_success()
-
-        data = response.data
-        assert len(data) <= 3, f"Expected at most 3 shorts, got {len(data)}"
-
-    def test_latest_shorts_invalid_count(self, api_client):
-        """GET /api/latest/shorts/{count} with invalid count."""
-        response = api_client.get('/api/latest/shorts/invalid')
-        assert response.status_code == 400
-
-
 class TestSimilarShorts(BaseAPITest):
     """Tests for GET /api/shorts/{id}/similar endpoint."""
 

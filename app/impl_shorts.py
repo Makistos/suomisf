@@ -787,38 +787,6 @@ def save_short_to_edition(
     return True
 
 
-def get_latest_shorts(count: int) -> ResponseType:
-    """
-    Retrieves the latest shorts.
-
-    Args:
-        count (int): The number of shorts to retrieve.
-
-    Returns:
-        ResponseType: The response containing the serialized shorts.
-    """
-    session = new_session()
-    try:
-        shorts = session.query(ShortStory)\
-            .order_by(ShortStory.id.desc())\
-            .limit(count)\
-            .all()
-    except SQLAlchemyError as exp:
-        app.logger.error(f'Exception in get_latest_shorts(): {str(exp)}')
-        return ResponseType('Tietokantavirhe',
-                            status=HttpResponseCode.INTERNAL_SERVER_ERROR)
-
-    try:
-        schema = ShortBriefSchema(many=True)
-        retval = schema.dump(shorts)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error(f'Exception in get_latest_shorts(): {str(exp)}')
-        return ResponseType('get_latest_shorts: Tietokantavirhe',
-                            status=HttpResponseCode.INTERNAL_SERVER_ERROR)
-
-    return ResponseType(retval, status=HttpResponseCode.OK.value)
-
-
 def get_similar_shorts(short_id: int) -> ResponseType:
     """
     Gets all short stories that have the same authors and original title

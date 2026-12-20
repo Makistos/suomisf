@@ -1,14 +1,14 @@
 """
 Tests for GET /api/searchhits, the site search with each hit's facts for
-the new search box and results page. /api/search/<pattern> has its own
-tests (test_search.py) and is unchanged.
+the search box and results page. The titles-only name matching has its
+own tests (test_search.py).
 """
 
-import json
 from types import SimpleNamespace
 
 from sqlalchemy import text
 
+from app.api import search_with_fts
 from app.impl_searchhits import issue_title
 from app.route_helpers import new_session
 
@@ -28,11 +28,14 @@ def _one(sql, **params):
 
 
 class TestSearchHits:
-    """The same hits as /api/search, in the same order, with facts."""
+    """The same hits as search_with_fts, in the same order, with facts."""
 
-    def test_same_hits_and_order_as_the_old_search(self, api_client):
-        old = api_client.get('/api/search/asimov?titles=1&limit=500')
-        old = json.loads(old.response.get_data(as_text=True))
+    def test_same_hits_and_order_as_search_with_fts(self, api_client):
+        session = new_session()
+        try:
+            old = search_with_fts(session, 'asimov', True)
+        finally:
+            session.close()
         new = _get(api_client, '/api/searchhits?q=asimov&titles=1&limit=500')
         assert [(h['type'], h['id']) for h in new['hits']] == \
             [(h['type'], h['id']) for h in old]

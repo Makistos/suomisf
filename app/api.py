@@ -1,6 +1,5 @@
 # pylint: disable=too-many-lines
 """ API functions. """
-import json
 from typing import Any, Tuple, NewType, Union, List, Dict
 import bleach
 from flask_jwt_extended import jwt_required
@@ -16,11 +15,9 @@ from app.impl import (ResponseType, get_frontpage_data,
                       get_latest_covers)
 from app.api_errors import APIError
 from app.impl_editions import get_bindings
-from app.impl_people import (filter_aliases,
-                             get_author_first_letters)
+from app.impl_people import (filter_aliases)
 from app.impl_users import (login_user, refresh_token, register_user,
                             request_password_reset, reset_password)
-from app.route_helpers import new_session
 from app.types import HttpResponseCode
 from app import app
 
@@ -361,42 +358,6 @@ def frontpage_random_picks() -> Response:
 
 ###
 # Generic search functions
-SEARCH_DEFAULT_LIMIT = 50
-SEARCH_MAX_LIMIT = 500
-
-
-@app.route('/api/search/<pattern>', methods=['get', 'post'])
-def api_search(pattern: str) -> Tuple[str, int]:
-    """
-    Searches for a pattern in the API and returns the results.
-
-    Query parameters:
-        titles (1/true/yes): match title/name fields only.
-        limit (int): maximum number of results, 1-500 (default 50; the
-                     menu's suggestions use the default, the search results
-                     page asks for more).
-
-    Args:
-        pattern (str): The pattern to search for.
-
-    Returns:
-        Tuple[str, int]: A tuple containing the search results as a JSON string
-                         and the HTTP status code.
-    """
-    retcode = 200
-    results: SearchResult = []
-
-    pattern = bleach.clean(pattern)
-    titles_only = request.args.get('titles', '') in ('1', 'true', 'yes')
-    try:
-        limit = int(request.args.get('limit', SEARCH_DEFAULT_LIMIT))
-    except ValueError:
-        limit = SEARCH_DEFAULT_LIMIT
-    limit = max(1, min(limit, SEARCH_MAX_LIMIT))
-
-    session = new_session()
-    results = search_with_fts(session, pattern, titles_only)
-    return json.dumps(results[0:limit]), retcode
 
 
 @app.route('/api/searchhits', methods=['get'])
@@ -404,7 +365,7 @@ def api_searchhits() -> Response:
     """
     The site search with each hit's year, type, editors, cover and issue
     title, and the counts per type (q, titles, limit 1-500), for the new
-    search box and results page. /api/search/<pattern> stays as it was.
+    search box and results page.
     """
     return make_api_response(search_hits(request.args.to_dict()))
 
@@ -797,31 +758,6 @@ def api_latestcovers(count: int) -> Response:
 
 ###
 # Misc functions
-
-
-@app.route('/api/firstlettervector/<target>', methods=['get'])
-def firstlettervector(target: str) -> Tuple[str, int]:
-    """Get first letters for for target type.
-
-    This function is used internally by the UI to create
-    links to various pages, e.g. a list for choosing books
-    based on the first letter of the author.
-
-    Parameters
-    ----------
-    target: str
-        Only "works" is supported; anything else is 400.
-
-    Returns
-    -------
-    List[str, int]
-        str is the return value in JSON. int is http return code.
-        Str contains a dictionary where each item's key is a letter and
-        value is the count of items (e.g. works).
-
-    """
-    body, status = get_author_first_letters(target)
-    return Response(body, status=status, mimetype='application/json')
 
 
 ###

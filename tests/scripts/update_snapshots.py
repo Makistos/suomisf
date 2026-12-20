@@ -60,10 +60,6 @@ ENDPOINTS_TO_SNAPSHOT: List[tuple] = [
     ('GET', '/api/shorttypes', None, 'shorttypes'),
     ('GET', '/api/magazinetypes', None, 'magazinetypes'),
     ('GET', '/api/latest/covers/5', None, 'latest_covers_5'),
-    ('GET', '/api/latest/works/5', None, 'latest_works_5'),
-    ('GET', '/api/latest/editions/5', None, 'latest_editions_5'),
-    ('GET', '/api/latest/people/5', None, 'latest_people_5'),
-    ('GET', '/api/latest/shorts/5', None, 'latest_shorts_5'),
     # Statistics
     ('GET', '/api/stats/genrecounts', None, 'stats_genrecounts'),
     ('GET', '/api/stats/personcounts', None, 'stats_personcounts'),

@@ -279,20 +279,6 @@
       }
     ]
   },
-  "worksbyinitial": {
-    "endpoint": "/api/worksbyinitial/{letter}",
-    "description": "Works starting with letter",
-    "parameters": [
-      {
-        "letter": "A",
-        "note": "Common starting letter"
-      },
-      {
-        "letter": "Z",
-        "note": "Uncommon letter"
-      }
-    ]
-  },
   "worksbyauthor": {
     "endpoint": "/api/worksbyauthor/{authorid}",
     "description": "Works by author ID",
@@ -304,66 +290,6 @@
       {
         "authorid": 3016,
         "note": "E.T.A Hoffmann"
-      }
-    ]
-  },
-  "latest_works": {
-    "endpoint": "/api/latest/works/{count}",
-    "description": "Latest N works",
-    "parameters": [
-      {
-        "count": 5,
-        "note": "Small batch"
-      },
-      {
-        "count": 10,
-        "note": "Medium batch"
-      },
-      {
-        "count": 50,
-        "note": "Large batch"
-      }
-    ]
-  },
-  "latest_editions": {
-    "endpoint": "/api/latest/editions/{count}",
-    "description": "Latest N editions",
-    "parameters": [
-      {
-        "count": 5,
-        "note": "Small batch"
-      },
-      {
-        "count": 10,
-        "note": "Medium batch"
-      }
-    ]
-  },
-  "latest_people": {
-    "endpoint": "/api/latest/people/{count}",
-    "description": "Latest N people added",
-    "parameters": [
-      {
-        "count": 5,
-        "note": "Small batch"
-      },
-      {
-        "count": 10,
-        "note": "Medium batch"
-      }
-    ]
-  },
-  "latest_shorts": {
-    "endpoint": "/api/latest/shorts/{count}",
-    "description": "Latest N short stories",
-    "parameters": [
-      {
-        "count": 5,
-        "note": "Small batch"
-      },
-      {
-        "count": 10,
-        "note": "Medium batch"
       }
     ]
   },

@@ -38,12 +38,6 @@ BASIC_WORK_ID = 1
 # Work 27 is "Yön ja päivän tarinoita", a collection with shorts
 COLLECTION_WORK_ID = 27
 
-# Work type 1 = Romaani (novel)
-WORK_TYPE_NOVEL = 1
-
-# Work type 2 = Kokoelma (collection)
-WORK_TYPE_COLLECTION = 2
-
 # Tag 1 for tag tests
 TAG_ID = 1
 
@@ -51,47 +45,6 @@ TAG_ID = 1
 # -------------------------------------------------------------------
 # Test classes
 # -------------------------------------------------------------------
-
-class TestWorksByType(BaseAPITest):
-    """Tests for GET /api/works/bytype/{worktype} endpoint."""
-
-    def test_works_bytype_has_fields(self, api_client):
-        """GET /api/works/bytype/1 (novels) should return 200.
-
-        Also checks:
-        - GET /api/works/bytype/{type} should return a list.
-        - Works returned by type should have required fields.
-        """
-        response = api_client.get(f'/api/works/bytype/{WORK_TYPE_NOVEL}')
-        response.assert_success()
-
-        data = response.data
-        if data is not None:
-            assert isinstance(data, list), "Response should be a list"
-
-        if data and len(data) > 0:
-            work = data[0]
-            assert 'id' in work, "Work missing 'id'"
-            assert 'title' in work, "Work missing 'title'"
-
-    def test_works_bytype_collection(self, api_client):
-        """GET /api/works/bytype/2 (collections) returns collections."""
-        response = api_client.get(f'/api/works/bytype/{WORK_TYPE_COLLECTION}')
-        response.assert_success()
-
-        data = response.data
-        if data is not None:
-            assert isinstance(data, list)
-
-    def test_works_bytype_invalid_type(self, api_client):
-        """GET /api/works/bytype/{invalid} returns 400."""
-        response = api_client.get('/api/works/bytype/invalid')
-        assert response.status_code == 400
-
-    def test_works_bytype_nonexistent_type(self, api_client):
-        """GET /api/works/bytype/{nonexistent} returns data or error."""
-        response = api_client.get('/api/works/bytype/999')
-        assert response.status_code == 200
 
 
 class TestWorkOmnibus(BaseAPITest):

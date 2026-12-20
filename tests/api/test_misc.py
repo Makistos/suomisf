@@ -8,7 +8,6 @@ Note: Pytest fixtures (api_client, snapshot_manager) are injected at runtime.
 Type checkers may show "unknown type" warnings - these are expected.
 """
 
-import pytest
 
 from .base_test import BaseAPITest
 
@@ -191,24 +190,6 @@ class TestMagazineTypes(BaseAPITest):
         response.assert_success()
         snapshot_manager.assert_matches_snapshot('magazinetypes',
                                                  response.json)
-
-
-class TestFirstLetterVector(BaseAPITest):
-    """Tests for /api/firstlettervector/<target> endpoint."""
-
-    def test_get_firstlettervector_works(self, api_client):
-        """GET /api/firstlettervector/works returns the authors' initials."""
-        response = api_client.get('/api/firstlettervector/works')
-        assert response.status_code == 200
-        assert response.json and all(len(k) == 1 for k in response.json)
-
-    @pytest.mark.parametrize('target', ['stories', 'person'])
-    def test_get_firstlettervector_unsupported_target(
-        self, api_client, target
-    ):
-        """Only 'works' is implemented."""
-        response = api_client.get(f'/api/firstlettervector/{target}')
-        assert response.status_code == 400
 
 
 class TestLatestCovers(BaseAPITest):

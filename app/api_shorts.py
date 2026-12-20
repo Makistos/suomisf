@@ -14,7 +14,7 @@ from app import app
 from app.impl import ResponseType
 from app.impl_adaptations import read_new_adaptations
 from app.impl_shortindex import short_index
-from app.impl_shorts import (get_latest_shorts, get_similar_shorts,
+from app.impl_shorts import (get_similar_shorts,
                              story_tag_add,
                              story_tag_remove, story_updated,
                              story_add, story_delete, get_short, search_shorts,
@@ -246,32 +246,6 @@ def api_tagtostory(storyid: int, tagid: int) -> Response:
         read_new_adaptations(int_id, kind='story')
 
     return make_api_response(retval)
-
-
-@app.route('/api/latest/shorts/<count>', methods=['get'])
-def api_latestshorts(count: int) -> Response:
-    """
-    Get the latest shorts.
-
-    Args:
-        count (int): The number of shorts to return.
-
-    Returns:
-        Response: The response object containing the list of latest shorts.
-
-    Raises:
-        None
-    """
-    try:
-        count = int(count)
-    except (ValueError, TypeError):
-        app.logger.error(f'api_latestshorts: Invalid count {count}.')
-        response = ResponseType(
-            f'api_latestshorts: Virheellinen maara {count}.',
-            status=HttpResponseCode.BAD_REQUEST.value)
-        return make_api_response(response)
-
-    return make_api_response(get_latest_shorts(count))
 
 
 @app.route('/api/shorts/<shortid>/similar', methods=['get'])
