@@ -54,20 +54,20 @@ what they test, their parameter values, and expected behaviors.
 |------|---------|------------|
 | test_auth.py | Authentication & authorization | 28 |
 | test_entities.py | Entity CRUD read operations | 38 |
-| test_filters.py | Filter & search endpoints | 22 |
-| test_related.py | Related/nested data endpoints | 30 |
+| test_filters.py | Filter & search endpoints | 31 |
+| test_related.py | Related/nested data endpoints | 8 |
 | test_stats.py | Statistics endpoints | 44 |
-| test_misc.py | Miscellaneous endpoints | 36 |
+| test_misc.py | Miscellaneous endpoints | 12 |
 | test_works.py | Work lifecycle CRUD | 9 |
 | test_editions.py | Edition lifecycle CRUD | 12 |
 | test_work_shorts.py | Work shorts (omnibus) endpoint | 4 |
 | test_edition_shorts.py | Edition-short relationships | 10 |
 | test_person_shorts.py | Person-short relationships | 8 |
 | test_persons.py | Person endpoints (list, CRUD, related) | 26 |
-| test_shorts.py | Short story endpoints (types, CRUD, related) | 56 |
+| test_shorts.py | Short story endpoints (types, CRUD, related) | 38 |
 | test_awards.py | Award endpoints (types, categories, filter, list counts) | 30 |
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 21 |
-| test_works_extra.py | Work endpoints (omnibus, tags, types, incomplete) | 27 |
+| test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
 | test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 45 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 43 |
@@ -89,7 +89,8 @@ what they test, their parameter values, and expected behaviors.
 | api/test_shortindex.py | GET /api/shortindex (paging, payload, person and role, filters, sorts) | 9 |
 | api/test_userbooks.py | GET /api/users/:id/books (the three lists, paging, search, filters, sorts) | 6 |
 | api/test_latestfeed.py | Latest additions (sort=added, GET /api/latesteditions) and GET /api/changefeed | 7 |
-| api/test_searchhits.py | GET /api/searchhits (the same hits as /api/search, counts, facts) and issue titles | 7 |
+| api/test_searchhits.py | GET /api/searchhits (the same hits as search_with_fts, counts, facts) and issue titles | 7 |
+| api/test_search.py | GET /api/searchhits titles-only: a person found by alt_name and other_names | 3 |
 | api/test_suggestions.py | POST /api/searchworks: the facets' total and random suggestions with exclude | 4 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 
@@ -515,17 +516,6 @@ Parameterized tests using IDs from `test_parameters.json`.
 **Parameter Details:**
 - "10": Matches two "10mk" series
 
-### TestWorksByInitial
-
-| Test | Parameters | Description |
-|------|------------|-------------|
-| `test_worksbyinitial_returns_200` | "A", "Z" | Returns 200 |
-| `test_worksbyinitial_returns_list` | "A", "Z" | Returns list |
-
-**Parameter Details:**
-- "A": Common starting letter
-- "Z": Uncommon letter
-
 ### TestSearchWorks (POST)
 
 | Test | Parameters | Description |
@@ -626,19 +616,6 @@ Parameterized tests using IDs from `test_parameters.json`.
 **Parameter Details:**
 - 27: Aikakone 3/1988
 
-### TestLatestWorks/Editions/People/Shorts
-
-| Test | Parameters | Description |
-|------|------------|-------------|
-| `test_latest_*_returns_200` | 5, 10, 50 | Returns 200 |
-| `test_latest_*_returns_list` | Same | Returns list |
-| `test_latest_works_respects_count` | Same | At most N items |
-
-**Parameter Details:**
-- 5: Small batch
-- 10: Medium batch
-- 50: Large batch
-
 ---
 
 ## Statistics Tests
@@ -712,13 +689,6 @@ All stats endpoints return data and are compared against snapshots.
 ### TestBindings, TestWorkTypes, TestShortTypes, TestMagazineTypes
 
 Each has: returns_200, returns_list, matches_snapshot
-
-### TestFirstLetterVector
-
-| Test | Description |
-|------|-------------|
-| `test_get_firstlettervector_work` | /api/firstlettervector/work |
-| `test_get_firstlettervector_person` | /api/firstlettervector/person |
 
 ### TestLatestCovers
 
@@ -1106,16 +1076,6 @@ Includes story types, tags, latest, similar, awarded, and CRUD.
 | `test_shorttypes_has_required_fields` | Types have id and name |
 | `test_shorttypes_includes_novelli` | Includes 'Novelli' type |
 
-### TestLatestShorts
-
-| Test | Description |
-|------|-------------|
-| `test_latest_shorts_returns_200` | GET /api/latest/shorts/{count} returns 200 |
-| `test_latest_shorts_returns_list` | Returns list format |
-| `test_latest_shorts_respects_count` | Respects count limit |
-| `test_latest_shorts_has_required_fields` | Shorts have id and title |
-| `test_latest_shorts_invalid_count` | Invalid count returns error |
-
 ### TestSimilarShorts
 
 | Test | Description |
@@ -1438,17 +1398,6 @@ Includes tags quick, form info, merge, types, search, and CRUD lifecycle.
 
 Tests for work-related endpoints not covered by other test files.
 Includes omnibus, work types, work tags, random incomplete, and shorts save.
-
-### TestWorksByType
-
-| Test | Description |
-|------|-------------|
-| `test_works_bytype_novel_returns_200` | GET /api/works/bytype/1 returns 200 |
-| `test_works_bytype_returns_list` | Returns list format |
-| `test_works_bytype_collection` | GET /api/works/bytype/2 returns collections |
-| `test_works_bytype_has_fields` | Works have id and title |
-| `test_works_bytype_invalid_type` | Invalid type returns 400 |
-| `test_works_bytype_nonexistent_type` | Nonexistent type handles gracefully |
 
 ### TestWorkOmnibus
 
@@ -2967,6 +2916,18 @@ Asiasanat, Linkit, Asiasanat; one new person) and remove them afterwards.
 
 ---
 
+## Search Titles-Only Tests
+
+**File:** `tests/api/test_search.py`
+
+`GET /api/searchhits?titles=1` ('Vain nimet') matches a person's alt_name and other_names as name fields.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `TestSearchTitlesOnlyPersonAltNames::test_other_names_match_is_found_titles_only` | Farland | person 290 (Wolverton, Dave; other name David Farland) among the hits |
+| `TestSearchTitlesOnlyPersonAltNames::test_alt_name_match_is_found_titles_only` | Wolverton | person 290 among the hits |
+| `TestSearchTitlesOnlyPersonAltNames::test_unrelated_term_is_not_found_titles_only` | Xyzzyfoobarnonexistent12345 | no hits |
+
 ## Search Hits Tests
 
 **File:** `tests/api/test_searchhits.py`
@@ -2975,7 +2936,7 @@ Asiasanat, Linkit, Asiasanat; one new person) and remove them afterwards.
 
 | Test | Input | Assertions |
 |------|-------|------------|
-| `TestSearchHits::test_same_hits_and_order_as_the_old_search` | asimov, titles, limit 500 | the same (type, id) list as /api/search; total; counts add up |
+| `TestSearchHits::test_same_hits_and_order_as_search_with_fts` | asimov, titles, limit 500 | the same (type, id) list as search_with_fts; total; counts add up |
 | `TestSearchHits::test_limit_keeps_total_and_counts` | aikakone with limit 500, 5 and none | five hits; total and counts unchanged; 50 by default |
 | `TestSearchHits::test_work_facts` | asimov, titles | a work's year and type equal SQL; anthologies without an author have editors; some hit has a cover |
 | `TestSearchHits::test_story_and_person_facts` | asimov, titles | a story's year and type, a person's dob and dod equal SQL |

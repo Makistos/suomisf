@@ -1,8 +1,8 @@
 # Global search sorting
 
-Reference for how the menu-bar quick search (`GET /api/search/<pattern>`)
-ranks and orders its results. The implementation lives in
-`search_with_fts()` in `app/api.py`.
+Reference for how the site search (`GET /api/searchhits`: the menu-bar
+search box and the results page) ranks and orders its results. The
+implementation lives in `search_with_fts()` in `app/api.py`.
 
 ## Overview
 

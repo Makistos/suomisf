@@ -208,9 +208,6 @@ Add a tag to a work. Requires admin authentication.
 #### DELETE /api/work/{workid}/tags/{tagid}
 Remove a tag from a work. Requires admin authentication.
 
-#### GET /api/worksbyinitial/{letter}
-Get works by first letter of author name.
-
 #### POST /api/searchworks
 Search for works based on criteria.
 
@@ -219,9 +216,6 @@ Book suggestions use two modes. `random` with `count` (default 10) returns a ran
 shown. `facets` returns, instead of works, what is still choosable for the filters: `tags` as `{tag id: matching works}`, `genres`,
 `nationalities`, `decades` (0 = before 1900) and `lengths` as lists, and `total`, the number of matching works (added 2026-11-28 for
 the new suggestions page; the current page ignores it). Tag filters go in `tag_groups`: AND across the groups, OR within one.
-#### GET /api/latest/works/{count}
-Get the latest works added to the database.
-
 ### People
 
 #### GET /api/people
@@ -282,9 +276,6 @@ Remove a tag from a person. Requires admin authentication.
 #### GET /api/filter/people/{pattern}
 Filter people by name pattern.
 
-#### GET /api/latest/people/{count}
-Get the latest people added to the database.
-
 ### Editions
 
 #### GET /api/editions/{editionid}
@@ -334,9 +325,6 @@ Update edition ownership. Requires admin authentication.
 #### GET /api/editions/{editionid}/shorts
 Get short stories in an edition.
 
-#### GET /api/latest/editions/{count}
-Get the latest editions added to the database.
-
 ### Short Stories
 
 #### POST /api/shorts
@@ -385,9 +373,6 @@ given elokuva or tv-sarja then has its new TMDb / Wikidata links read.
 
 #### DELETE /api/story/{storyid}/tags/{tagid}
 Remove a tag from a short story. Requires admin authentication.
-
-#### GET /api/latest/shorts/{count}
-Get the latest short stories added to the database.
 
 ### Articles
 
@@ -834,13 +819,12 @@ action and user. The first page is about 100 kB, where `GET /api/changes` sends 
 parameter that can't be used.
 
 #### GET /api/searchhits
-The site search with the facts the menu's search box and the new results page show. The same full-text search and order as
-`GET /api/search/{pattern}`, which is unchanged.
+The site search with the facts the menu's search box and the results page show (full-text search, `search_with_fts`).
 
 **Query parameters:** `q` (the term, 3 characters or more), `titles` (`1`: names and titles only), `limit` (1-500, default 50).
 
 **Response:** `{"total", "counts": {type: n}, "hits": [...]}`; `total` and `counts` cover every hit, `hits` the best `limit`. Each hit
-has the fields of `/api/search` (`id`, `type`, `header`, `author`, `description`, `score`, `img`) and: `year` and `kind` (the work
+has `id`, `type`, `header`, `author`, `description`, `score`, `img` and: `year` and `kind` (the work
 type for works and printings, the story type for stories), `editors` (works and printings: the editors, for an anthology without an
 author), `img` (a cover thumbnail: the work's chosen cover or its first printing's, the printing's or the issue's), `dob` and `dod`
 (people). An issue without a title gets the magazine's name and number (`Portti 2/2001`). 400 for a short term or a bad limit.
@@ -886,9 +870,6 @@ Filter link names by pattern.
 
 #### GET /api/latest/covers/{count}
 Get latest covers added to the database.
-
-#### GET /api/firstlettervector/{target}
-Get first letters for target type (works or stories).
 
 ## Error Handling
 
