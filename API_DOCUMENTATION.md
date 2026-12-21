@@ -255,6 +255,14 @@ Get detailed information about a specific person.
 #### DELETE /api/people/{person_id}
 Delete a person. Requires admin authentication.
 
+#### GET /api/people/{personid}/adaptations
+The person page's Sovitukset (suomisf-ui issue #112): the `GET /api/adaptations` items, in the same shape, connected to
+the person: works and short stories they or a pen name of theirs (`alias.realname` = the person) wrote (role
+Kirjoittaja; editors, translators and Esiintyy don't count), and book series items with such a work among their
+`works`. `[]` when there are none; the listing is built only when one of those works or stories, or a series in the
+chain of the works' series, has an adaptation tag, so most people cost a few small queries. Public. 404 for an unknown
+person.
+
 #### GET /api/people/{person_id}/articles
 Get articles by a person.
 

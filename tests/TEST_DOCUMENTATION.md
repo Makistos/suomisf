@@ -3302,6 +3302,29 @@ tests need no clean-up.
 
 ---
 
+### Person page adaptations (8 tests, `tests/api/test_adaptations_person.py`)
+
+`GET /api/people/:id/adaptations` (suomisf-ui issue #112). People: Frank
+Herbert 1960 (work 2949 Dyyni, series 620), Emmi Itäranta 2109, Stephen
+King 2286 (story 935), Barry Unsworth 1 (works, none tagged). Helper
+`_items(client, person)` returns `[(owner_kind, id)]`. Fixtures:
+`dune_linked` (2949 linked to the 1984 film's TMDb page, stand-in readers,
+`restore` from `test_adaptations.py`), `extra_rows` (removes the alias and
+workcontributor rows a test adds), `dune_series` (series 620 tagged
+elokuva and linked to the same film), `rita_linked` (story 935 tagged
+elokuva with an unread TMDb link). All rows are removed afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_person_lists_own_tagged_work` | `dune_linked`; Herbert, Itäranta | `('work', 2949)` in Herbert's list, not in Itäranta's; the item equals its `/api/adaptations` item |
+| `test_pen_name_works_listed` | alias row (alias 1960, realname 2109) | `('work', 2949)` in Itäranta's list |
+| `test_co_author_lists_shared_work` | workcontributor (2949, 2109, role 1) | in both Herbert's and Itäranta's lists |
+| `test_editor_role_not_listed` | workcontributor (2949, 2109, role 3) | not in Itäranta's list |
+| `test_series_item_by_its_works` | `dune_linked`, `dune_series` | `('bookseries', 620)` in Herbert's list, not in Itäranta's |
+| `test_story_by_its_author` | `rita_linked` | `('story', 935)` in King's list, not in Herbert's |
+| `test_person_without_tagged_works_skips_listing` | `_listing_items` patched to raise; Unsworth | 200 `[]` (the listing is not built) |
+| `test_unknown_person_404` | person 99999999 | 404 |
+
 ## Book Suggestion Tests
 
 **File:** `tests/api/test_suggestions.py`
