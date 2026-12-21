@@ -115,11 +115,7 @@ class TestWorkTags(BaseAPITest):
 
 
 class TestRandomIncompleteWorks(BaseAPITest):
-    """Tests for POST /api/works/random/incomplete endpoint.
-
-    Note: This endpoint has a database bug (DISTINCT + ORDER BY RANDOM())
-    that causes 500 errors. Tests document this behavior.
-    """
+    """Tests for POST /api/works/random/incomplete endpoint."""
 
     def test_random_incomplete_processes_request(self, api_client):
         """POST /api/works/random/incomplete processes request."""
@@ -320,9 +316,10 @@ class TestRandomIncompleteWorks(BaseAPITest):
                 session.commit()
             session.close()
     def test_hundred_works_do_not_run_out_of_connections(self, api_client):
-        """ count=100 (the most) loads 100 works one by one; each kept its
-        own connection until the request ended, so the database ran out of
-        them (max_connections 100) and works went missing. """
+        """ count=100 (the most) gives 100 works. They were loaded one by
+        one, each with its own connection until the request ended, so the
+        database ran out of them (max_connections 100) and works went
+        missing. """
         response = api_client.post(
             '/api/works/random/incomplete',
             data={'count': 100, 'missing_fields': ['kirjasampo_link']})
@@ -335,8 +332,8 @@ class TestRandomIncompleteWorks(BaseAPITest):
         parts' tags. Work 6876 (Kokoomateos, no Kirjasampo link) gets a
         link for the "Asiasanat tuomatta" case, inside a rollback. """
         def listed(field):
-            """ (ids of 10 random ones, total); 10 as the admin page asks,
-            each work opens its own connection until the request ends """
+            """ (ids of 10 random ones, total); 10 as the admin page asks
+            """
             response = api_client.post('/api/works/random/incomplete',
                                        data={'count': 10,
                                              'missing_fields': [field]})

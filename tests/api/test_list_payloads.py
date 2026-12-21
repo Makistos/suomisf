@@ -158,3 +158,30 @@ def test_person_count_stats_query_count(client, path):
     assert response.status_code == 200
     assert response.get_json()[-1]['name'] == 'Muut'
     assert queries['n'] <= 20, f"{queries['n']} queries"
+
+
+def test_random_incomplete_works_are_slim_and_batched(client):
+    """100 whole works, loaded one by one, took 22,427 queries and 25 s
+    for 3.4 MB; the admin page shows a line of each."""
+    with count_queries() as queries:
+        response = client.post(
+            '/api/works/random/incomplete',
+            json={'count': 100, 'missing_fields': ['adaptation_link']})
+    assert response.status_code == 200
+    works = response.get_json()['works']
+    assert len({w['id'] for w in works}) == 100
+    assert queries['n'] <= 20, f"{queries['n']} queries"
+    for work in works:
+        assert set(work) == {
+            'id', 'title', 'work_type', 'contributions', 'editions', 'tags'}
+    # what is left is as the work's own page has it
+    for work in works[:3]:
+        whole = client.get(f"/api/works/{work['id']}").get_json()
+        assert work['title'] == whole['title']
+        assert work['work_type'] == whole['work_type']
+        # the database gives rows of equal rank in any order
+        for part, fields in (('contributions', ('person', 'role')),
+                             ('editions', ('id',)), ('tags', ('id', 'name'))):
+            assert sorted(work[part], key=str) == sorted(
+                ({f: row[f] for f in fields} for row in whole[part]),
+                key=str), part

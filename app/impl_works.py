@@ -302,8 +302,8 @@ def get_work(work_id: int) -> ResponseType:
         successful, or an error message with a status code if unsuccessful.
     """
     # Closed here, not only at the request's end: a caller looping over
-    # works (get_random_incomplete_works) held one connection per work and
-    # ran the server out of them at 100 works.
+    # works would hold one connection per work and could run the server out
+    # of them.
     session = new_session()
     try:
         return _get_work(session, work_id)
@@ -1585,6 +1585,29 @@ def save_work_shorts(params: Any) -> ResponseType:
     return ResponseType('OK', HttpResponseCode.OK.value)
 
 
+# What a search result of get_random_incomplete_works has of each work.
+INCOMPLETE_WORK_FIELDS = (
+    'id', 'title', 'work_type', 'contributions.person', 'contributions.role',
+    'editions.id', 'tags.id', 'tags.name')
+
+
+def _incomplete_works(session: Any, work_ids: List[int]) \
+        -> List[Dict[str, Any]]:
+    """ The works in the order of work_ids, all loaded together. """
+    works = session.query(Work).options(
+        selectinload(Work.work_type),
+        selectinload(Work.contributions).options(
+            selectinload(WorkContributor.person),
+            selectinload(WorkContributor.role)),
+        selectinload(Work.editions).load_only(Edition.id),
+        selectinload(Work.tags)).filter(Work.id.in_(work_ids)).all()
+    works.sort(key=lambda work: work_ids.index(work.id))
+    found = WorkSchema(only=INCOMPLETE_WORK_FIELDS, many=True).dump(works)
+    for work in found:
+        work['contributions'].sort(key=lambda x: x['role']['id'])
+    return found
+
+
 def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
     """
     Get random works that are missing specified data fields.
@@ -1596,8 +1619,8 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
             - missing_fields (list, optional): Fields to check for missing data
 
     Returns:
-        ResponseType: Response containing random incomplete works or error
-                      message.
+        ResponseType: Response containing random incomplete works
+                      (INCOMPLETE_WORK_FIELDS of each) or error message.
     """
     session = new_session()
     try:
@@ -1806,18 +1829,7 @@ def get_random_incomplete_works(params: Dict[str, Any]) -> ResponseType:
             return ResponseType("No works found matching the criteria",
                                 HttpResponseCode.NOT_FOUND.value)
 
-        # Get full work objects
-        works = []
-        for work_id_tuple in work_ids:
-            work_id = work_id_tuple[0]
-            work_response = get_work(work_id)
-            if work_response.status == HttpResponseCode.OK.value:
-                works.append(work_response.response)
-
-        if not works:
-            return ResponseType("No works could be retrieved",
-                                HttpResponseCode.NOT_FOUND.value)
-
+        works = _incomplete_works(session, [row[0] for row in work_ids])
         return ResponseType({'works': works, 'total': total_count},
                             HttpResponseCode.OK.value)
 

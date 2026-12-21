@@ -578,30 +578,30 @@ def api_random_incomplete_work() -> Response:
               TMDb, IMDb or Wikidata link (or stored Wikipedia article),
               neither on the work nor on its book series or a series
               above it
-    @apiSuccess {ResponseType} works Array of work objects missing specified
-                                     data.
+    @apiSuccess {Object[]} works Works missing the specified data, with
+                                 only the fields of the example (a work's
+                                 other data: /api/works/:id).
+    @apiSuccess {Number} total Number of all the works missing it.
     @apiSuccessExample {json} Success-Response:
         HTTP/1.1 200 OK
         {
-            "response": [
+            "works": [
                 {
                     "id": 123,
                     "title": "Some Collection",
                     "work_type": {"id": 2, "name": "Kokoelma"},
-                    "description": null,
-                    "tags": [],
-                    "stories": [],
-                    "editions": [
+                    "contributions": [
                         {
-                            "id": 456,
-                            "pages": null,
-                            ...
+                            "person": {"id": 1, "name": "Author, Some",
+                                       "alt_name": "Some Author"},
+                            "role": {"id": 1, "name": "Kirjoittaja"}
                         }
                     ],
-                    ...
+                    "editions": [{"id": 456}],
+                    "tags": [{"id": 7, "name": "avaruus"}]
                 }
             ],
-            "status": 200
+            "total": 1024
         }
     @apiErrorExample {json} Error-Response:
         HTTP/1.1 400 Bad Request
