@@ -254,11 +254,6 @@ class TestPersonCRUD(BaseAPITest):
         finally:
             admin_client.delete(f'/api/people/{person_id}')
 
-    def test_delete_nonexistent_person(self, admin_client):
-        """DELETE /api/people/{id} for nonexistent person."""
-        response = admin_client.delete('/api/people/999999999')
-        assert response.status_code == 404
-
 
 class TestPersonCRUDLifecycle(BaseAPITest):
     """

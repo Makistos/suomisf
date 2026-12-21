@@ -14,6 +14,7 @@ what they test, their parameter values, and expected behaviors.
    - [Test data (golden dump)](#test-data-golden-dump)
 3. [Authentication Tests (test_auth.py)](#authentication-tests)
 4. [Entity Tests (test_entities.py)](#entity-tests)
+   - [Not Found Tests (test_not_found.py)](#not-found-tests)
 5. [Filter & Search Tests (test_filters.py)](#filter--search-tests)
 6. [Related Data Tests (test_related.py)](#related-data-tests)
 7. [Statistics Tests (test_stats.py)](#statistics-tests)
@@ -53,25 +54,26 @@ what they test, their parameter values, and expected behaviors.
 | File | Purpose | Test Count |
 |------|---------|------------|
 | test_auth.py | Authentication & authorization | 28 |
-| test_entities.py | Entity CRUD read operations | 38 |
+| test_entities.py | Entity CRUD read operations | 42 |
+| test_not_found.py | Missing records (404) of every entity, malformed ids (400) | 21 |
 | test_filters.py | Filter & search endpoints | 31 |
 | test_related.py | Related/nested data endpoints | 8 |
 | test_stats.py | Statistics endpoints | 44 |
 | test_misc.py | Miscellaneous endpoints | 12 |
-| test_works.py | Work lifecycle CRUD | 9 |
-| test_editions.py | Edition lifecycle CRUD | 12 |
+| test_works.py | Work lifecycle CRUD | 7 |
+| test_editions.py | Edition lifecycle CRUD | 6 |
 | test_work_shorts.py | Work shorts (omnibus) endpoint | 4 |
 | test_edition_shorts.py | Edition-short relationships | 10 |
 | test_person_shorts.py | Person-short relationships | 8 |
-| test_persons.py | Person endpoints (list, CRUD, related) | 26 |
-| test_shorts.py | Short story endpoints (types, CRUD, related) | 38 |
-| test_awards.py | Award endpoints (types, categories, filter, list counts) | 30 |
-| test_tags.py | Tag endpoints (quick, types, form, merge) | 21 |
+| test_persons.py | Person endpoints (list, CRUD, related) | 18 |
+| test_shorts.py | Short story endpoints (types, CRUD, related) | 36 |
+| test_awards.py | Award endpoints (types, categories, filter, list counts) | 36 |
+| test_tags.py | Tag endpoints (quick, types, form, merge) | 16 |
 | test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
-| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 45 |
-| test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 43 |
-| test_users.py | User endpoints (list, get, stats/genres) | 13 |
+| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 32 |
+| test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
+| test_users.py | User endpoints (list, get, stats/genres) | 12 |
 | test_edition_contributors.py | EditionContributor CRUD, migration integrity | 10 |
 | test_work_contributors.py | WorkContributor CRUD, migration integrity | 9 |
 | test_edition_work_link.py | Edition.work_id direct FK (Migration 004) | 10 |
@@ -315,7 +317,6 @@ Parameterized tests using IDs from `test_parameters.json`.
 | `test_get_work_returns_200` | id: 1, 4471, 4668, 67 | GET /api/works/{id} returns 200 |
 | `test_get_work_has_required_fields` | id: 1, 4471, 4668, 67 | Response has id field |
 | `test_get_work_matches_snapshot` | id: 1 | Compares against stored snapshot |
-| `test_get_work_not_found` | id: 999999999 | Returns 404 for invalid ID |
 
 **Parameter Details:**
 - id=1: First work in database
@@ -330,7 +331,6 @@ Parameterized tests using IDs from `test_parameters.json`.
 | `test_get_edition_returns_200` | id: 1, 6734 | GET /api/editions/{id} returns 200 |
 | `test_get_edition_has_required_fields` | id: 1, 6734 | Response has id field |
 | `test_get_edition_matches_snapshot` | id: 1 | Compares against stored snapshot |
-| `test_get_edition_not_found` | id: 999999999 | Returns 400/404 for invalid ID |
 
 **Parameter Details:**
 - id=1: First edition, single edition for work
@@ -343,7 +343,6 @@ Parameterized tests using IDs from `test_parameters.json`.
 | `test_get_person_returns_200` | id: 1, 2820, 1826 | GET /api/people/{id} returns 200 |
 | `test_get_person_has_required_fields` | id: 1, 2820, 1826 | Response has id field |
 | `test_get_person_matches_snapshot` | id: 1 | Compares against stored snapshot |
-| `test_get_person_not_found` | id: 999999999 | Returns 400/404 for invalid ID |
 
 **Parameter Details:**
 - id=1: Barry Unsworth (first person)
@@ -357,7 +356,6 @@ Parameterized tests using IDs from `test_parameters.json`.
 | `test_get_short_returns_200` | id: 1, 3561, 1009, 8596, 644 | Returns 200 |
 | `test_get_short_has_required_fields` | id: 1, 3561, 1009, 8596, 644 | Has id field |
 | `test_get_short_matches_snapshot` | id: 1 | Compares snapshot |
-| `test_get_short_not_found` | id: 999999999 | **xfail**: API crashes |
 
 **Parameter Details:**
 - id=1: First short story
@@ -452,6 +450,21 @@ Parameterized tests using IDs from `test_parameters.json`.
 **Parameter Details:**
 - id=1: "10mk:n romaaneja"
 - id=33: "GALAXY Scifi"
+
+---
+
+## Not Found Tests
+
+**File:** `tests/api/test_not_found.py`
+
+The answer for a record that doesn't exist, for every entity in one place
+(the entities' own files don't repeat it), and for a malformed id of three.
+
+| Test | Parameters | Assertions |
+|------|------------|------------|
+| `test_get_missing_record_returns_404` | id 999999999 of awards, bookseries, editions, issues, magazines, people, publishers, pubseries, shorts, tags, tags/form, users, works | 404 with a `msg` |
+| `test_get_malformed_id_returns_400` | id `abc` of people, tags, users | 400 |
+| `test_delete_missing_record_returns_404` | as admin, id 999999999 of bookseries, editions, people, shorts, tags | 404 |
 
 ---
 
@@ -757,7 +770,6 @@ Regression tests for two related bugs:
 | Test | Description |
 |------|-------------|
 | `test_get_existing_work` | Work 1 returns 200 with data |
-| `test_get_nonexistent_work` | Invalid ID returns 400/404 |
 | `test_get_work_has_expected_fields` | Has id, title, orig_title, pubyear, editions, contributions |
 
 ### TestWorksDelete
@@ -816,15 +828,7 @@ get_work_editions(admin_client, work_id)
 | Test | Description |
 |------|-------------|
 | `test_get_existing_edition` | Edition 1 returns 200 with data |
-| `test_get_nonexistent_edition` | Invalid ID returns 400/404 |
 | `test_get_edition_has_expected_fields` | Has id, title, pubyear, work |
-
-### TestEditionsDelete
-
-| Test | Description |
-|------|-------------|
-| `test_delete_edition_without_auth_fails` | No auth returns 401/403/404/405 |
-| `test_delete_nonexistent_edition` | Invalid ID returns 400/404/500 |
 
 ### TestEditionsCopy
 
@@ -1030,7 +1034,6 @@ Includes list, articles, chiefeditor, issue-contributions, tags, and CRUD.
 | `test_create_person_without_auth_fails` | No auth returns 401/403/422 |
 | `test_update_person_without_auth_fails` | No auth returns 401/403/422 |
 | `test_delete_person_without_auth_fails` | No auth returns 401/403/404/405 |
-| `test_delete_nonexistent_person` | Invalid ID returns error |
 
 **Person Create Format:**
 ```json
@@ -1114,10 +1117,8 @@ Includes story types, tags, latest, similar, awarded, and CRUD.
 | `test_create_short_requires_auth` | POST /api/shorts requires auth |
 | `test_update_short_requires_auth` | PUT /api/shorts requires auth |
 | `test_delete_short_requires_auth` | DELETE requires auth |
-| `test_delete_nonexistent_short` | Invalid ID returns error |
 | `test_get_short_returns_200` | GET /api/shorts/{id} returns 200 |
 | `test_get_short_has_fields` | Short has id, title, and notes |
-| `test_get_nonexistent_short` | Handle nonexistent short |
 
 ### TestShortCRUDLifecycle
 
@@ -1245,7 +1246,6 @@ Includes award types, categories, filter, work awards, and admin endpoints.
 |------|-------------|
 | `test_get_award_returns_200` | GET /api/awards/{id} returns 200 |
 | `test_get_award_has_fields` | Award has id and name |
-| `test_get_award_nonexistent` | GET /api/awards/{id} for nonexistent award returns 404 |
 
 **Test Data:**
 - Award 2: "Hugo" award
@@ -1345,7 +1345,6 @@ Includes tags quick, form info, merge, types, search, and CRUD lifecycle.
 |------|-------------|
 | `test_tag_form_returns_200` | GET /api/tags/form/{id} returns 200 |
 | `test_tag_form_returns_data` | Returns tag data |
-| `test_tag_form_nonexistent` | Handle nonexistent tag |
 | `test_tag_form_invalid_id` | Invalid ID returns 400 |
 
 ### TestTagTypes
@@ -1567,7 +1566,6 @@ tags, contributors, covers, and sizes.
 | `test_magazine_get_has_fields` | Magazine has required fields |
 | `test_current_editor_is_the_latest_issues_editor` | Tähtivaeltaja (47): `current_issue` = the latest issue with a Päätoimittaja (SQL by count, year, number); `current_editors` = its editors with id, name, alt_name |
 | `test_no_issues_no_current_editor` | Finncon-lehti (12, no issues): `current_editors` [] and `current_issue` null |
-| `test_magazine_get_nonexistent` | Handle nonexistent magazine |
 | `test_magazine_get_invalid_id` | Invalid ID returns 400 |
 
 ### TestMagazineUpdate
@@ -1585,7 +1583,6 @@ tags, contributors, covers, and sizes.
 | `test_issue_get_returns_200` | GET /api/issues/{id} returns 200 |
 | `test_issue_get_has_fields` | Issue has required fields |
 | `test_previous_and_next_issue_named` | Tähtivaeltaja 2 / 2000 (767): `prev_cover_number` 1 / 2000 and `next_cover_number` 3 / 2000, matching `prev` and `next` |
-| `test_issue_get_nonexistent` | Handle nonexistent issue |
 | `test_issue_get_invalid_id` | Invalid ID returns 400 |
 
 ### TestIssueUpdate
@@ -1688,7 +1685,6 @@ MULTI_AUTHOR_BOOKSERIES_ID = 519  # "Linnunradan käsikirjat liftareille"
 |------|-------------|
 | `test_publisher_get_returns_200` | GET /api/publishers/{id} returns 200 |
 | `test_publisher_get_has_fields` | Publisher has required fields |
-| `test_publisher_get_nonexistent` | Handle nonexistent publisher |
 | `test_publisher_get_invalid_id` | Invalid ID returns 400 |
 
 ### TestPublisherUpdate
@@ -1722,7 +1718,6 @@ MULTI_AUTHOR_BOOKSERIES_ID = 519  # "Linnunradan käsikirjat liftareille"
 |------|-------------|
 | `test_pubseries_get_returns_200` | GET /api/pubseries/{id} returns 200 |
 | `test_pubseries_get_has_fields` | PubSeries has required fields |
-| `test_pubseries_get_nonexistent` | Handle nonexistent pubseries |
 | `test_pubseries_get_invalid_id` | Invalid ID returns 400 |
 
 ### TestPubSeriesUpdate
@@ -1757,7 +1752,6 @@ MULTI_AUTHOR_BOOKSERIES_ID = 519  # "Linnunradan käsikirjat liftareille"
 | `test_bookseries_get_returns_200` | GET /api/bookseries/{id} returns 200 |
 | `test_bookseries_get_has_fields` | BookSeries has required fields |
 | `test_bookseries_get_multi_author` | Multi-author series returns 200 |
-| `test_bookseries_get_nonexistent` | Handle nonexistent bookseries |
 | `test_bookseries_get_invalid_id` | Invalid ID returns 400 |
 
 ### TestBookSeriesUpdate
@@ -1851,7 +1845,7 @@ Tests for `GET /api/users`.
 | `test_users_list_returns_list` | Response is a list | isinstance(data, list) |
 | `test_users_list_has_required_fields` | Users have id, name | 'id' in user, 'name' in user |
 
-#### TestUserGet (4 tests)
+#### TestUserGet (2 tests)
 
 Tests for `GET /api/users/{id}`.
 
@@ -1859,8 +1853,6 @@ Tests for `GET /api/users/{id}`.
 |------|------------|------------|
 | `test_user_get_returns_200` | valid_user_id | Status 200 |
 | `test_user_get_has_fields` | valid_user_id | 'id' and 'name' in response |
-| `test_user_get_nonexistent` | id=999999999 | Status 500 |
-| `test_user_get_invalid_id` | id="invalid" | Status 400 |
 
 #### TestUserStatsGenres (6 tests)
 

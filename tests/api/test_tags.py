@@ -89,11 +89,6 @@ class TestTagFormInfo(BaseAPITest):
             # Form info should contain tag details
             assert 'id' in data or 'name' in data
 
-    def test_tag_form_nonexistent(self, api_client):
-        """GET /api/tags/form/{id} for nonexistent tag."""
-        response = api_client.get('/api/tags/form/999999999')
-        assert response.status_code == 404
-
     def test_tag_form_invalid_id(self, api_client):
         """GET /api/tags/form/{invalid} returns 400."""
         response = api_client.get('/api/tags/form/invalid')

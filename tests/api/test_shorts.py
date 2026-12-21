@@ -630,11 +630,6 @@ class TestStoryTags(BaseAPITest):
 class TestShortCRUD(BaseAPITest):
     """Tests for short story CRUD operations."""
 
-    def test_delete_nonexistent_short(self, admin_client):
-        """DELETE /api/shorts/{id} for nonexistent short."""
-        response = admin_client.delete('/api/shorts/999999999')
-        assert response.status_code == 404
-
     def test_get_short_has_fields(self, api_client):
         """GET /api/shorts/{id} should return 200.
 
@@ -648,17 +643,6 @@ class TestShortCRUD(BaseAPITest):
         assert 'id' in short, "Short missing 'id'"
         assert 'title' in short, "Short missing 'title'"
         assert 'notes' in short, "Short missing 'notes'"
-
-    def test_get_nonexistent_short(self, api_client):
-        """GET /api/shorts/{id} for nonexistent short returns error."""
-        # Note: API has a bug where it throws AttributeError for None
-        # This test documents current behavior
-        try:
-            response = api_client.get('/api/shorts/999999999')
-            assert response.status_code == 404
-        except AttributeError:
-            # Expected behavior due to impl bug (short is None)
-            pass
 
 
 class TestShortCRUDLifecycle(BaseAPITest):

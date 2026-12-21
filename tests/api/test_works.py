@@ -469,11 +469,6 @@ class TestWorksRead(BaseAPITest):
         for field in expected_fields:
             assert field in data, f"Work missing field '{field}'"
 
-    def test_get_nonexistent_work(self, api_client):
-        """GET /api/works/{id} should return error for invalid ID."""
-        response = api_client.get('/api/works/999999999')
-        assert response.status_code == 404
-
 
 class TestWorksDelete(BaseAPITest):
     """Tests for deleting works."""

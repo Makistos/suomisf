@@ -124,11 +124,6 @@ class TestMagazineGet(BaseAPITest):
         assert data['current_editors'] == []
         assert data['current_issue'] is None
 
-    def test_magazine_get_nonexistent(self, api_client):
-        """GET /api/magazines/{nonexistent} handles gracefully."""
-        response = api_client.get('/api/magazines/999999999')
-        assert response.status_code == 404
-
     def test_magazine_get_invalid_id(self, api_client):
         """GET /api/magazines/{invalid} returns 400."""
         response = api_client.get('/api/magazines/invalid')
@@ -275,11 +270,6 @@ class TestIssueGet(BaseAPITest):
                     i=data['next'])[0][0]
         assert data['prev_cover_number'] == prev == '1 / 2000'
         assert data['next_cover_number'] == nxt == '3 / 2000'
-
-    def test_issue_get_nonexistent(self, api_client):
-        """GET /api/issues/{nonexistent} handles gracefully."""
-        response = api_client.get('/api/issues/999999999')
-        assert response.status_code == 404
 
     def test_issue_get_invalid_id(self, api_client):
         """GET /api/issues/{invalid} returns 400."""

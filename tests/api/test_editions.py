@@ -420,20 +420,6 @@ class TestEditionsRead(BaseAPITest):
         for field in expected_fields:
             assert field in data, f"Edition missing field '{field}'"
 
-    def test_get_nonexistent_edition(self, api_client):
-        """GET /api/editions/{id} should return error for invalid ID."""
-        response = api_client.get('/api/editions/999999999')
-        assert response.status_code == 404
-
-
-class TestEditionsDelete(BaseAPITest):
-    """Tests for deleting editions."""
-
-    def test_delete_nonexistent_edition(self, admin_client):
-        """DELETE /api/editions/{id} should handle nonexistent edition."""
-        response = admin_client.delete('/api/editions/999999999')
-        assert response.status_code == 404
-
 
 class TestEditionsCopy(BaseAPITest):
     """Tests for copying editions."""

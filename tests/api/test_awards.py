@@ -116,11 +116,6 @@ class TestAwardGet(BaseAPITest):
         assert 'name' in award, "Award missing 'name'"
         assert award['name'] == 'Hugo', "Should be Hugo award"
 
-    def test_get_award_nonexistent(self, api_client):
-        """GET /api/awards/{id} for nonexistent award returns 404."""
-        response = api_client.get('/api/awards/999999')
-        assert response.status_code == 404
-
 
 class TestAwardsByType(BaseAPITest):
     """Tests for GET /api/awards/type/{award_type} endpoint."""

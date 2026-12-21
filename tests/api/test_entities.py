@@ -74,11 +74,6 @@ class TestWorks(BaseAPITest):
         response.assert_success()
         snapshot_manager.assert_matches_snapshot('work_1', response.json)
 
-    def test_get_work_not_found(self, api_client):
-        """GET /api/works/{id} should return 404 for invalid ID."""
-        response = api_client.get('/api/works/999999999')
-        response.assert_status(404)
-
 
 # ---------------------------------------------------------------------------
 # Editions
@@ -106,11 +101,6 @@ class TestEditions(BaseAPITest):
         response = api_client.get('/api/editions/1')
         response.assert_success()
         snapshot_manager.assert_matches_snapshot('edition_1', response.json)
-
-    def test_get_edition_not_found(self, api_client):
-        """GET /api/editions/{id} should return error for invalid ID."""
-        response = api_client.get('/api/editions/999999999')
-        assert response.status_code == 404
 
 
 # ---------------------------------------------------------------------------
@@ -140,11 +130,6 @@ class TestPeople(BaseAPITest):
         response.assert_success()
         snapshot_manager.assert_matches_snapshot('person_1', response.json)
 
-    def test_get_person_not_found(self, api_client):
-        """GET /api/people/{id} should return error for invalid ID."""
-        response = api_client.get('/api/people/999999999')
-        assert response.status_code == 404
-
 
 # ---------------------------------------------------------------------------
 # Short Stories
@@ -172,11 +157,6 @@ class TestShorts(BaseAPITest):
         response = api_client.get('/api/shorts/1')
         response.assert_success()
         snapshot_manager.assert_matches_snapshot('short_1', response.json)
-
-    def test_get_short_not_found(self, api_client):
-        """GET /api/shorts/{id} should return 404 for non-existent ID."""
-        response = api_client.get('/api/shorts/999999999')
-        assert response.status_code == 404
 
 
 # ---------------------------------------------------------------------------

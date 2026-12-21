@@ -89,11 +89,6 @@ class TestPublisherGet(BaseAPITest):
         assert 'id' in data, "Publisher missing 'id'"
         assert 'name' in data, "Publisher missing 'name'"
 
-    def test_publisher_get_nonexistent(self, api_client):
-        """GET /api/publishers/{nonexistent} handles gracefully."""
-        response = api_client.get('/api/publishers/999999999')
-        assert response.status_code == 404
-
     def test_publisher_get_invalid_id(self, api_client):
         """GET /api/publishers/{invalid} returns 400."""
         response = api_client.get('/api/publishers/invalid')
@@ -207,11 +202,6 @@ class TestPubSeriesGet(BaseAPITest):
         data = response.data
         assert 'id' in data, "PubSeries missing 'id'"
         assert 'name' in data, "PubSeries missing 'name'"
-
-    def test_pubseries_get_nonexistent(self, api_client):
-        """GET /api/pubseries/{nonexistent} handles gracefully."""
-        response = api_client.get('/api/pubseries/999999999')
-        assert response.status_code == 404
 
     def test_pubseries_get_invalid_id(self, api_client):
         """GET /api/pubseries/{invalid} returns 400."""
@@ -333,11 +323,6 @@ class TestBookSeriesGet(BaseAPITest):
         url = f'/api/bookseries/{MULTI_AUTHOR_BOOKSERIES_ID}'
         response = api_client.get(url)
         response.assert_success()
-
-    def test_bookseries_get_nonexistent(self, api_client):
-        """GET /api/bookseries/{nonexistent} handles gracefully."""
-        response = api_client.get('/api/bookseries/999999999')
-        assert response.status_code == 404
 
     def test_bookseries_get_invalid_id(self, api_client):
         """GET /api/bookseries/{invalid} returns 400."""
