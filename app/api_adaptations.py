@@ -10,8 +10,9 @@ from app import app
 from app.api_helpers import make_api_response
 from app.api_jwt import jwt_admin_required
 from app.impl_adaptations import (adaptation_listing, adaptations_edit,
-                                  owner_adaptations, remove_adaptation,
-                                  save_adaptation, wikidata_adaptation)
+                                  owner_adaptations, person_adaptations,
+                                  remove_adaptation, save_adaptation,
+                                  wikidata_adaptation)
 
 
 @app.route('/api/adaptations', methods=['get'])
@@ -67,6 +68,27 @@ def api_adaptations() -> Response:
     story's link is the series' (as its via on the work page).
     """
     return make_api_response(adaptation_listing())
+
+
+@app.route('/api/people/<int:personid>/adaptations', methods=['get'])
+def api_person_adaptations(personid: int) -> Response:
+    """
+    @api {get} /api/people/:id/adaptations Henkilön sovitukset
+    @apiName Get Person Adaptations
+    @apiGroup Adaptation
+    @apiPermission none
+    @apiDescription The /api/adaptations items connected to one person,
+    in the same shape: works and short stories the person or a pen name
+    of theirs (alias.realname = the person) wrote (role Kirjoittaja;
+    editors, translators and Esiintyy don't count), and book series
+    items with such a work among their works. [] when there are none:
+    the listing is built only when one of those works or stories, or a
+    series in the chain of the works' series, has an adaptation tag.
+    @apiParam {Number} id Person's id.
+    @apiSuccess {Object[]} items As in /api/adaptations.
+    @apiError (404) NotFound "Henkilöä ei löydy." for an unknown id.
+    """
+    return make_api_response(person_adaptations(personid))
 
 
 @app.route('/api/works/<int:workid>/adaptations', methods=['get'])

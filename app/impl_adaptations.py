@@ -19,7 +19,7 @@ import json
 import os
 import re
 from typing import (Any, Callable, Dict, Iterator, List, Literal, Mapping,
-                    Optional, Tuple, Type)
+                    Optional, Set, Tuple, Type)
 
 from sqlalchemy import func, text, tuple_
 from sqlalchemy.orm import selectinload
@@ -34,9 +34,10 @@ from app.adaptation_sources import (NOT_AN_ADAPTATION, AdaptationData,
 from app.impl import ResponseType
 from app.impl_links import links_old_value
 from app.impl_logs import log_changes, log_tag_change
-from app.orm_decl import (Adaptation, Bookseries, BookseriesLink,
-                          BookseriesTag, Log, ShortStory, StoryLink,
-                          StoryTag, Tag, Work, WorkLink, WorkTag,
+from app.orm_decl import (Adaptation, Alias, Bookseries, BookseriesLink,
+                          BookseriesTag, Log, Person, ShortStory,
+                          StoryContributor, StoryLink, StoryTag, Tag, Work,
+                          WorkContributor, WorkLink, WorkTag,
                           _work_shortstory_view)
 from app.route_helpers import new_session
 from app.thumbnails import thumb_src
@@ -827,72 +828,140 @@ def adaptation_listing() -> ResponseType:
     to the series. """
     session = new_session()
     try:
-        # each kind of data in one query: a fixed number of queries
-        # however many works and series there are
-        tagged = Tag.id.in_(list(ADAPTATION_TAGS))
-        works = session.query(Work).filter(Work.tags.any(tagged)).options(
-            selectinload(Work.links), selectinload(Work.tags),
-            selectinload(Work.genres),
-            selectinload(Work.bookseries)).all()
-        works = [w for w in works if _parsed_links(w)]
-        series = {s.id: s for s in session.query(Bookseries).filter(
-            Bookseries.tags.any(tagged)).options(
-                selectinload(Bookseries.links),
-                selectinload(Bookseries.tags)).all() if _parsed_links(s)}
-        stories = [s for s in session.query(ShortStory).filter(
-            ShortStory.tags.any(tagged)).options(
-                selectinload(ShortStory.links),
-                selectinload(ShortStory.tags),
-                selectinload(ShortStory.genres),
-                selectinload(ShortStory.authors),
-                selectinload(ShortStory.works)).all() if _parsed_links(s)]
-        stories_in = _stories_in(stories)
-        parents: Dict[int, Optional[int]] = dict(session.query(
-            Bookseries.id, Bookseries.parent_id).all())
-        series_links = {sid: _owned_links('bookseries', s)
-                        for sid, s in series.items()}
-
-        def chain_links(start: Optional[int]) -> List[OwnedLink]:
-            return [link for sid in _chain_ids(start, parents)
-                    for link in series_links.get(sid, [])]
-        # the tagged works' links, loaded once for both kinds of item
-        work_links = {w.id: _owned_links('work', w) for w in works}
-
-        def links_of(tree: List[int],
-                     members: List[Any]) -> List[OwnedLink]:
-            return _tree_links(_chain_ids(tree[0], parents), tree, members,
-                               series_links, work_links, stories_in)
-        rows = _rows_for(session, [
-            p for w in works for p in _parsed_links(w)] + [
-            link for links in series_links.values() for link in links] + [
-            p for s in stories for p in _parsed_links(s)])
-        members = _series_works(session, series, parents)
-        # one pass for both kinds of item: the query count stays fixed
-        covers = _covers(session, works + [
-            w for w in members if w.id not in work_links])
-        result = []
-        for work in works:
-            lines = _own_lines(
-                work_links[work.id] + chain_links(work.bookseries_id)
-                + stories_in.get(work.id, []),
-                rows, _owner('work', work))
-            if not lines:
-                continue
-            result.append(_work_item(work, lines, covers.get(work.id)))
-        result += _series_items(series, parents, members, rows, links_of,
-                                covers)
-        for story in stories:
-            lines = _story_lines(
-                _owned_links('story', story) + [
-                    link for w in story.works
-                    for link in work_links.get(w.id, [])
-                    + chain_links(w.bookseries_id)],
-                rows, _owner('story', story))
-            if lines:
-                result.append(_story_item(story, lines))
+        result = _listing_items(session)
     except SQLAlchemyError as exp:
         app.logger.error(f'adaptation_listing: {exp}')
         return ResponseType('adaptation_listing: Tietokantavirhe.',
+                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
+    return ResponseType(result, HttpResponseCode.OK.value)
+
+
+def _listing_items(session: Any) -> List[Dict[str, Any]]:
+    """ The Sovitukset page's items (adaptation_listing). """
+    # each kind of data in one query: a fixed number of queries
+    # however many works and series there are
+    tagged = Tag.id.in_(list(ADAPTATION_TAGS))
+    works = session.query(Work).filter(Work.tags.any(tagged)).options(
+        selectinload(Work.links), selectinload(Work.tags),
+        selectinload(Work.genres),
+        selectinload(Work.bookseries)).all()
+    works = [w for w in works if _parsed_links(w)]
+    series = {s.id: s for s in session.query(Bookseries).filter(
+        Bookseries.tags.any(tagged)).options(
+            selectinload(Bookseries.links),
+            selectinload(Bookseries.tags)).all() if _parsed_links(s)}
+    stories = [s for s in session.query(ShortStory).filter(
+        ShortStory.tags.any(tagged)).options(
+            selectinload(ShortStory.links),
+            selectinload(ShortStory.tags),
+            selectinload(ShortStory.genres),
+            selectinload(ShortStory.authors),
+            selectinload(ShortStory.works)).all() if _parsed_links(s)]
+    stories_in = _stories_in(stories)
+    parents: Dict[int, Optional[int]] = dict(session.query(
+        Bookseries.id, Bookseries.parent_id).all())
+    series_links = {sid: _owned_links('bookseries', s)
+                    for sid, s in series.items()}
+
+    def chain_links(start: Optional[int]) -> List[OwnedLink]:
+        return [link for sid in _chain_ids(start, parents)
+                for link in series_links.get(sid, [])]
+    # the tagged works' links, loaded once for both kinds of item
+    work_links = {w.id: _owned_links('work', w) for w in works}
+
+    def links_of(tree: List[int],
+                 members: List[Any]) -> List[OwnedLink]:
+        return _tree_links(_chain_ids(tree[0], parents), tree, members,
+                           series_links, work_links, stories_in)
+    rows = _rows_for(session, [
+        p for w in works for p in _parsed_links(w)] + [
+        link for links in series_links.values() for link in links] + [
+        p for s in stories for p in _parsed_links(s)])
+    members = _series_works(session, series, parents)
+    # one pass for both kinds of item: the query count stays fixed
+    covers = _covers(session, works + [
+        w for w in members if w.id not in work_links])
+    result = []
+    for work in works:
+        lines = _own_lines(
+            work_links[work.id] + chain_links(work.bookseries_id)
+            + stories_in.get(work.id, []),
+            rows, _owner('work', work))
+        if not lines:
+            continue
+        result.append(_work_item(work, lines, covers.get(work.id)))
+    result += _series_items(series, parents, members, rows, links_of,
+                            covers)
+    for story in stories:
+        lines = _story_lines(
+            _owned_links('story', story) + [
+                link for w in story.works
+                for link in work_links.get(w.id, [])
+                + chain_links(w.bookseries_id)],
+            rows, _owner('story', story))
+        if lines:
+            result.append(_story_item(story, lines))
+    return result
+
+
+def _person_owners(session: Any, person_id: int
+                   ) -> Optional[Tuple[Set[int], Set[int]]]:
+    """ The ids of the works and stories the person or a pen name of
+    theirs wrote (role 1), or None when none of them, nor a series in
+    the chain of those works' series, has an adaptation tag: then the
+    listing need not be built. """
+    ids = [person_id] + [a.alias for a in session.query(Alias).filter(
+        Alias.realname == person_id)]
+    work_ids = {w for (w,) in session.query(WorkContributor.work_id).filter(
+        WorkContributor.person_id.in_(ids), WorkContributor.role_id == 1)}
+    story_ids = {s for (s,) in session.query(
+        StoryContributor.shortstory_id).filter(
+            StoryContributor.person_id.in_(ids),
+            StoryContributor.role_id == 1)}
+    tags = list(ADAPTATION_TAGS)
+    if work_ids and session.query(WorkTag.work_id).filter(
+            WorkTag.work_id.in_(work_ids),
+            WorkTag.tag_id.in_(tags)).first():
+        return work_ids, story_ids
+    if story_ids and session.query(StoryTag.shortstory_id).filter(
+            StoryTag.shortstory_id.in_(story_ids),
+            StoryTag.tag_id.in_(tags)).first():
+        return work_ids, story_ids
+    series_ids = {b for (b,) in session.query(Work.bookseries_id).filter(
+        Work.id.in_(work_ids), Work.bookseries_id.isnot(None))}
+    if series_ids:
+        parents: Dict[int, Optional[int]] = dict(session.query(
+            Bookseries.id, Bookseries.parent_id).all())
+        chains = {c for sid in series_ids for c in _chain_ids(sid, parents)}
+        if session.query(BookseriesTag.bookseries_id).filter(
+                BookseriesTag.bookseries_id.in_(chains),
+                BookseriesTag.tag_id.in_(tags)).first():
+            return work_ids, story_ids
+    return None
+
+
+def person_adaptations(person_id: int) -> ResponseType:
+    """ The Sovitukset items of one person's page: the listing's works
+    and stories they or a pen name of theirs wrote (role 1; editors,
+    translators and Esiintyy don't count) and book series with such a
+    work. """
+    session = new_session()
+    try:
+        if not session.query(Person.id).filter(
+                Person.id == person_id).first():
+            return ResponseType('Henkilöä ei löydy.',
+                                HttpResponseCode.NOT_FOUND.value)
+        owners = _person_owners(session, person_id)
+        if owners is None:
+            return ResponseType([], HttpResponseCode.OK.value)
+        work_ids, story_ids = owners
+        result = [item for item in _listing_items(session) if (
+            item['id'] in work_ids if item['owner_kind'] == 'work'
+            else item['id'] in story_ids if item['owner_kind'] == 'story'
+            else any(w['id'] in work_ids for w in item['works']))]
+    except SQLAlchemyError as exp:
+        app.logger.error(f'person_adaptations: {exp}')
+        return ResponseType('person_adaptations: Tietokantavirhe.',
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
     return ResponseType(result, HttpResponseCode.OK.value)
 
