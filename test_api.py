@@ -118,7 +118,6 @@ class SuomiSFAPITester:
         print("\n🔍 Testing Search Endpoints:")
         search_tests = [
             ("POST", "/searchworks", {"title": "test"}),
-            ("POST", "/searchshorts", {"title": "test"}),
         ]
 
         for method, path, data in search_tests:

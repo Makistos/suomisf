@@ -1,6 +1,6 @@
 # pylint: disable=too-many-lines
 """ API functions. """
-from typing import Any, Tuple, NewType, Union, List, Dict
+from typing import Any, NewType, Union, List, Dict
 import bleach
 from flask_jwt_extended import jwt_required
 from flask import request
@@ -13,7 +13,6 @@ from app.impl import (ResponseType, get_frontpage_data,
                       filter_languages,
                       filter_link_names, genre_list,
                       get_latest_covers)
-from app.api_errors import APIError
 from app.impl_editions import get_bindings
 from app.impl_people import (filter_aliases)
 from app.impl_users import (login_user, refresh_token, register_user,
@@ -62,57 +61,6 @@ def login_options(req: Any) -> Dict[str, Any]:
 
     return options
 
-
-def fix_operator(operator: str, value: str) -> Tuple[str, str]:
-    """
-    Fixes the operator and value for a given operation.
-
-    Args:
-        op (str): The operation to be fixed.
-        value (str): The value to be fixed.
-
-    Returns:
-        Tuple[str, str]: A tuple containing the fixed operator and value.
-
-    Raises:
-        APIError: If the operation is not valid.
-    """
-
-    if operator == 'equals':
-        return ('eq', value)
-    if operator == 'notequals':
-        return ('ne', value)
-    if operator == 'startsWith':
-        if value:
-            value = value + '%'
-        return ('ilike', value)
-    if operator == 'endsWith':
-        if value:
-            value = '%' + value
-        return ('ilike', value)
-    if operator == 'contains':
-        if value:
-            value = '%' + value + '%'
-        return ('ilike', value)
-    if operator == 'notContains':
-        if value:
-            value = '%' + value + '%'
-        # Needs special attention in filtering
-        return ('notContains', value)
-    if operator == 'lt':
-        return ('lt', value)
-    if operator == 'lte':
-        # SQLAlchemy's comparison methods are __le__ / __ge__.
-        return ('le', value)
-    if operator == 'gt':
-        return ('gt', value)
-    if operator == 'gte':
-        return ('ge', value)
-    if operator == 'in':
-        # Needs special attention in filtering
-        return ('in', value)
-    raise APIError(f'Invalid filter operation {operator}',
-                   HttpResponseCode.BAD_REQUEST.value)
 
 ###
 # User control related functions

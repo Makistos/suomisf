@@ -56,7 +56,7 @@ what they test, their parameter values, and expected behaviors.
 | test_auth.py | Authentication & authorization | 28 |
 | test_entities.py | Entity CRUD read operations | 42 |
 | test_not_found.py | Missing records (404) of every entity, malformed ids (400) | 21 |
-| test_filters.py | Filter & search endpoints | 31 |
+| test_filters.py | Filter & search endpoints | 29 |
 | test_related.py | Related/nested data endpoints | 8 |
 | test_stats.py | Statistics endpoints | 44 |
 | test_misc.py | Miscellaneous endpoints | 12 |
@@ -65,8 +65,8 @@ what they test, their parameter values, and expected behaviors.
 | test_work_shorts.py | Work shorts (omnibus) endpoint | 4 |
 | test_edition_shorts.py | Edition-short relationships | 10 |
 | test_person_shorts.py | Person-short relationships | 8 |
-| test_persons.py | Person endpoints (list, CRUD, related) | 18 |
-| test_shorts.py | Short story endpoints (types, CRUD, related) | 36 |
+| test_persons.py | Person endpoints (CRUD, related) | 14 |
+| test_shorts.py | Short story endpoints (types, CRUD, related) | 28 |
 | test_awards.py | Award endpoints (types, categories, filter, list counts) | 36 |
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 16 |
 | test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
@@ -84,7 +84,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_bookindex.py | GET /api/bookindex (paging, filters, sorting, own marks, tag) and /api/bookindex/stats | 33 |
 | api/test_publisherindex.py | GET /api/publisherindex (counts, years, magazines, order) | 5 |
 | api/test_tagindex.py | GET /api/tagindex (groups, letters, search, sort, unused tags, book series) | 10 |
-| api/test_peopleindex.py | GET /api/people/ bug fixes; GET /api/peopleindex (paging, counts per role, filters, sorts) | 15 |
+| api/test_peopleindex.py | GET /api/peopleindex (paging, counts per role, filters, sorts) | 10 |
 | api/test_pubseriespage.py | GET /api/pubseriesindex, /api/pubseries/:id/summary and /editions | 8 |
 | api/test_bookseriespage.py | GET /api/bookseriesindex, /api/bookseries/:id/summary (with its tags), the book index's series filter and orders | 10 |
 | api/test_bookseries_tags.py | Tags on book series: save, validation, PUT/DELETE /api/bookseries/:id/tags/:tagid, log, tag page, counts, merge, delete | 18 |
@@ -541,17 +541,6 @@ The answer for a record that doesn't exist, for every entity in one place
 - `{"author": "Asimov"}`: Search by author
 - `{"year": 2000}`: Search by year
 
-### TestSearchShorts (POST)
-
-| Test | Parameters | Description |
-|------|------------|-------------|
-| `test_searchshorts_returns_200` | title, author | Returns 200 |
-| `test_searchshorts_returns_list` | Same | Returns list |
-
-**Parameter Details:**
-- `{"title": "Muodonmuutos"}`: Published in many books
-- `{"author": "Kafka"}`: Search by author
-
 ---
 
 ## Related Data Tests
@@ -974,15 +963,6 @@ Tests for person-to-shortstory relationships via `/api/people/{id}/shorts`.
 Tests for person-related endpoints not covered by other test files.
 Includes list, articles, chiefeditor, issue-contributions, tags, and CRUD.
 
-### TestPersonList
-
-| Test | Description |
-|------|-------------|
-| `test_list_people_returns_200` | GET /api/people/ returns 200 |
-| `test_list_people_returns_paginated_data` | Response has pagination fields |
-| `test_list_people_with_sort` | Sorting parameters work |
-| `test_list_people_with_rows_limit` | Row limit returns data |
-
 ### TestPersonChiefEditor
 
 | Test | Description |
@@ -1167,18 +1147,6 @@ Verifies type field for specific shorts of different types.
 | `test_artikkeli_type` | Short 19 has Artikkeli (7) |
 | `test_type_field_structure` | Type has id and name keys |
 
-### TestSearchShortsByType
-
-Tests search filtering by story type.
-
-| Test | Description |
-|------|-------------|
-| `test_search_by_novelli_type` | Filter type=1 returns novellit |
-| `test_search_by_runo_type` | Filter type=4 returns runot |
-| `test_search_by_artikkeli_type` | Filter type=7 returns artikkelit |
-| `test_search_invalid_type` | Type=999 returns empty results |
-| `test_search_nonexistent_type` | Type=0 returns empty results |
-
 ### TestShortCRUDWithTypes
 
 Tests CRUD operations with story types (requires auth).
@@ -1198,14 +1166,6 @@ _short_create_data(title, type_id=None) -> dict
 ```
 Creates short story payload with required fields
 (title, contributors, genres, tags).
-
-### TestSearchShorts
-
-| Test | Description |
-|------|-------------|
-| `test_search_shorts_returns_200` | POST /api/searchshorts returns 200 |
-| `test_search_shorts_returns_data` | Returns search results |
-| `test_search_shorts_empty_query` | Handle empty query |
 
 ### TestShortContributorRealPerson (1 test)
 
@@ -2748,18 +2708,7 @@ count is its `worktag`, `storytag`, `articletag` and `bookseriestag` rows togeth
 
 **File:** `tests/api/test_peopleindex.py`
 
-The current list's bug fixes (`GET /api/people/`) and the new list page's endpoint (`GET /api/peopleindex`). Expected values come
-from SQL; `KING` = "King, Stephen".
-
-### TestOldListBugs (5 tests)
-
-| Test | Input | Assertions |
-|------|-------|------------|
-| `test_sort_by_work_count_both_ways` | sortField workcount, sortOrder -1 and 1 | 200; workcount descending (first > 0), then ascending |
-| `test_roles_filter` | filters_roles_value Kääntäjä, matchMode equals | 200; people found, each has the role |
-| `test_nationality_sort_follows_the_direction` | sortField nationality, sortOrder -1 | names descending |
-| `test_empty_years_last_when_newest_first` | sortField dob, sortOrder -1 | the first row has a birth year |
-| `test_match_mode_before_value` | name Asi startsWith, in both orders | the same total, > 0 |
+The people list page's endpoint (`GET /api/peopleindex`). Expected values come from SQL; `KING` = "King, Stephen".
 
 ### TestPeopleIndex (10 tests)
 

@@ -218,20 +218,11 @@ shown. `facets` returns, instead of works, what is still choosable for the filte
 the new suggestions page; the current page ignores it). Tag filters go in `tag_groups`: AND across the groups, OR within one.
 ### People
 
-#### GET /api/people
-Get a list of people with optional filtering.
-
 #### POST /api/people
 Create a new person. Requires admin authentication.
 
 #### PUT /api/people
 Update an existing person. Requires admin authentication.
-
-#### GET /api/people/
-The current people list (PrimeReact's lazy DataTable query string: `first`, `rows`, `page`, `sortField`, `sortOrder`,
-`filters_<field>_value` and `filters_<field>_matchMode`). Fixed 2026-11-28: sorting by `workcount` (works in any role) works in
-both directions; `filters_roles_value=<role name>` matches people with that role in any work, edition or story; the nationality
-sort follows the direction; years and nationality sort with empty values last; a `matchMode` may come before its `value`.
 
 #### GET /api/peopleindex
 One page of the people list for the new people list page. Public.
@@ -354,9 +345,6 @@ Get detailed information about a specific short story. Includes
 
 #### DELETE /api/shorts/{shortid}
 Delete a short story. Requires admin authentication.
-
-#### POST /api/searchshorts
-Search for short stories based on criteria.
 
 #### GET /api/shortindex
 One page of the short story index for the new index page: every story, filtered, sorted and paged. Public.

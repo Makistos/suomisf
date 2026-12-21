@@ -17,7 +17,7 @@ from app.impl_shortindex import short_index
 from app.impl_shorts import (get_similar_shorts,
                              story_tag_add,
                              story_tag_remove, story_updated,
-                             story_add, story_delete, get_short, search_shorts,
+                             story_add, story_delete, get_short,
                              get_short_types)
 
 
@@ -124,33 +124,6 @@ def api_shortindex() -> Response:
     awarded (1), sort (title|author|year|newest), page, rows (25|50).
     """
     return make_api_response(short_index(request.args.to_dict()))
-
-
-@app.route('/api/searchshorts', methods=['post'])
-def api_searchshorts() -> Response:
-    """
-    A function that handles the '/api/searchshorts' endpoint for the API.
-
-    This function is triggered when a POST request is made to the
-    '/api/searchshorts' endpoint. It expects a JSON payload in the request body
-    containing search parameters.
-
-    Parameters:
-        None
-
-    Returns:
-        Response: The response object containing the search results.
-
-    Raises:
-        None
-    """
-    # st = time.time()
-    params = json.loads(request.data)
-    retval = search_shorts(params)
-    # et = time.time()
-    # elapsed = str(et-st)
-    # app.logger.warn('SearchShorts: done in ' + elapsed + " s")
-    return make_api_response(retval)
 
 
 @app.route('/api/shorttypes', methods=['get'])

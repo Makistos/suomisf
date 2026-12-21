@@ -3,7 +3,6 @@ The paged short story index (GET /api/shortindex) for the new short story
 index page.
 
 Every story, filtered, sorted and paged on the server, with what a row shows.
-POST /api/searchshorts keeps serving the current page.
 """
 
 from typing import Any, Dict, List, Optional, Set

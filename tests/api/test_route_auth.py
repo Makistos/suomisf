@@ -21,7 +21,6 @@ PUBLIC_WRITE_ROUTES = {
     'api_register',
     'api_password_forgot',
     'api_password_reset',
-    'api_searchshorts',            # search term in the body
     'api_searchworks',             # search filters in the body
     'api_random_incomplete_work',  # read-only, filters in the body
     'api_pageview',                # anonymous page-view beacon

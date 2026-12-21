@@ -256,19 +256,5 @@ class TestSearchWorks(BaseAPITest):
 # Search Shorts (POST)
 # ---------------------------------------------------------------------------
 
-class TestSearchShorts(BaseAPITest):
-    """Tests for /api/searchshorts endpoint (POST)."""
-
-    @pytest.mark.parametrize('search_data', get_search_params('search_shorts'))
-    def test_searchshorts_returns_list(self, api_client, search_data):
-        """POST /api/searchshorts should return 200.
-
-        Also checks:
-        - POST /api/searchshorts should return a list.
-        """
-        response = api_client.post('/api/searchshorts', data=search_data)
-        response.assert_status(200)
-        response.assert_success().assert_data_is_list()
-
 
 # Note: FilterStories and FilterWorks tests are in test_stats.py

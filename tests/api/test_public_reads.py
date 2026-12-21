@@ -1,7 +1,7 @@
 """
 Public read paths no test reached (coverage plan step B4): front-page
-random picks, the change logs, country and language filters, the people
-list's filters and sorting, and setting a work's language on save.
+random picks, the change logs, country and language filters, and setting a
+work's language on save.
 """
 import pytest
 
@@ -59,80 +59,6 @@ def test_country_and_language_filters(api_client, path, expected):
     response = api_client.get(path)
     assert response.status_code == 200
     assert expected in [row['name'] for row in response.json]
-
-
-# ---------------------------------------------------------------------------
-# People list: the query string PrimeReact's lazy DataTable sends
-# ---------------------------------------------------------------------------
-
-def _people(api_client, query):
-    response = api_client.get(f'/api/people/?first=0&rows=20&{query}')
-    assert response.status_code == 200, response.json
-    return response.json
-
-
-def test_people_name_starts_with(api_client):
-    body = _people(
-        api_client,
-        'sortField=name&sortOrder=1'
-        '&filters_name_value=Asi&filters_name_matchMode=startsWith',
-    )
-    names = [p['name'] for p in body['people']]
-    assert names and all(n.lower().startswith('asi') for n in names)
-    assert names == sorted(names, key=str.lower) or names == sorted(names)
-    assert body['totalRecords'] >= len(names)
-
-
-def test_people_sorted_by_birth_year_descending(api_client):
-    body = _people(
-        api_client,
-        'sortField=dob&sortOrder=-1'
-        '&filters_dob_value=1920&filters_dob_matchMode=gte',
-    )
-    years = [p['dob'] for p in body['people']]
-    assert years and years == sorted(years, reverse=True)
-    assert all(y >= 1920 for y in years)
-
-
-@pytest.mark.parametrize('mode,check', [
-    ('lt', lambda y: y < 1920), ('lte', lambda y: y <= 1920),
-    ('gt', lambda y: y > 1920), ('gte', lambda y: y >= 1920),
-])
-def test_people_birth_year_comparisons(api_client, mode, check):
-    """lte and gte used to crash the list (no SQLAlchemy method by those
-    names).
-    """
-    body = _people(
-        api_client, f'filters_dob_value=1920&filters_dob_matchMode={mode}'
-    )
-    years = [p['dob'] for p in body['people']]
-    assert years and all(check(y) for y in years)
-
-
-def test_people_unknown_match_mode_is_400(api_client):
-    response = api_client.get(
-        '/api/people/?first=0&rows=5'
-        '&filters_dob_value=1920&filters_dob_matchMode=between'
-    )
-    assert response.status_code == 400
-
-
-def test_people_unknown_filter_field_is_400(api_client):
-    response = api_client.get(
-        '/api/people/?first=0&rows=5'
-        '&filters_password_value=x&filters_password_matchMode=equals'
-    )
-    assert response.status_code == 400
-
-
-def test_people_constraint_filter_form_is_400(api_client):
-    """The constraint form used to crash the list with a 500."""
-    response = api_client.get(
-        '/api/people/?first=0&rows=5&filters_name_operator=and'
-        '&filters_name_constraints_0_value=Asi'
-        '&filters_name_constraints_0_matchMode=startsWith'
-    )
-    assert response.status_code == 400
 
 
 # ---------------------------------------------------------------------------

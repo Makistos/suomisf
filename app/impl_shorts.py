@@ -1,9 +1,7 @@
 """ Functions related to short stories. """
 from typing import Dict, Any, List, Union
-from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from marshmallow import exceptions
-import bleach
 
 from app.impl import (ResponseType, check_int, get_join_changes,
                       add_language)
@@ -12,8 +10,6 @@ from app.impl_links import links_have_changed, links_old_value
 from app.impl_logs import log_changes, log_tag_change
 from app.route_helpers import new_session
 from app.orm_decl import (
-    Issue,
-    Magazine,
     ShortStory,
     StoryTag,
     StoryType,
@@ -25,9 +21,7 @@ from app.orm_decl import (
     EditionShortStory,
     StoryContributor,
     StoryLink,
-    Person,
 )
-from app.model_shortsearch import ShortSchemaForSearch
 from app.model import ShortSchema, StoryTypeSchema, ShortBriefSchema
 from app.impl_contributors import (update_short_contributors,
                                    contributors_have_changed,
@@ -220,114 +214,6 @@ def get_short(short_id: int) -> ResponseType:
                             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
 
     return ResponseType(retval, HttpResponseCode.OK.value)
-
-
-def search_shorts(params: Dict[str, str]) -> ResponseType:
-    """
-    Searches for short stories based on the given parameters.
-
-    Args:
-        params (Dict[str, str]): A dictionary containing the search parameters:
-            - author: Author name or alternate name
-            - title: Story title
-            - orig_name: Original story title
-            - pubyear_first: Earliest publication year
-            - pubyear_last: Latest publication year
-
-    Returns:
-        ResponseType: The response object containing the search results.
-    """
-    session = new_session()
-
-    # Start with base query
-    query = session.query(ShortStory).distinct()
-
-    # Add author filter if specified
-    if 'author' in params and params['author']:
-        author = bleach.clean(params['author'])
-        query = query.join(
-            StoryContributor,
-            ShortStory.id == StoryContributor.shortstory_id
-        ).join(Person, or_(
-            Person.id == StoryContributor.person_id,
-            Person.id == StoryContributor.real_person_id
-        )).filter(
-            or_(
-                Person.name.ilike(f'%{author}%'),
-                Person.alt_name.ilike(f'%{author}%')
-            )
-        )
-
-    # Add title filter
-    if 'title' in params and params['title']:
-        title = bleach.clean(params['title'])
-        query = query.filter(ShortStory.title.ilike(f'%{title}%'))
-
-    # Add original title filter
-    if 'orig_name' in params and params['orig_name']:
-        orig_name = bleach.clean(params['orig_name'])
-        query = query.filter(ShortStory.orig_name.ilike(f'%{orig_name}%'))
-
-    # Add publication year range filters
-    try:
-        if 'pubyear_first' in params and params['pubyear_first']:
-            year_first = int(bleach.clean(params['pubyear_first']))
-            query = query.filter(ShortStory.pubyear >= year_first)
-
-        if 'pubyear_last' in params and params['pubyear_last']:
-            year_last = int(bleach.clean(params['pubyear_last']))
-            query = query.filter(ShortStory.pubyear <= year_last)
-    except ValueError as exp:
-        app.logger.error(f'Invalid year format in search_shorts: {exp}')
-        return ResponseType(
-            'Virheellinen vuosiluku',
-            HttpResponseCode.BAD_REQUEST.value
-        )
-
-    if 'type' in params and params['type']:
-        typ = check_int(params['type'])
-        if typ is None:
-            app.logger.error(
-                f'Invalid type in search_shorts: {params["type"]}')
-            return ResponseType(
-                'Virheellinen tyyppi',
-                HttpResponseCode.BAD_REQUEST.value
-            )
-        query = query.filter(ShortStory.story_type == typ)
-
-    if 'magazine' in params and params['magazine']:
-        magazine = params['magazine']
-        query = query.join(IssueContent, ShortStory.id ==
-                           IssueContent.shortstory_id)\
-            .join(Issue, Issue.id == IssueContent.issue_id)\
-            .join(Magazine, Magazine.id == Issue.magazine_id)\
-            .filter(Magazine.id == magazine)
-
-    if 'awarded' in params and params['awarded'] and params['awarded'] != '0':
-        query = query.join(Awarded, ShortStory.id == Awarded.story_id)
-
-    # Add ordering
-    query = query.order_by(ShortStory.title)
-
-    try:
-        shorts = query.all()
-    except SQLAlchemyError as exp:
-        app.logger.error(f'Database error in search_shorts: {exp}')
-        return ResponseType(
-            f'Tietokantavirhe: {exp}',
-            HttpResponseCode.INTERNAL_SERVER_ERROR.value
-        )
-
-    try:
-        schema = ShortSchemaForSearch(many=True)
-        result = schema.dump(shorts)
-        return ResponseType(result, HttpResponseCode.OK.value)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error(f'Schema error in search_shorts: {exp}')
-        return ResponseType(
-            f'Skeemavirhe: {exp}',
-            HttpResponseCode.INTERNAL_SERVER_ERROR.value
-        )
 
 
 def story_add(data: Any) -> ResponseType:

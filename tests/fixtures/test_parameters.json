@@ -393,25 +393,6 @@
       }
     ]
   },
-  "search_shorts": {
-    "endpoint": "/api/searchshorts",
-    "method": "POST",
-    "description": "Search short stories with filters",
-    "parameters": [
-      {
-        "data": {
-          "title": "Muodonmuutos"
-        },
-        "note": "Julkaistu monessa kirjassa"
-      },
-      {
-        "data": {
-          "author": "Kafka"
-        },
-        "note": "Kafka"
-      }
-    ]
-  },
   "filter_stories": {
     "endpoint": "/api/stats/filterstories",
     "method": "POST",

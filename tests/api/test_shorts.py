@@ -228,91 +228,6 @@ class TestShortStoryTypeField(BaseAPITest):
         assert short['type']['name'] == 'Artikkeli'
 
 
-class TestSearchShortsByType(BaseAPITest):
-    """Tests for searching shorts filtered by story type.
-
-    POST /api/searchshorts with type parameter should
-    return only shorts of that type. This verifies the
-    story_type filter works correctly.
-    """
-
-    def test_search_by_novelli_type(self, api_client):
-        """Search with type=1 returns only novellit."""
-        response = api_client.post(
-            '/api/searchshorts',
-            data={'type': 1, 'title': 'a'}
-        )
-        response.assert_success()
-
-        data = response.data
-        assert isinstance(data, list)
-        assert len(data) > 0, (
-            "Should find novellit matching 'a'"
-        )
-        for short in data:
-            if 'type' in short and short['type']:
-                assert short['type']['id'] == 1, (
-                    f"Short {short['id']} has type "
-                    f"{short['type']['id']}, expected 1"
-                )
-
-    def test_search_by_runo_type(self, api_client):
-        """Search with type=4 returns only runot."""
-        response = api_client.post(
-            '/api/searchshorts',
-            data={'type': 4, 'title': 'a'}
-        )
-        response.assert_success()
-
-        data = response.data
-        assert isinstance(data, list)
-        for short in data:
-            if 'type' in short and short['type']:
-                assert short['type']['id'] == 4, (
-                    f"Short {short['id']} has type "
-                    f"{short['type']['id']}, expected 4"
-                )
-
-    def test_search_by_artikkeli_type(self, api_client):
-        """Search with type=7 returns only artikkelit."""
-        response = api_client.post(
-            '/api/searchshorts',
-            data={'type': 7, 'title': 'a'}
-        )
-        response.assert_success()
-
-        data = response.data
-        assert isinstance(data, list)
-        for short in data:
-            if 'type' in short and short['type']:
-                assert short['type']['id'] == 7, (
-                    f"Short {short['id']} has type "
-                    f"{short['type']['id']}, expected 7"
-                )
-
-    def test_search_invalid_type(self, api_client):
-        """Search with invalid type returns 400."""
-        response = api_client.post(
-            '/api/searchshorts',
-            data={'type': 'invalid'}
-        )
-        assert response.status_code == 400
-
-    def test_search_nonexistent_type(self, api_client):
-        """Search with nonexistent type returns empty."""
-        response = api_client.post(
-            '/api/searchshorts',
-            data={'type': 999, 'title': 'a'}
-        )
-        response.assert_success()
-
-        data = response.data
-        assert isinstance(data, list)
-        assert len(data) == 0, (
-            "Nonexistent type should return empty"
-        )
-
-
 class TestShortCRUDWithTypes(BaseAPITest):
     """CRUD lifecycle tests for different story types.
 
@@ -806,34 +721,6 @@ class TestShortCRUDLifecycle(BaseAPITest):
             )
         finally:
             admin_client.delete(f'/api/shorts/{short_id}')
-
-
-class TestSearchShorts(BaseAPITest):
-    """Tests for POST /api/searchshorts endpoint."""
-
-    def test_search_shorts_returns_200(self, api_client):
-        """POST /api/searchshorts should return 200."""
-        response = api_client.post('/api/searchshorts', data={
-            'title': 'test'
-        })
-        response.assert_success()
-
-    def test_search_shorts_returns_data(self, api_client):
-        """POST /api/searchshorts should return search results."""
-        response = api_client.post('/api/searchshorts', data={
-            'title': 'Sinisalo'
-        })
-        response.assert_success()
-
-        data = response.data
-        # May return list or dict with data
-        assert data is not None
-
-    def test_search_shorts_empty_query(self, api_client):
-        """POST /api/searchshorts with empty params."""
-        response = api_client.post('/api/searchshorts', data={})
-        # Should return 200 with empty or full results
-        assert response.status_code == 200
 
 
 # -------------------------------------------------------------------

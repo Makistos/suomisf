@@ -1,8 +1,7 @@
 """ People related stuff. """
 import asyncio
 from typing import Dict, Any, List, Union
-from operator import not_
-from sqlalchemy import func, or_
+from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 from marshmallow import exceptions
@@ -19,77 +18,12 @@ from app.orm_decl import (Alias, Article, Country, Edition, Issue,
                           PersonLink, Awarded, PersonLanguage, PersonTag, Tag,
                           IssueEditor, ArticlePerson, ArticleAuthor,
                           ShortStory, StoryContributor, Person,
-                          PersonImage, Pubseries, ContributorRole)
+                          PersonImage, Pubseries)
 from app.impl import (ResponseType, check_int, get_join_changes)
-from app.api_errors import APIError
 from app.impl_country import AddCountry
 from app.impl_links import links_have_changed, links_old_value
 from app.types import HttpResponseCode
 from app import app
-
-_allowed_person_fields = ['name', 'dob', 'dod',
-                          'nationality',
-                          'workcount', 'storycount',
-                          'roles',
-                          'global', 'roles']
-
-_person_relationships = {'nationality': 'name',
-                         'roles': 'name'}
-
-
-def _filter_person_query(table: Any,
-                         query: Any,
-                         key: str,
-                         raw_filters: Dict[str, Any],
-                         related_table: Any = None) -> Any:
-    """
-    Filter a person query based on the provided filters.
-
-    Args:
-        table (Any): The table to query.
-        query (Any): The query object.
-        key (str): The key to filter on.
-        raw_filters (Dict[str, Any]): The raw filters to apply.
-        related_table (Any, optional): The related table to join. Defaults to
-                                       None.
-
-    Returns:
-        Any: The filtered query object.
-    """
-    op = raw_filters['matchMode']
-    value = raw_filters['value']
-    if key in _person_relationships:
-        column = getattr(table, key, None)
-        related_key = _person_relationships[key]
-        related_col = getattr(related_table, related_key, None)
-        if related_col:
-            if op == 'in':
-                filt = query.join(column).filter(related_col.in_([value]))
-            else:
-                attr = list(filter(lambda e: hasattr(related_col, e % op), [
-                    '%s', '%s_', '__%s__']))[0] % op
-                filt = getattr(related_col, attr)(value)
-        if op == 'notContains':
-            query = query.join(column).filter(not_(filt))
-        else:
-            query = query.join(column).filter(filt)
-    else:
-        column = getattr(table, key, None)
-        if column and op == 'in':
-            filt = column.in_(value)
-        else:
-            if op == 'notContains':
-                op_ = 'ilike'
-            else:
-                op_ = op
-            attr = list(filter(lambda e: hasattr(column, e % op_), [
-                '%s', '%s_', '__%s__']))[0] % op_
-            filt = getattr(column, attr)(value)
-        if op == 'notContains':
-            query = query.filter(~filt)
-        else:
-            query = query.filter(filt)
-    return query
 
 
 def _set_nationality(
@@ -237,124 +171,6 @@ def get_person_real_names(person_id: int) -> ResponseType:
             HttpResponseCode.INTERNAL_SERVER_ERROR.value)
     schema = PersonBriefSchema(only=('id', 'name'), many=True)
     return ResponseType(schema.dump(persons), HttpResponseCode.OK.value)
-
-
-def _people_with_role(session: Any, role_name: Any) -> Any:
-    """Ids of the people with the named role in a work, edition or story."""
-    roles = session.query(ContributorRole.id).filter(
-        ContributorRole.name == str(role_name))
-    return session.query(WorkContributor.person_id).filter(
-        WorkContributor.role_id.in_(roles)).union(
-        session.query(EditionContributor.person_id).filter(
-            EditionContributor.role_id.in_(roles)),
-        session.query(StoryContributor.person_id).filter(
-            StoryContributor.role_id.in_(roles)))
-
-
-def list_people(params: Dict[str, Any]) -> ResponseType:
-    """
-    List people based on the given parameters and return the response.
-
-    Args:
-        params (Dict[str, Any]): A dictionary containing the parameters for
-                                 filtering, sorting, and pagination.
-
-    Returns:
-        ResponseType: A response object containing the list of people and other
-                      metadata.
-
-    Raises:
-        APIError: If an invalid filter field is provided.
-        SQLAlchemyError: If there is an error in the database query.
-        exceptions.MarshmallowError: If there is an error in the serialization
-                                     schema.
-    """
-    d: Dict[str, Union[int, List[str]]] = {}
-    session = new_session()
-    try:
-        people = session.query(Person)
-        # Filter
-        for field, filters in params.items():
-            if isinstance(filters, dict):
-                if field not in _allowed_person_fields:
-                    raise APIError(f'Invalid filter field {field}',
-                                   HttpResponseCode.BAD_REQUEST.value)
-                if 'value' not in filters:
-                    # e.g. PrimeReact's constraint form
-                    # (filters_name_constraints_0_value=...); only the
-                    # filters_<field>_value / _matchMode form is supported.
-                    raise APIError(f'Unsupported filter format for {field}',
-                                   HttpResponseCode.BAD_REQUEST.value)
-                if filters['value']:
-                    if (
-                        field in ('dob', 'dod')
-                        and filters['value']
-                        and len(filters['value']) < 4
-                    ):
-                        filters['value'] = filters['value'].ljust(4, '0')
-                    if field == 'roles':
-                        # roles is a computed property, not a column: match
-                        # the people with that role in any contributor
-                        # table (it used to give a 500 for every role)
-                        people = people.filter(Person.id.in_(
-                            _people_with_role(session, filters['value'])))
-                    elif field == 'nationality':
-                        people = _filter_person_query(
-                            Person, people, field, filters, Country)
-                    else:
-                        people = _filter_person_query(
-                            Person, people, field, filters)
-        count = len(people.all())
-
-        # Sort: in the requested direction, empty values last
-        if 'sortField' in params:
-            sort_field = params['sortField']
-            ascending = params.get('sortOrder') == '1'
-
-            def ordered(col: Any) -> Any:
-                return (col.asc() if ascending else col.desc()).nulls_last()
-            if sort_field in ['name', 'dob', 'dod']:
-                people = people.order_by(ordered(getattr(Person, sort_field)),
-                                         Person.id)
-            elif sort_field == 'nationality':
-                people = people.outerjoin(
-                    Country, Country.id == Person.nationality_id)\
-                    .order_by(ordered(Country.name), Person.name)
-            elif sort_field == 'workcount':
-                # the same count as the workcount field (works in any
-                # role); it used to aggregate without GROUP BY (a 500)
-                works = session.query(
-                    WorkContributor.person_id.label('pid'),
-                    func.count(func.distinct(WorkContributor.work_id))
-                    .label('n')).group_by(WorkContributor.person_id)\
-                    .subquery()
-                people = people.outerjoin(works, works.c.pid == Person.id)\
-                    .order_by(ordered(func.coalesce(works.c.n, 0)),
-                              Person.name)
-
-        # Pagination, inside the try: the query runs here
-        if 'rows' in params:
-            if 'page' not in params:
-                params['page'] = 0
-            start = int(params['rows']) * (int(params['page']))
-            end = int(params['rows']) * (int(params['page']) + 1)
-            people = people[start:end]
-    except SQLAlchemyError as exp:
-        app.logger.error('Exception in ListPeople: ' + str(exp))
-        return ResponseType('ListPeople: Tietokantavirhe.',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    # Serialize to JSON
-    try:
-        schema = PersonBriefSchema(many=True)
-        d['people'] = schema.dump(people)
-    except exceptions.MarshmallowError as exp:
-        app.logger.error('ListPeople schema error: ' + str(exp))
-        return ResponseType('ListPeople: Skeemavirhe.',
-                            HttpResponseCode.INTERNAL_SERVER_ERROR.value)
-
-    d['totalRecords'] = count
-    return ResponseType(d, HttpResponseCode.OK.value)
 
 
 def _person_page_loaders() -> List[Any]:

@@ -1,11 +1,8 @@
 """ API related functions for people. """
 
 import json
-from typing import Any, Dict
 import bleach
 from flask import Response, request
-from app.api import fix_operator
-from app.api_errors import APIError
 from app.api_helpers import make_api_response
 
 from app.impl import ResponseType
@@ -13,7 +10,6 @@ from app.impl_peopleindex import people_index
 from app.impl_people import (filter_people, get_person_articles,
                              get_person_issue_contributions,
                              get_person_real_names,
-                             list_people,
                              person_add,
                              person_chiefeditor,
                              person_update, get_person, person_delete,
@@ -103,108 +99,6 @@ def api_peopleindex() -> Response:
         that can't be used.
     """
     return make_api_response(people_index(request.args.to_dict()))
-
-
-@app.route('/api/people/', methods=['get'])
-def api_getpeople() -> Response:
-
-    """
-    This function receives parameters in the form of
-    first=50&...filters_name_operator=1&filters_name_constraints_value=null..
-    I.e. the original dictionary has been translated into variables. The
-    Javascript dictionary looks like this:
-    {
-        first: 0,
-        rows: 50,
-        page: 0,
-        sortField: "name",
-        sortOrder: 1,
-        multiSortMeta: null,
-        filters: {
-            global: { value: null, matchMode: FilterMatchMode.CONTAINS },
-            name: { operator: FilterOperator.AND,
-                    constraints: [
-                      { value: null,
-                        matchMode: FilterMatchMode.STARTS_WITH
-                      }
-                    ]
-                  },
-            dob: { operator: FilterOperator.AND,
-                   constraints: [
-                     { value: null,
-                       matchMode: FilterMatchMode.EQUALS
-                     }
-                   ]
-                  },
-            dod: { operator: FilterOperator.AND,
-                   constraints: [
-                      { value: null,
-                        matchMode: FilterMatchMode.EQUALS
-                      }
-                   ]
-                 },
-            nationality: { value: null, matchMode: FilterMatchMode.EQUALS },
-            work_count: { value: null, matchMode: FilterMatchMode.EQUALS },
-            story_count: { value: null, matchMode: FilterMatchMode.EQUALS },
-            roles: { value: null, matchMode: FilterMatchMode.EQUALS }
-        }
-    }
-    This function will translate the parameter list back to a similar Python
-    dict.
-    Those constants in the list are explained in the implementation function,
-    but they are simple self-explaining strings.
-    """
-
-    url_params = request.args.to_dict()
-    params: Dict[str, Any] = {}
-    for (param, value) in url_params.items():
-        # param, value = p.split('=')
-        if value in ('null', 'undefined'):
-            value = None
-        if '_' not in param and param != 'filters':
-            # This takes care of the first six parameters.
-            params[param] = value
-        else:
-            # In effect we have two situations here: either a parameter that
-            # has a simple value, like filters_global_value=null or a
-            # constraint e.g. filters_name_constraints_0_value=null.
-            parts = param.split('_')
-            # Filters is the only word these parameters
-            # start with so we can skip that
-            filter_field = parts[1]  # global, name, dob, etc.
-            filter_name = parts[2]   # value, operator, constraints, etc.
-            if filter_field not in params:
-                params[filter_field] = {}
-            if filter_name == 'constraints':
-                constraint_num = int(parts[3])  # 0, 1...
-                constraint_name = parts[4]  # value or matchmode
-                if 'constraints' not in params[filter_field]:
-                    params[filter_field]['constraints'] = [{}]
-                if len(params[filter_field]['constraints']) < constraint_num:
-                    # Array values might be in wrong order
-                    len_inc = constraint_num - \
-                        len(params[filter_field]['constraints'])
-                    for _ in range(len_inc):
-                        params[filter_field]['constraints'].append([{}])
-                params[filter_field][
-                    'constraints'][constraint_num][constraint_name] = value
-            else:
-                params[filter_field][filter_name] = value
-    # The operator is applied once every parameter is read: a matchMode
-    # before its value used to give a 500.
-    for filters in params.values():
-        if isinstance(filters, dict) and 'matchMode' in filters:
-            try:
-                (filters['matchMode'], filters['value']) = fix_operator(
-                    filters['matchMode'], filters.get('value'))
-            except APIError as exp:
-                return make_api_response(ResponseType(exp.message, exp.code))
-    try:
-        retval = list_people(params)
-    except APIError as exp:
-        app.logger.info(f'api_listpeople: {exp.message}')
-        return make_api_response(ResponseType(exp.message, exp.code))
-    return make_api_response(retval)
 
 
 @app.route('/api/people/<person_id>', methods=['get'], strict_slashes=False)

@@ -1,9 +1,9 @@
 """
 SuomiSF API: the paged short story index (GET /api/shortindex).
 
-The new short story index (docs/ui-redesign/pages/short-index.md in the
-frontend): every story, filtered, sorted and paged on the server. POST
-/api/searchshorts stays for the current page. Expected values come from SQL.
+The short story index (docs/ui-redesign/pages/short-index.md in the
+frontend): every story, filtered, sorted and paged on the server. Expected
+values come from SQL.
 """
 
 from sqlalchemy import text

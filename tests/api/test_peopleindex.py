@@ -1,9 +1,7 @@
 """
 SuomiSF API: the people list.
 
-GET /api/people/ is the current page's list (PrimeReact's query string); the
-bugs found while planning the new list are fixed there (owner, 2026-11-22).
-GET /api/peopleindex is the new list page's endpoint (docs/ui-redesign/pages/
+GET /api/peopleindex is the list page's endpoint (docs/ui-redesign/pages/
 people-list.md in the frontend): readable parameters and each person's own
 counts per production role. Expected values come from SQL.
 """
@@ -23,51 +21,10 @@ def _rows(sql, **params):
         session.close()
 
 
-def _old(client, query):
-    response = client.get(f'/api/people/?first=0&rows=20&{query}')
-    assert response.status_code == 200, response.json
-    return response.json
-
-
 def _new(client, query=''):
     response = client.get(f'/api/peopleindex{query}')
     response.assert_status(200)
     return response.data
-
-
-class TestOldListBugs:
-    """The current page's list: the four bugs in people-list.md."""
-
-    def test_sort_by_work_count_both_ways(self, api_client):
-        most = _old(api_client, 'sortField=workcount&sortOrder=-1')['people']
-        counts = [p['workcount'] for p in most]
-        assert counts == sorted(counts, reverse=True) and counts[0] > 0
-        least = _old(api_client, 'sortField=workcount&sortOrder=1')['people']
-        counts = [p['workcount'] for p in least]
-        assert counts == sorted(counts)
-
-    def test_roles_filter(self, api_client):
-        body = _old(api_client,
-                    'filters_roles_value=K%C3%A4%C3%A4nt%C3%A4j%C3%A4'
-                    '&filters_roles_matchMode=equals')
-        assert body['totalRecords'] > 0
-        assert all('Kääntäjä' in p['roles'] for p in body['people'])
-
-    def test_nationality_sort_follows_the_direction(self, api_client):
-        down = _old(api_client, 'sortField=nationality&sortOrder=-1')['people']
-        names = [p['nationality']['name'] for p in down if p['nationality']]
-        assert names and names == sorted(names, reverse=True)
-
-    def test_empty_years_last_when_newest_first(self, api_client):
-        people = _old(api_client, 'sortField=dob&sortOrder=-1')['people']
-        assert people[0]['dob'] is not None
-
-    def test_match_mode_before_value(self, api_client):
-        a = _old(api_client, 'filters_name_value=Asi'
-                 '&filters_name_matchMode=startsWith')
-        b = _old(api_client, 'filters_name_matchMode=startsWith'
-                 '&filters_name_value=Asi')
-        assert a['totalRecords'] == b['totalRecords'] > 0
 
 
 COUNTS = {

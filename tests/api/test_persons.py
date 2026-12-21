@@ -42,46 +42,6 @@ BASIC_PERSON_ID = 1
 # Test classes
 # -------------------------------------------------------------------
 
-class TestPersonList(BaseAPITest):
-    """Tests for GET /api/people/ list endpoint."""
-
-    def test_list_people_returns_200(self, api_client):
-        """GET /api/people/ should return 200."""
-        response = api_client.get('/api/people/')
-        response.assert_success()
-
-    def test_list_people_returns_paginated_data(self, api_client):
-        """GET /api/people/ should return paginated response."""
-        response = api_client.get('/api/people/?first=0&rows=10')
-        response.assert_success()
-
-        data = response.data
-        # Response may have 'data' and 'totalRecords' for pagination
-        if isinstance(data, dict):
-            if 'data' in data:
-                assert isinstance(data['data'], list)
-            if 'totalRecords' in data:
-                assert isinstance(data['totalRecords'], int)
-        elif isinstance(data, list):
-            # Some endpoints return list directly
-            assert len(data) <= 10
-
-    def test_list_people_with_sort(self, api_client):
-        """GET /api/people/ with sort parameters."""
-        response = api_client.get(
-            '/api/people/?first=0&rows=5&sortField=name&sortOrder=1'
-        )
-        response.assert_success()
-
-    def test_list_people_with_rows_limit(self, api_client):
-        """GET /api/people/ with rows limit returns limited results."""
-        response = api_client.get('/api/people/?first=0&rows=5')
-        response.assert_success()
-
-        data = response.data
-        # Verify we get data back (format depends on implementation)
-        assert data is not None
-
 
 class TestPersonChiefEditor(BaseAPITest):
     """Tests for GET /api/people/{id}/chiefeditor endpoint."""
