@@ -1,14 +1,37 @@
 """ Configuration file. """
 import os
+from typing import Any, List, Mapping
 # from dotenv import load_dotenv
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 imagedir = os.path.join(basedir, 'app', 'static', 'images')
 
+# For development only: anyone can read it in the public repo.
+DEFAULT_SECRET_KEY = 'you-will-never-guess'
+
+
+def require_secrets(settings: Mapping[str, Any]) -> None:
+    """
+    Stop a production start without the app's own secret keys. SECRET_KEY
+    signs password-reset links and JWT_SECRET_TOKEN logins.
+
+    Raises:
+        RuntimeError: names the missing keys as they are written in .env.
+    """
+    missing: List[str] = []
+    if settings.get('SECRET_KEY') in (None, '', DEFAULT_SECRET_KEY):
+        missing.append('SECRET_KEY')
+    if not settings.get('JWT_SECRET_KEY'):
+        missing.append('JWT_SECRET_TOKEN')
+    if missing:
+        raise RuntimeError(
+            f"Not starting in production: set {' and '.join(missing)} "
+            'in .env. Use a long random value.')
+
 
 class Config(object):
     """ Base configuration class. """
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'you-will-never-guess'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or DEFAULT_SECRET_KEY
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_TOKEN')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     LOG_TO_STDOUT = os.environ.get('LOG_TO_STDOUT')
@@ -47,7 +70,7 @@ class Config(object):
 
 class DevConfig(Config):  # pylint: disable=too-few-public-methods
     """ Development configuration class. """
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'you-will-never-guess'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or DEFAULT_SECRET_KEY
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_TOKEN')
     DEBUG = True
     SQLALCHEMY_ECHO = True
@@ -63,7 +86,7 @@ class ProdConfig(Config):  # pylint: disable=too-few-public-methods
     """ Production configuration class. """
     DEBUG = False
     SQLALCHEMY_ECHO = False
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'you-will-never-guess'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or DEFAULT_SECRET_KEY
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_TOKEN')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
@@ -76,7 +99,7 @@ class ProdConfig(Config):  # pylint: disable=too-few-public-methods
 
 class StagingConfig(Config):  # pylint: disable=too-few-public-methods
     """ Staging configuration class. """
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'you-will-never-guess'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or DEFAULT_SECRET_KEY
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_TOKEN')
     DEBUG = True
     SQLALCHEMY_ECHO = True
@@ -90,7 +113,7 @@ class StagingConfig(Config):  # pylint: disable=too-few-public-methods
 
 class TestingConfig(Config):  # pylint: disable=too-few-public-methods
     """ Testing configuration class. """
-    SECRET_KEY = os.environ.get('SECRET_KEY') or 'you-will-never-guess'
+    SECRET_KEY = os.environ.get('SECRET_KEY') or DEFAULT_SECRET_KEY
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_TOKEN')
     DEBUG = True
     SQLALCHEMY_ECHO = True

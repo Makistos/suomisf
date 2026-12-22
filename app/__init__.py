@@ -27,6 +27,9 @@ if os.environ.get('TESTING'):
     app.config.from_object("config.TestingConfig")
 elif app.config['ENV'] == "production":
     app.config.from_object("config.ProdConfig")
+    # imported here: config reads the settings when it loads, after .env
+    from config import require_secrets
+    require_secrets(app.config)
 elif app.config['ENV'] == 'staging':
     app.config.from_object("config.StagingConfig")
 else:

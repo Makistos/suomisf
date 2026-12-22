@@ -78,6 +78,7 @@ what they test, their parameter values, and expected behaviors.
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
 | api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 34 |
+| test_startup_secrets.py | Production does not start without its secret keys | 7 |
 | test_edition_contributors.py | EditionContributor CRUD, migration integrity | 10 |
 | test_work_contributors.py | WorkContributor CRUD, migration integrity | 9 |
 | test_edition_work_link.py | Edition.work_id direct FK (Migration 004) | 10 |
@@ -1873,6 +1874,16 @@ JWT token. Requires Bearer token in Authorization header.
 | `test_me_admin_user_is_admin_true` | admin JWT | is_admin is True |
 | `test_me_admin_user_name_matches` | admin JWT | name == TEST_ADMIN_NAME |
 | `test_me_returns_401_without_token` | no token | Status 401 |
+
+### Starting without the secret keys (test_startup_secrets.py)
+
+Each test starts the app in a process of its own: invented keys, no `.env`,
+a database address nothing answers at.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_production_does_not_start_without_its_keys` | FLASK_ENV=production; SECRET_KEY missing, empty or the public default; JWT_SECRET_TOKEN missing; both missing | stops, the last line names exactly the missing keys, no key value in the output |
+| `test_check_lets_others_start` | production with both keys; development with none | the start goes on to the database |
 
 ### Whose ownership is saved (test_auth_user_data.py)
 
