@@ -57,6 +57,7 @@ Not on ISFDB; will need a different source (kirjasampo / Wikipedia).
 |----|-------|----------|-----------------------|
 | 13 | Atorox | — | Paras novelli [2] |
 | 22 | Finlandia-palkinto | — | Paras romaani [1] |
+| 46 | Kalevi Jäntin palkinto | Wikipedia | Paras kaunokirjallinen teos [1] |
 | 18 | Kosmoskynä | — | Elämäntyöpalkinto [0] |
 | 15 | Kuvastaja | — | Paras romaani [1] |
 | 35 | Lasten- ja nuortenkirjallisuuden Finlandia | — | — |

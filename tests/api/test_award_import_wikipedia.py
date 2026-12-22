@@ -374,3 +374,68 @@ def test_section_lists_missing_heading_is_skipped(mock_get):
         sections=[("No-Such-Heading", "Paras romaani")])
     assert parse_award_wikipedia_section_lists(source) == [
         ("No-Such-Heading", "Paras romaani", [])]
+
+
+KALEVI_JANTTI_EXCERPT = os.path.join(
+    os.path.dirname(__file__), "..", "fixtures", "awards",
+    "kalevi_jantti_excerpt.html")
+KALEVI_JANTTI = "Kalevi Jäntin palkinto"
+
+
+@patch("app.impl_award_import._get")
+def test_kalevi_jantti_pairs_the_lines_of_author_and_title_cells(mock_get):
+    # Captured from the real page: one row per year, a joint year's authors
+    # and books on lines (<br>) of their own.
+    with open(KALEVI_JANTTI_EXCERPT, encoding="utf-8") as fh:
+        mock_get.return_value = _resp(fh.read())
+    winners = parse_award_wikipedia_table(
+        WIKIPEDIA_AWARD_SOURCES[KALEVI_JANTTI])
+    assert [(w.year, w.title, w.author) for w in winners] == [
+        # one author, the books wrapped onto two lines
+        (1944, "Nuoruus sumussa", "Olavi Siippainen"),
+        (1944, "Loppuun saakka", "Olavi Siippainen"),
+        (1944, "Suuntana läntinen", "Olavi Siippainen"),
+        # 1957: "ei jaettu"
+        (1962, "Lakeus", "Väinö Kirstinä"),
+        (1962, "Huomenta kaupunki", "Pentti Konttinen"),
+        # two books by the second author
+        (1987, "Valon nälkä", "Tiina Kaila"),
+        (1987, "Yhden yön pysäkki", "Rosa Liksom"),
+        (1987, "Unohdettu vartti", "Rosa Liksom"),
+        (1993, "Pohjan hovi", "Jari Tervo"),
+        (1993, "Älä maksa lautturille", "Maarit Verronen"),
+        # 1995: given for the authors' whole output, no book named
+        (2012, "Keisarin tie", "Lassi Hyvärinen"),
+        (2012, "Teemestarin kirja", "Emmi Itäranta"),
+        (2012, "Väylä", "Mikko Myllylahti"),
+        (2013, "Pihkatappi", "Antti Heikkinen"),
+        (2013, "Mustat paperit", "Maija Muinonen"),
+        (2013, "Galtbystä länteen", "Leena Parkkinen"),
+        (2026, "Mola Mola", "Laura Airola"),
+        (2026, "Epifania", "Klaus Maunuksela"),
+        (2026, "Poissaoloharjoituksia", "Jonne Haapala"),
+        (2026, "Retiisisilmä", "Tiia Ketola"),
+    ]
+
+
+UNPAIRED_LINES_TABLE = """
+<html><body>
+<table class="wikitable">
+<tr><th>Vuosi</th><th>Kirjailija</th><th>Teos</th></tr>
+<tr><td>2001</td><td>Aino Aalto<br>Bertta Berg</td><td><i>Yksi</i>, <i>Kaksi</i></td></tr>
+</table>
+</body></html>
+"""
+
+
+@patch("app.impl_award_import._get")
+def test_title_lines_that_do_not_pair_with_authors_list_every_author(mock_get):
+    # Whose book it is cannot be told: "&" lets the matcher accept either.
+    mock_get.return_value = _resp(UNPAIRED_LINES_TABLE)
+    winners = parse_award_wikipedia_table(WikipediaTableSource(
+        url="https://example.invalid/x", match_kind="work",
+        author_col=1, title_col=2, cell_lines=True))
+    assert [(w.year, w.title, w.author) for w in winners] == [
+        (2001, "Yksi", "Aino Aalto & Bertta Berg"),
+        (2001, "Kaksi", "Aino Aalto & Bertta Berg"),
+    ]

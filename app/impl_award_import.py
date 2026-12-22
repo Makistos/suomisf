@@ -620,6 +620,9 @@ class WikipediaTableSource:
     # whose award_col cell reads award_text are winners.
     award_col: Optional[int] = None
     award_text: Optional[str] = None
+    # A joint year in one row, its authors and titles on lines (<br>) of
+    # their own: see _parse_cell_lines.
+    cell_lines: bool = False
     # layout "section_lists": one award with several categories, each a
     # "YYYY - Author: <i>Title</i> (...)" bullet list under its own heading
     # (heading_tag) - (heading id, local category name) pairs. See
@@ -734,6 +737,13 @@ WIKIPEDIA_AWARD_SOURCES: Dict[str, WikipediaTableSource] = {
             ("Kuopus", "Paras lasten- tai nuortenkirja"),
         ],
     ),
+    "Kalevi Jäntin palkinto": WikipediaTableSource(
+        url="https://fi.wikipedia.org/wiki/Kalevi_J%C3%A4ntin_palkinto",
+        match_kind="work",
+        author_col=1,
+        title_col=2,
+        cell_lines=True,
+    ),
 }
 
 # The local category assigned to each work-based Wikipedia-table award's
@@ -753,6 +763,8 @@ WIKIPEDIA_AWARD_CATEGORY = {
     "Portin novellikilpailu": "Paras novelli",
     "Booker-palkinto": "Paras romaani",
     "Newbery-mitali": "Paras nuortenkirja",
+    # one prize for any kind of literature: novels, stories, poems, essays
+    "Kalevi Jäntin palkinto": "Paras kaunokirjallinen teos",
 }
 
 # Wikipedia-table awards given for a FOREIGN work translated into Finnish:
@@ -771,6 +783,47 @@ _FOOTNOTE_RE = re.compile(r"\[\s*\d+\s*\]")
 # name (must contain a 4-digit year so it doesn't eat a genuine parenthetical
 # like "(Firstname Lastname)").
 _LIFESPAN_SUFFIX_RE = re.compile(r"\s*\([^)]*\d{4}[^)]*\)\s*$")
+
+
+def _cell_lines(cell: Any) -> List[List[Any]]:
+    """A table cell's nodes split at <br>, footnotes left out."""
+    lines: List[List[Any]] = [[]]
+    for node in cell.children:
+        if node.name == "br":
+            lines.append([])
+        elif node.name != "sup":
+            lines[-1].append(node)
+    return lines
+
+
+def _parse_cell_lines(year: int, author_cell: Any,
+                      title_cell: Any) -> List[ScrapedWinner]:
+    """
+    Winners of a row that holds a whole year: one author per line and that
+    author's book or books, in <i>, on the same line of the title cell.
+
+    When the lines do not pair up (one author's titles wrapped onto two
+    lines) every title gets all the authors, joined with "&", which the
+    matcher reads as "any of these". Text without a title in <i> ("omasta
+    tuotannostaan") names no book and gives no winner.
+    """
+    authors = [
+        name for line in _cell_lines(author_cell)
+        if (name := " ".join("".join(n.get_text() for n in line).split()))
+    ]
+    titles = []
+    for line in _cell_lines(title_cell):
+        found = []
+        for node in line:
+            if node.name:
+                found += [node] if node.name == "i" else node.find_all("i")
+        titles.append([" ".join(i.get_text().split()) for i in found])
+    if len(titles) == len(authors):
+        pairs = list(zip(authors, titles, strict=True))
+    else:
+        pairs = [(" & ".join(authors), sum(titles, []))]
+    return [ScrapedWinner(year=year, title=title, author=author)
+            for author, books in pairs for title in books if title]
 
 
 def parse_award_wikipedia_table(source: WikipediaTableSource,
@@ -861,6 +914,11 @@ def parse_award_wikipedia_table(source: WikipediaTableSource,
             winners.append(
                 ScrapedWinner(year=pending_year, title=name, author="")
             )
+        elif source.cell_lines:
+            if len(cells) > max(source.author_col, source.title_col):
+                winners.extend(_parse_cell_lines(
+                    pending_year, cells[source.author_col],
+                    cells[source.title_col]))
         else:
             title = cell_text(source.title_col)
             if not title:

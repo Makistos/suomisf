@@ -27,6 +27,7 @@ what they test, their parameter values, and expected behaviors.
 14. [Person Tests (test_persons.py)](#person-tests)
 15. [Short Story Tests (test_shorts.py)](#short-story-tests)
 16. [Award Tests (test_awards.py)](#award-tests)
+    - [Award Import Tests (test_award_import_preview.py, test_award_import_wikipedia.py)](#award-import-tests)
 17. [Tag Tests (test_tags.py)](#tag-tests)
 18. [Work Extra Tests (test_works_extra.py)](#work-extra-tests)
 19. [Edition Extra Tests (test_editions_extra.py)](#edition-extra-tests)
@@ -68,6 +69,8 @@ what they test, their parameter values, and expected behaviors.
 | test_persons.py | Person endpoints (CRUD, related) | 14 |
 | test_shorts.py | Short story endpoints (types, CRUD, related) | 28 |
 | test_awards.py | Award endpoints (types, categories, filter, list counts) | 36 |
+| api/test_award_import_preview.py | Award import end to end: migration 067, preview, save | 3 |
+| api/test_award_import_wikipedia.py | Wikipedia award page parsers (no network, no database) | 18 |
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 16 |
 | test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
@@ -1280,6 +1283,36 @@ mutating test.
 | `test_update_award_links_added` | Add 2 links, verify GET returns both with link+description; cleared after |
 | `test_update_award_links_cleared` | Empty links list removes all links; GET returns [] |
 | `test_update_award_links_replaced` | Second PUT with different links replaces the first set |
+
+---
+
+## Award Import Tests
+
+**Files:** `tests/api/test_award_import_preview.py` (test DB) and
+`tests/api/test_award_import_wikipedia.py` (pure parsers). Pages are captured
+excerpts in `tests/fixtures/awards/`; `_get` is patched, so no network.
+
+**Fixtures / helpers (preview):** `award_id` runs migration 067 twice
+(idempotent) and deletes the award, its winners and its category afterwards;
+`preview` calls GET /api/awards/:id/import/preview as admin with
+`kalevi_jantti_excerpt.html` as the page.
+
+**Test data (golden):** the collection "Älä maksa lautturille" (1993 winner)
+and the novel "Teemestarin kirja" (2012); no other book in the excerpt is in
+the database.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_migration_adds_the_award_with_its_category` | migration 067, twice | domestic award, one category (Paras kaunokirjallinen teos), one Wikipedia link, has an import source |
+| `test_a_collection_and_a_novel_win_in_the_same_category` | preview | the two known books are `new`, with year and the award's category; no errors |
+| `test_saved_winners_keep_their_category_and_are_not_offered_again` | POST /api/awards/:id/import with both | two `awarded` rows with year and category; a new preview counts 2 awarded, 0 new, 18 not found |
+
+Kalevi Jäntti in the parser tests:
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_kalevi_jantti_pairs_the_lines_of_author_and_title_cells` | the excerpt: header and one row of each kind | 20 winners: each author gets the books on the same line; one author's books on two lines; "ei jaettu" and a prize for no named book give none; footnotes dropped |
+| `test_title_lines_that_do_not_pair_with_authors_list_every_author` | two authors, one line of two titles | both titles with "A & B" |
 
 ---
 
