@@ -313,13 +313,16 @@ Check if a person owns this edition.
 Get editions owned by a user.
 
 #### DELETE /api/editions/{editionid}/owner/{personid}
-Remove ownership of an edition. Requires admin authentication.
+Remove ownership of an edition. Requires a login: one's own ownership, or
+an admin.
 
 #### POST /api/editions/owner
-Add edition ownership. Requires admin authentication.
+Add edition ownership. Requires a login: for oneself (`userid`), or an
+admin.
 
 #### PUT /api/editions/owner
-Update edition ownership. Requires admin authentication.
+Update edition ownership. Requires a login: one's own (`user_id`), or an
+admin.
 
 #### GET /api/editions/{editionid}/shorts
 Get short stories in an edition.

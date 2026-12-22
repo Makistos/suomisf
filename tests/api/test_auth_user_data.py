@@ -225,3 +225,25 @@ def test_visitor_gets_the_user_without_the_email(
     assert SECOND_USER_NAME in body
     assert 'email' not in body
     assert 'example.invalid' not in body
+
+
+@pytest.mark.parametrize('method,saved_as,other_field', [
+    ('post', 'userid', 'user_id'),
+    ('put', 'user_id', 'userid'),
+])
+def test_own_id_in_the_other_field_does_not_open_ownership(
+        client, user_headers, user_id, second_users_books,
+        method, saved_as, other_field):
+    """Add saves with "userid", update with "user_id". The check once read
+    "userid" for both, so one's own id there let an update through to
+    another user's book."""
+    response = getattr(client, method)(
+        '/api/editions/owner', headers=user_headers,
+        json={'editionid': OWNED_EDITION_ID, 'edition_id': OWNED_EDITION_ID,
+              saved_as: second_users_books, other_field: user_id,
+              'condition': 1 if method == 'post' else {'value': 1},
+              'description': 'changed by another user'})
+    assert response.status_code == 403
+    book = client.get(f'/api/editions/{OWNED_EDITION_ID}/owner/'
+                      f'{second_users_books}').get_json()
+    assert book['description'] is None

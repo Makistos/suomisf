@@ -330,8 +330,9 @@ def api_addeditionowner() -> Response:
     """
     params = request.data.decode('utf-8')
     params = json.loads(params)
-    # Add uses "userid", update "user_id".
-    if not is_self_or_admin(params.get('userid', params.get('user_id'))):
+    # Check the field the save uses: add "userid", update "user_id".
+    owner_field = 'userid' if request.method == 'POST' else 'user_id'
+    if not is_self_or_admin(params.get(owner_field)):
         return forbidden_not_self()
     if request.method == 'POST':
         retval = make_api_response(editionowner_add(params))

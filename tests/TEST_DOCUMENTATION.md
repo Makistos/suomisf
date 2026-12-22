@@ -77,7 +77,7 @@ what they test, their parameter values, and expected behaviors.
 | test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 32 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
-| api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 32 |
+| api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 34 |
 | test_edition_contributors.py | EditionContributor CRUD, migration integrity | 10 |
 | test_work_contributors.py | WorkContributor CRUD, migration integrity | 9 |
 | test_edition_work_link.py | Edition.work_id direct FK (Migration 004) | 10 |
@@ -1873,6 +1873,12 @@ JWT token. Requires Bearer token in Authorization header.
 | `test_me_admin_user_is_admin_true` | admin JWT | is_admin is True |
 | `test_me_admin_user_name_matches` | admin JWT | name == TEST_ADMIN_NAME |
 | `test_me_returns_401_without_token` | no token | Status 401 |
+
+### Whose ownership is saved (test_auth_user_data.py)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_own_id_in_the_other_field_does_not_open_ownership` | a signed-in user: POST and PUT /api/editions/owner with another user's id in the field the save uses and their own in the other | 403, the other user's book is unchanged |
 
 ### Email addresses in public answers (test_auth_user_data.py)
 

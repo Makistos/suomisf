@@ -4,7 +4,7 @@
 
 **Generated:** 2026-12-22  
 **Routes:** 280, reached by tests: 265 (95%)  
-**Line coverage of app/:** 77.8% (13538 of 17048 statements, branch coverage included)
+**Line coverage of app/:** 77.8% (13538 of 17049 statements, branch coverage included)
 
 A route counts as reached when at least one test executed its view function. "View lines" is the share of the view function body that ran; it does not include the `impl_*` code the view calls, so a reached route can still have large untested paths. See the HTML coverage report for line-level detail.
 
@@ -156,7 +156,7 @@ pdm run python tests/scripts/endpoint_coverage.py
 | ✅ | GET | `/api/editions/<editionid>/owners` | `api_editionowners` | 67% |
 | ✅ | GET, PUT | `/api/editions/<int:editionid>/shorts` | `api_editionshorts` | 67% |
 | ✅ | GET | `/api/editions/owned/<userid>` | `api_editionsowned` | 67% |
-| ✅ | POST, PUT | `/api/editions/owner` | `api_addeditionowner` | 75% |
+| ✅ | POST, PUT | `/api/editions/owner` | `api_addeditionowner` | 77% |
 | ✅ | GET | `/api/user/<int:user_id>/work/<int:work_id>/edition-prices` | `api_work_edition_prices` | 100% |
 | ✅ | GET | `/api/user/<int:user_id>/work/<int:work_id>/ownership` | `api_work_ownership` | 100% |
 
