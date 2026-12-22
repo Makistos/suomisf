@@ -77,6 +77,7 @@ what they test, their parameter values, and expected behaviors.
 | test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 32 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
+| api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 32 |
 | test_edition_contributors.py | EditionContributor CRUD, migration integrity | 10 |
 | test_work_contributors.py | WorkContributor CRUD, migration integrity | 9 |
 | test_edition_work_link.py | Edition.work_id direct FK (Migration 004) | 10 |
@@ -1872,6 +1873,16 @@ JWT token. Requires Bearer token in Authorization header.
 | `test_me_admin_user_is_admin_true` | admin JWT | is_admin is True |
 | `test_me_admin_user_name_matches` | admin JWT | name == TEST_ADMIN_NAME |
 | `test_me_returns_401_without_token` | no token | Status 401 |
+
+### Email addresses in public answers (test_auth_user_data.py)
+
+**Fixture:** `second_users_books` gives the second test user, who has an
+email address, one owned edition (87) and one wished for (88), and removes
+both afterwards.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_visitor_gets_the_user_without_the_email` | without a login: GET /api/users/:id, /api/editions/87/owners, /api/editions/87/owner/:id, /api/editions/88/wishlist | 200, the user's name is there, no `email` key or address |
 
 ---
 

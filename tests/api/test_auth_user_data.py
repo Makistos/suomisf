@@ -12,13 +12,14 @@ Rules pinned here:
   - admin-only endpoint called by a regular user -> 403
   - a regular user acting on another user's id -> 403
   - a regular user acting on their own id -> allowed
+  - public answers that name a user leave out the email address
 
 Uses the raw Flask test `client` with Bearer headers, as
 test_pricing_auth.py does (see its docstring for why).
 """
 import pytest
 
-from app.orm_decl import User
+from app.orm_decl import User, UserBook
 from app.route_helpers import new_session
 
 TEST_ADMIN_NAME = 'Test Admin'
@@ -181,3 +182,46 @@ def test_edition_wishlist_list_works(client):
     response = client.get(f'/api/editions/{EDITION_ID}/wishlist')
     assert response.status_code == 200
     assert isinstance(response.get_json(), list)
+
+
+OWNED_EDITION_ID = 87
+WISHED_EDITION_ID = 88
+WISHLIST_CONDITION_ID = 6
+
+
+@pytest.fixture
+def second_users_books(second_user_id):
+    """The second user, who has an email, owns one edition and wishes for
+    another."""
+    session = new_session()
+    books = [
+        UserBook(user_id=second_user_id, edition_id=OWNED_EDITION_ID,
+                 condition_id=1),
+        UserBook(user_id=second_user_id, edition_id=WISHED_EDITION_ID,
+                 condition_id=WISHLIST_CONDITION_ID),
+    ]
+    try:
+        session.add_all(books)
+        session.commit()
+        yield second_user_id
+    finally:
+        session.rollback()
+        session.query(UserBook).filter_by(user_id=second_user_id).delete()
+        session.commit()
+        session.close()
+
+
+@pytest.mark.parametrize('path', [
+    '/api/users/{user}',
+    f'/api/editions/{OWNED_EDITION_ID}/owners',
+    f'/api/editions/{OWNED_EDITION_ID}/owner/{{user}}',
+    f'/api/editions/{WISHED_EDITION_ID}/wishlist',
+])
+def test_visitor_gets_the_user_without_the_email(
+        client, second_users_books, path):
+    response = client.get(path.format(user=second_users_books))
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert SECOND_USER_NAME in body
+    assert 'email' not in body
+    assert 'example.invalid' not in body

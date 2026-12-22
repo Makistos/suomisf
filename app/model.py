@@ -77,10 +77,10 @@ class TagBriefSchema(ma.SQLAlchemyAutoSchema):  # type: ignore
 
 
 class UserSchema(ma.SQLAlchemySchema):  # type: ignore
-    """ User schema. """
+    """ User schema. No email: it is part of public answers (a profile, an
+    edition's owners). """
     id = fields.Int(required=True)
     name = fields.String(required=True)
-    email = fields.String(required=False)
     is_admin = fields.Boolean(required=True)
 
 
