@@ -23,6 +23,7 @@ from app.impl import (ResponseType, check_int, get_join_changes)
 from app.impl_country import AddCountry
 from app.impl_links import links_have_changed, links_old_value
 from app.types import HttpResponseCode
+from app.names import clean_name
 from app import app
 
 
@@ -43,30 +44,25 @@ def _set_nationality(
     Returns:
         Union[ResponseType, None]: The response type or None.
     """
-    if data['nationality'] != person.nationality:
-        nat_id = None
-        if old_values is not None:
-            if person.nationality:
-                old_values['Kansallisuus'] = person.nationality.name
-            else:
-                old_values['Kansallisuus'] = ''
-        if (isinstance(data['nationality'], str) or
-            ('id' not in data['nationality'] and data['nationality'] != '')):
-            # Add new nationality to db
-            nat_id = AddCountry(session, data['nationality'])
-        elif data['nationality'] == '':
+    nationality = data['nationality']
+    if isinstance(nationality, dict):
+        nat_id = check_int(nationality.get('id'),
+                           zeros_allowed=False,
+                           negative_values=False)
+        if nat_id is not None and session.get(Country, nat_id) is None:
             nat_id = None
-        else:
-            nat_id = check_int(data['nationality']['id'],
-                               zeros_allowed=False,
-                               negative_values=False)
-        if nat_id is not None:
-            # Check that nationality exists
-            nat = session.query(Country).filter(Country.id == nat_id).first()
-            if nat:
-                nat_id = nat.id
-            else:
-                nat_id = None
+    else:
+        # A name typed without picking it, or empty for none.
+        nat_id = None
+        name = clean_name(nationality)
+        if name:
+            country = session.query(Country)\
+                .filter(Country.name == name).first()
+            nat_id = country.id if country else AddCountry(session, name)
+    if nat_id != person.nationality_id:
+        if old_values is not None:
+            old_values['Kansallisuus'] = person.nationality.name \
+                if person.nationality else ''
         person.nationality_id = nat_id
     return None
 

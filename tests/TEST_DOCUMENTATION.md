@@ -2466,6 +2466,7 @@ yet listed here.
 | `test_bookseries_parent` | create a series with `partof` an existing series' name; save `partof` null, "", {id}, an unknown name with "id" in it, an unknown id | name found; null and "" remove the parent, {id} sets it, each logged as Kuuluu sarjaan; unknown ones 400, nothing saved, logged or created |
 | `test_dust_jacket_labels` | save `dustcover` 3, 2, 1 | old values Ei tietoa, Kyllä, Ei; the history's new values Kyllä, Ei, Ei tietoa (yes and no were swapped) |
 | `test_migration_068_swaps_dust_jacket_rows_once` | log rows from before and after 2024-04-28, migration 068 run twice, rolled back | only Kansipaperi's Kyllä and Ei written after the date are swapped, once |
+| `test_person_nationality_logged_only_when_changed` | save `nationality` unchanged (as answered, {id}, typed name), then null and "", each twice | Kansallisuus logged only when it changes (it was on every save); a typed existing name adds no country; null removes it (it answered 500) |
 
 ---
 

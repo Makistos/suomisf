@@ -872,3 +872,38 @@ def test_migration_068_swaps_dust_jacket_rows_once(app):
     finally:
         session.rollback()
         session.close()
+
+
+def test_person_nationality_logged_only_when_changed(admin_client, watch):
+    """Kansallisuus used to be logged on every save of a person who has
+    one, and removing it with null answered 500."""
+    def save(value):
+        response = admin_client.put('/api/people', data={'data': {
+            'id': person_id, 'nationality': value}})
+        assert response.status_code == 200, response.data
+        return admin_client.get(f'/api/people/{person_id}').data[
+            'nationality']
+
+    british = admin_client.get(f'/api/people/{PERSON_ID}').data['nationality']
+    try:
+        person_id = _id(admin_client.post('/api/people', data={'data': {
+            'name': NAME, 'nationality': british}}))
+        log = watch()
+        # as picked, and as typed without picking it from the list
+        for same in (british, {'id': british['id']}, british['name']):
+            assert save(same)['id'] == british['id']
+        assert log.rows() == []
+
+        for empty in (None, ''):
+            log = watch()
+            assert save(empty) is None
+            row = log.find('Henkilö', 'Päivitys', 'Kansallisuus', person_id)
+            assert row['old_value'] == british['name']
+            log = watch()
+            assert save(empty) is None
+            assert log.rows() == []
+            assert save(british)['id'] == british['id']
+            row = log.find('Henkilö', 'Päivitys', 'Kansallisuus', person_id)
+            assert row['old_value'] == ''
+    finally:
+        _delete_by(Person, name=NAME)
