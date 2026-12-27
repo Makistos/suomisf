@@ -2464,6 +2464,8 @@ yet listed here.
 | `test_edition_last_contributor_removed` | save a new edition with one translator, then with `contributors` [], twice | translator gone; Tekijät logged with the old name (it answered 200 without saving); nothing logged the second time |
 | `test_edition_new_person_logs_old_contributors` | replace the translator with a person typed as a new name | Tekijät's old value is the old translator (it was the new one) |
 | `test_bookseries_parent` | create a series with `partof` an existing series' name; save `partof` null, "", {id}, an unknown name with "id" in it, an unknown id | name found; null and "" remove the parent, {id} sets it, each logged as Kuuluu sarjaan; unknown ones 400, nothing saved, logged or created |
+| `test_dust_jacket_labels` | save `dustcover` 3, 2, 1 | old values Ei tietoa, Kyllä, Ei; the history's new values Kyllä, Ei, Ei tietoa (yes and no were swapped) |
+| `test_migration_068_swaps_dust_jacket_rows_once` | log rows from before and after 2024-04-28, migration 068 run twice, rolled back | only Kansipaperi's Kyllä and Ei written after the date are swapped, once |
 
 ---
 

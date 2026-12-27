@@ -110,7 +110,7 @@ EDITION_FIELDS: Dict[str, Callable[[Any], Optional[str]]] = {
     'Kustantajan sarja': lambda e: _name(e.pubseries),
     'Kustantajan sarjan numero': lambda e: _text(e.pubseriesnum),
     'Kansipaperi': lambda e: _tristate(
-        e.dustcover, {1: 'Ei tietoa', 2: 'Kyllä', 3: 'Ei'}),
+        e.dustcover, {1: 'Ei tietoa', 2: 'Ei', 3: 'Kyllä'}),
     'Ylivetokansi': lambda e: _tristate(
         e.coverimage, {1: 'Ei tietoa', 2: 'Ei', 3: 'Kyllä'}),
     'Muuta': lambda e: e.misc,

@@ -621,9 +621,9 @@ def update_edition(params: Any) -> ResponseType:
         if edition.dustcover == 1:
             old_value = "Ei tietoa"
         elif edition.dustcover == 2:
-            old_value = "Kyllä"
-        else:
             old_value = "Ei"
+        else:
+            old_value = "Kyllä"
         old_values["Kansipaperi"] = old_value
         edition.dustcover = dustcover
 

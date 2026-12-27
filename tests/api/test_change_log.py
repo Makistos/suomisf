@@ -6,6 +6,7 @@ Each test makes a change through the API and checks the log rows written
 since it started: the table, the row id, the action, the field and that
 the user and date are set. Everything a test creates is removed afterwards.
 """
+import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -819,3 +820,55 @@ def test_bookseries_parent(admin_client, watch):
         _delete_by(Bookseries, name=NAME)
         _delete_by(Bookseries, name=parent_name)
         assert _count_by(Bookseries, name=unknown) == 0
+
+
+def test_dust_jacket_labels(admin_client, watch):
+    """Kansipaperi is logged and shown as saved: 2 is no, 3 is yes. The
+    two were swapped."""
+    work_id = _new_work(admin_client)
+    try:
+        edition = _edition_of(admin_client, work_id)
+        for value, old in ((3, 'Ei tietoa'), (2, 'Kyllä'), (1, 'Ei')):
+            log = watch()
+            assert admin_client.put('/api/editions', data={'data': {
+                'id': edition['id'], 'editionnum': edition['editionnum'],
+                'dustcover': value}}).status_code == 200
+            row = log.find('Painos', 'Päivitys', 'Kansipaperi',
+                           edition['id'])
+            assert row['old_value'] == old
+        rows = _history(admin_client, work_id, 'Kansipaperi')
+        assert [(r['old_value'], r['new_value']) for r in rows] == [
+            ('Ei', 'Ei tietoa'), ('Kyllä', 'Ei'), ('Ei tietoa', 'Kyllä')]
+    finally:
+        assert admin_client.delete(f'/api/works/{work_id}').status_code == 200
+
+
+def test_migration_068_swaps_dust_jacket_rows_once(app):
+    """Rows written between the code change that swapped the labels
+    (2024-04-28) and its fix are corrected; the older ones were right.
+    Running it again changes nothing."""
+    path = os.path.join(os.path.dirname(__file__), '..', '..', 'migrations',
+                        '068_dust_jacket_log_labels.sql')
+    with open(path, encoding='utf-8') as file:
+        migration = file.read()
+    rows = [('Kansipaperi', '2024-01-07', 'Kyllä', 'Kyllä'),
+            ('Kansipaperi', '2024-10-12', 'Kyllä', 'Ei'),
+            ('Kansipaperi', '2026-02-01', 'Ei', 'Kyllä'),
+            ('Kansipaperi', '2026-02-01', 'Ei tietoa', 'Ei tietoa'),
+            ('Ylivetokansi', '2026-02-01', 'Kyllä', 'Kyllä')]
+    session = new_session()
+    try:
+        for field, date, old, _ in rows:
+            session.execute(text(
+                "INSERT INTO suomisf.log (table_name, field_name, table_id,"
+                " object_name, action, old_value, date) VALUES ('Painos',"
+                " :field, -68, 'x', 'Päivitys', :old, :date)"),
+                {'field': field, 'old': old, 'date': date})
+        for _ in range(2):
+            session.connection().exec_driver_sql(migration)
+            assert session.execute(text(
+                'SELECT old_value FROM suomisf.log WHERE table_id = -68'
+                ' ORDER BY id')).scalars().all() == [r[3] for r in rows]
+    finally:
+        session.rollback()
+        session.close()
