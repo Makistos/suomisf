@@ -10,7 +10,7 @@ from app.covers import resize_cover
 from app.impl import ResponseType, check_int
 from app.impl_contributors import (repeated_contributor,
                                    update_issue_contributors)
-from app.impl_helpers import str_differ
+from app.impl_helpers import apply_fields
 from app.impl_logs import log_changes, log_list_change, log_tag_change
 from app.route_helpers import new_session
 from app.orm_decl import (
@@ -34,18 +34,16 @@ from app.thumbnails import make_thumbnail_for
 from app.types import HttpResponseCode
 
 # An issue's plain fields and their names in the change log, as in the form.
-_NUMBER_FIELDS = {
+_FIELDS = {
     'number': 'Numero',
+    'number_extra': 'Numeron tarkenne',
+    'cover_number': 'Numero kannessa',
     'count': 'Juokseva numero',
     'year': 'Vuosi',
     'pages': 'Sivuja',
-}
-_TEXT_FIELDS = {
-    'number_extra': 'Numeron tarkenne',
-    'cover_number': 'Numero kannessa',
+    'link': 'Linkki',
     'notes': 'Kommentit',
     'title': 'Otsikko',
-    'link': 'Linkki',
     'image_attr': 'Kuvan lähde',
     'image_src': 'Kuva',
 }
@@ -166,20 +164,8 @@ def issue_add(params: Dict[str, Any]) -> ResponseType:
     if error:
         return error
 
-    new_issue.number = issue['number'] if 'number' in issue else None
-    new_issue.number_extra = issue['number_extra']\
-        if 'number_extra' in issue else None
-    new_issue.cover_number = issue['cover_number']\
-        if 'cover_number' in issue else None
-    new_issue.count = issue['count'] if 'count' in issue else None
-    new_issue.year = issue['year'] if 'year' in issue else None
-    new_issue.cover_number = issue['cover_number']\
-        if 'cover_number' in issue else None
-    new_issue.image_attr = issue['image_attr']\
-        if 'image_attr' in issue else None
-    new_issue.image_src = issue['image_src']\
-        if 'image_src' in issue else None
-    new_issue.pages = issue['pages'] if 'pages' in issue else None
+    apply_fields(new_issue, issue, _FIELDS)
+
     if 'size' in issue and issue['size'] and 'id' in issue['size']:
         try:
             size_id_int = check_int(issue['size']['id'])
@@ -197,9 +183,6 @@ def issue_add(params: Dict[str, Any]) -> ResponseType:
                                 HttpResponseCode.BAD_REQUEST.value)
 
         new_issue.size_id = size_id_int
-    new_issue.link = issue['link'] if 'link' in issue else None
-    new_issue.notes = issue['notes'] if 'notes' in issue else None
-    new_issue.title = issue['title'] if 'title' in issue else None
 
     session.add(new_issue)
     session.commit()
@@ -269,15 +252,7 @@ def issue_update(params: Dict[str, Any]) -> ResponseType:
     if error:
         return error
 
-    for field, label in _NUMBER_FIELDS.items():
-        if field in data and data[field] != getattr(issue, field):
-            old_values[label] = getattr(issue, field)
-            setattr(issue, field, data[field])
-
-    for field, label in _TEXT_FIELDS.items():
-        if field in data and str_differ(data[field], getattr(issue, field)):
-            old_values[label] = getattr(issue, field)
-            setattr(issue, field, data[field])
+    apply_fields(issue, data, _FIELDS, old_values)
 
     if ('size' in data and data['size'] and 'id' in data['size'] and
         data['size']['id'] != issue.size_id or

@@ -77,6 +77,7 @@ what they test, their parameter values, and expected behaviors.
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
 | test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours, issue delete) | 38 |
 | api/test_issue_fields.py | Each plain field of an issue: created, changed, emptied, wrong value, change log | 21 |
+| test_impl_helpers.py | `apply_fields`, the shared setter of plain fields: new object, changed fields, empty text, zero | 5 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
 | api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 34 |
