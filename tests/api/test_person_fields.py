@@ -29,6 +29,7 @@ FIELDS = {
     'bio_src': ('Lähde A', 'Lähde B', 'Biografian lähde'),
 }
 VALUES = {field: values[0] for field, values in FIELDS.items()}
+TEXTS = [f for f in FIELDS if f not in ('name', 'dob', 'dod')]
 
 
 def _stored(person_id):
@@ -88,8 +89,9 @@ def test_new_person_saves_every_field(new_person):
 
 
 def test_new_person_with_only_a_name(new_person):
-    """The two other names shown on the site get the name."""
-    assert _stored(new_person(name=NAME)) == {
+    """The two other names shown on the site get the name, with its extra
+    spaces removed."""
+    assert _stored(new_person(name=f' {NAME.replace(" ", "  ")} ')) == {
         **dict.fromkeys(FIELDS), 'name': NAME, 'alt_name': NAME,
         'fullname': NAME}
 
@@ -124,6 +126,18 @@ def test_person_wrong_value_saves_nothing(new_person, save, field, value):
     response = save(person_id, other_names='Muu B', **{field: value})
     assert response.status_code >= 400
     assert _stored(person_id) == VALUES
+    assert _logged(log) == []
+
+
+@pytest.mark.parametrize('stored, sent', [(None, ''), ('', None)])
+def test_person_empty_text_is_no_change(new_person, save, stored, sent):
+    """The form sends an empty text for a missing one; that used to be
+    saved and logged as a change."""
+    person_id = new_person(name=NAME, **dict.fromkeys(TEXTS, stored))
+    before = _stored(person_id)
+    log = LogWatch(None)
+    assert save(person_id, **dict.fromkeys(TEXTS, sent)).status_code == 200
+    assert _stored(person_id) == before
     assert _logged(log) == []
 
 

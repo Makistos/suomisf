@@ -21,10 +21,26 @@ from app.orm_decl import (Alias, Article, Country, Edition, Issue,
                           PersonImage, Pubseries)
 from app.impl import (ResponseType, check_int, get_join_changes)
 from app.impl_country import AddCountry
+from app.impl_helpers import apply_fields
 from app.impl_links import links_have_changed, links_old_value
 from app.types import HttpResponseCode
 from app.names import clean_name
 from app import app
+
+# A person's plain fields and their names in the change log.
+_FIELDS = {
+    'name': 'Nimi',
+    'alt_name': 'Vaihtoehtoinen nimi',
+    'fullname': 'Koko nimi',
+    'other_names': 'Muut nimet',
+    'first_name': 'Etunimi',
+    'last_name': 'Sukunimi',
+    'image_src': 'Kuvan lähde',
+    'dob': 'Syntymävuosi',
+    'dod': 'Kuolinvuosi',
+    'bio': 'Biografia',
+    'bio_src': 'Biografian lähde',
+}
 
 
 def _set_nationality(
@@ -386,25 +402,17 @@ def person_add(params: Any) -> ResponseType:
         return ResponseType('Nimi puuttuu.',
                             HttpResponseCode.BAD_REQUEST.value)
 
-    person.name = data['name']
-
-    person.alt_name = data['alt_name'] if 'alt_name' in data else person.name
-    person.fullname = data['fullname'] if 'fullname' in data else person.name
-    person.bio = data['bio'] if 'bio' in data else None
-    person.bio_src = data['bio_src'] if 'bio_src' in data else None
-    person.first_name = data['first_name'] if 'first_name' in data else None
-    person.last_name = data['last_name'] if 'last_name' in data else None
-    person.image_src = data['image_src'] if 'image_src' in data else None
+    # The two names shown on the site are the name unless given.
+    name = clean_name(data['name'])
+    apply_fields(person, {'alt_name': name, 'fullname': name, **data},
+                 _FIELDS)
     person.qid = data['qid'] if 'qid' in data else None
-    person.dob = data['dob'] if 'dob' in data else None
-    person.dod = data['dod'] if 'dod' in data else None
     if ('nationality' in data and data['nationality'] is not None
             and 'id' in data['nationality']):
         person.nationality_id = data['nationality']['id']
     else:
         person.nationality_id = data['nationality_id['] \
             if 'nationality_id' in data else None
-    person.other_names = data['other_names'] if 'other_names' in data else None
 
     try:
         session.add(person)
@@ -510,52 +518,15 @@ def person_update(params: Any) -> ResponseType:
     #     return ResponseType('PersonUpdate: Nimi puuttuu.',
     #                         HttpResponseCode.BAD_REQUEST.value)
 
-    if 'name' in data:
-        if data['name'] == '':
-            app.logger.error('PersonUpdate: Name is empty.')
-            return ResponseType(
-                'PersonUpdate: Nimi ei voi olla tyhjä puuttuu.',
-                HttpResponseCode.BAD_REQUEST.value)
-        name = data['name']
-        if data['name'] != person.name:
-            old_values['Nimi'] = person.name
-            person.name = name
+    if data.get('name') == '':
+        app.logger.error('PersonUpdate: Name is empty.')
+        return ResponseType(
+            'PersonUpdate: Nimi ei voi olla tyhjä puuttuu.',
+            HttpResponseCode.BAD_REQUEST.value)
 
-    if 'alt_name' in data:
-        alt_name = data['alt_name']
-    elif 'name' in data:
-        alt_name = name
-    else:
-        alt_name = ''
-
-    if 'alt_name' in data and alt_name != person.alt_name:
-        old_values['Vaihtoehtoinen nimi'] = person.alt_name
-        person.alt_name = alt_name
-
-    if 'fullname' in data:
-        if data['fullname'] != person.fullname:
-            old_values['Koko nimi'] = person.fullname
-            person.fullname = data['fullname']
-
-    if 'other_names' in data:
-        if data['other_names'] != person.other_names:
-            old_values['Muut nimet'] = person.other_names
-            person.other_names = data['other_names']
-
-    if 'first_name' in data:
-        if data['first_name'] != person.first_name:
-            old_values['Etunimi'] = person.first_name
-            person.first_name = data['first_name']
-
-    if 'last_name' in data:
-        if data['last_name'] != person.last_name:
-            old_values['Sukunimi'] = person.last_name
-            person.last_name = data['last_name']
-
-    if 'image_src' in data:
-        if data['image_src'] != person.image_src:
-            old_values['Kuvan lähde'] = person.image_src
-            person.image_src = data['image_src']
+    # A year that is not a number is saved as unknown.
+    years = {x: check_int(data[x]) for x in ('dob', 'dod') if x in data}
+    apply_fields(person, {**data, **years}, _FIELDS, old_values)
 
     qid_changed = False
     if 'qid' in data:
@@ -570,31 +541,6 @@ def person_update(params: Any) -> ResponseType:
             ).all()
             for image in pis:
                 session.delete(image)
-
-    if 'dob' in data:
-        dob = check_int(data['dob'])
-        if dob != person.dob:
-            old_values['Syntymävuosi'] = person.dob
-            person.dob = dob
-
-    if 'dod' in data:
-        dod = check_int(data['dod'])
-        if dod != person.dod:
-            old_values['Kuolinvuosi'] = person.dod
-            person.dod = dod
-
-    if 'bio' in data:
-        if data['bio'] != person.bio:
-            old_values['Biografia'] = person.bio
-            if data['bio'] is None:
-                person.bio = None
-            else:
-                person.bio = data['bio']
-
-    if 'bio_src' in data:
-        if data['bio_src'] != person.bio_src:
-            old_values['Biografian lähde'] = person.bio_src
-            person.bio_src = data['bio_src']
 
     if 'nationality' in data:
         # pylint: disable-next=assignment-from-none
