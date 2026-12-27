@@ -659,14 +659,12 @@ def update_edition(params: Any) -> ResponseType:
     if "contributors" in data:
         if contributors_have_changed(edition.contributions,
                                      data["contributors"]):
-            changes = update_edition_contributors(
-                session, edition, data["contributors"]
-            )
-            if changes:
-                # We check for invalid values in updateEditionContributors and
-                # only log this if there were any updates.
-                old_values["Tekijät"] = get_contributors_string(
-                    edition.contributions, ContributorTarget.EDITION)
+            # Read first: saving a person typed as a new name reloads them.
+            old_contributors = get_contributors_string(
+                edition.contributions, ContributorTarget.EDITION)
+            if update_edition_contributors(
+                    session, edition, data["contributors"]):
+                old_values["Tekijät"] = old_contributors
 
     if len(old_values) == 0:
         # No changes

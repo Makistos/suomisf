@@ -698,3 +698,62 @@ def test_history_hides_editor_email(admin_client, api_client):
                             for r in rows if r['user'])
     finally:
         assert admin_client.delete(f'/api/works/{work_id}').status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Saved lists and references: the log keeps what was there before
+# ---------------------------------------------------------------------------
+
+PERSON_NAME = 'Unsworth, Barry'  # PERSON_ID
+TRANSLATOR = 2
+
+
+def _translators(admin_client, edition_id):
+    data = admin_client.get(f'/api/editions/{edition_id}').data
+    return [c['person']['name'] for c in data['contributions']]
+
+
+def _save_translators(admin_client, edition, people):
+    response = admin_client.put('/api/editions', data={'data': {
+        'id': edition['id'], 'editionnum': edition['editionnum'],
+        'contributors': [{'person': p, 'role': {'id': TRANSLATOR},
+                          'description': None} for p in people]}})
+    assert response.status_code == 200, response.data
+
+
+def test_edition_last_contributor_removed(admin_client, watch):
+    """Removing an edition's only contributor, and nothing else, used to
+    answer OK without saving."""
+    work_id = _new_work(admin_client)
+    try:
+        edition = _edition_of(admin_client, work_id)
+        _save_translators(admin_client, edition, [{'id': PERSON_ID}])
+        log = watch()
+        _save_translators(admin_client, edition, [])
+        assert _translators(admin_client, edition['id']) == []
+        row = log.find('Painos', 'Päivitys', 'Tekijät', edition['id'])
+        assert row['old_value'] == f'{PERSON_NAME} [Kääntäjä]'
+
+        log = watch()
+        _save_translators(admin_client, edition, [])
+        assert log.rows() == []
+    finally:
+        assert admin_client.delete(f'/api/works/{work_id}').status_code == 200
+
+
+def test_edition_new_person_logs_old_contributors(admin_client, watch):
+    """With a person typed as a new name the log used to get the new list
+    as the old value."""
+    new_person = NAME + ' Kääntäjä'
+    work_id = _new_work(admin_client)
+    try:
+        edition = _edition_of(admin_client, work_id)
+        _save_translators(admin_client, edition, [{'id': PERSON_ID}])
+        log = watch()
+        _save_translators(admin_client, edition, [new_person])
+        assert _translators(admin_client, edition['id']) == [new_person]
+        row = log.find('Painos', 'Päivitys', 'Tekijät', edition['id'])
+        assert row['old_value'] == f'{PERSON_NAME} [Kääntäjä]'
+    finally:
+        assert admin_client.delete(f'/api/works/{work_id}').status_code == 200
+        _delete_by(Person, name=new_person)

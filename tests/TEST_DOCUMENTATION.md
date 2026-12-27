@@ -2456,6 +2456,13 @@ yet listed here.
 | `test_history_aliases_and_edition_target` | insert a Painos log row with the old field name `Sivumäärä` | row's `field` is `Sivuja` and `target` is "<editionnum>. painos (2099)" |
 | `test_history_hides_editor_email` | unauthenticated GET of the history | every `user` has only `id` and `name` |
 
+### Saved lists and references
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_edition_last_contributor_removed` | save a new edition with one translator, then with `contributors` [], twice | translator gone; Tekijät logged with the old name (it answered 200 without saving); nothing logged the second time |
+| `test_edition_new_person_logs_old_contributors` | replace the translator with a person typed as a new name | Tekijät's old value is the old translator (it was the new one) |
+
 ---
 
 ## Work Similarity Tests

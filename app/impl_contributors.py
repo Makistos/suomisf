@@ -230,17 +230,17 @@ def update_edition_contributors(
             - 'real_person': optional dict with 'id' for pseudonym
 
     Returns:
-        bool: True if at least one contributor was added, else False.
+        bool: True if contributors were removed or added, else False.
     """
-    retval = False
     contributors = _create_new_contributors(session, contributors)
     edition_contribs = [
         c for c in contributors
         if c['role']['id'] in _EDITION_ROLES
     ]
-    session.query(EditionContributor)\
+    removed = session.query(EditionContributor)\
         .filter(EditionContributor.edition_id == edition.id)\
         .delete()
+    retval = removed > 0
     session.flush()
     for contrib in edition_contribs:
         if 'role' not in contrib or 'id' not in contrib['role']:
