@@ -32,6 +32,7 @@ from app.orm_decl import (
 )
 from app.impl_contributors import (
     contributors_have_changed,
+    repeated_contributor,
     update_edition_contributors,
     get_contributors_string,
     get_work_contributors,
@@ -274,6 +275,10 @@ def create_edition(params: Any) -> ResponseType:
         return ResponseType(f'Teosta ei löydy. id={data["work_id"]}',
                             HttpResponseCode.BAD_REQUEST.value)
 
+    error = repeated_contributor(session, data.get("contributors"))
+    if error:
+        return error
+
     bindings = session.query(BindingType).all()
     formats = session.query(Format).all()
 
@@ -410,11 +415,15 @@ def create_edition(params: Any) -> ResponseType:
 
     # Contributors
     if "contributors" in data:
-        contributors = get_work_contributors(session, edition.work_id)
-        for contrib in data["contributors"]:
-            if ("person" in contrib and "id" in contrib["person"] and
-                    contrib["person"]["id"] != 0):
-                contributors.append(contrib)
+        # A person is a name when typed as a new one; the form's empty row
+        # has id 0.
+        contributors = [
+            x for x in data["contributors"]
+            if (x["person"].strip() if isinstance(x.get("person"), str)
+                else (x.get("person") or {}).get("id"))]
+        # The work's own come last: a person given here in the same role is
+        # saved as given.
+        contributors += get_work_contributors(session, edition.work_id)
         update_edition_contributors(session, edition, contributors)
     try:
         session.commit()
@@ -444,6 +453,10 @@ def update_edition(params: Any) -> ResponseType:
         app.logger.error(f"update_edition: Edition {edition_id} not found.")
         return ResponseType(f"Painosta {edition_id} ei löydy.",
                             HttpResponseCode.NOT_FOUND.value)
+
+    error = repeated_contributor(session, data.get("contributors"))
+    if error:
+        return error
 
     bindings = session.query(BindingType).all()
     formats = session.query(Format).all()

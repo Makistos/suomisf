@@ -561,3 +561,162 @@ def test_story_language_create_update_and_errors(admin_client):
 def test_story_add_requires_title(admin_client):
     response = admin_client.post('/api/shorts', data=_story_payload(title=''))
     assert response.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# The same person twice in the same role
+# ---------------------------------------------------------------------------
+
+MAGAZINE_ID = 12
+
+
+def _twice(role_id, notes, person=None):
+    return [{'person': person or {'id': PERSON_ID}, 'role': {'id': role_id},
+             'description': note} for note in notes]
+
+
+@pytest.fixture(params=['work', 'edition', 'story', 'issue'])
+def contributed(request, admin_client, work_with_edition):
+    """(url, the contributor list's key, a role, wrap(fields), read()) for a
+    record of each kind whose contributors can be saved."""
+    wrap, made = (lambda fields: {'data': fields}), None
+    if request.param == 'work':
+        url, key, role, item_id = (
+            '/api/works', 'contributions', 1, work_with_edition)
+    elif request.param == 'edition':
+        edition = admin_client.get(f'/api/works/{work_with_edition}').json[
+            'editions'][0]
+        url, key, role, item_id = (
+            '/api/editions', 'contributors', 2, edition['id'])
+    elif request.param == 'story':
+        response = admin_client.post('/api/shorts', data=_story_payload())
+        made = item_id = int(response.data)
+        url, key, role = '/api/shorts', 'contributors', 1
+    else:
+        response = admin_client.post('/api/issues', data={
+            'magazine_id': MAGAZINE_ID, 'number': 1, 'year': 2099,
+            'title': NAME})
+        made = item_id = int(response.data)
+        url, key, role, wrap = '/api/issues', 'contributors', 7, dict
+
+    def read():
+        data = admin_client.get(f'{url}/{item_id}').json
+        rows = data.get('contributions', data.get('contributors'))
+        return [(c['person']['id'], c['description']) for c in rows
+                if c['role']['id'] == role]
+
+    # editionnum is required by the edition save
+    fields = {'id': item_id, 'editionnum': 1}
+    yield url, key, role, (lambda **more: wrap({**fields, **more})), read
+    if made:
+        # an issue can't be deleted while it has contributors
+        admin_client.put(url, data=wrap({**fields, key: []}))
+        assert admin_client.delete(f'{url}/{made}').status_code == 200
+
+
+def test_same_person_twice_is_refused(admin_client, contributed):
+    """The tables hold a person once per role, so two rows with different
+    notes can't be saved. It used to answer 500."""
+    url, key, role, payload, read = contributed
+    before = read()
+    for person in ({'id': PERSON_ID}, 'Unsworth, Barry'):
+        rows = _twice(role, ['luvut 1-3'], person) + _twice(role, ['luku 4'])
+        response = admin_client.put(url, data=payload(**{key: rows}))
+        assert response.status_code == 400, response.json
+        assert 'kahdesti samassa roolissa: Unsworth, Barry (' \
+            in response.json['msg']
+        assert read() == before
+
+
+def test_same_contributor_row_twice_is_saved_once(admin_client, contributed):
+    url, key, role, payload, read = contributed
+    rows = _twice(role, ['sama', 'sama'])
+    response = admin_client.put(url, data=payload(**{key: rows}))
+    assert response.status_code == 200, response.json
+    assert read() == [(PERSON_ID, 'sama')]
+
+
+def test_new_record_with_same_person_twice_is_refused(
+        admin_client, work_with_edition):
+    """Nothing is created either."""
+    from app.orm_decl import Edition, Issue, ShortStory, Work
+    title = 'B6 kahdesti'
+    cases = [
+        ('/api/works', _work_payload(
+            title=title, bookseries=None, language=None,
+            contributions=_twice(1, ['a', 'b'])), Work),
+        ('/api/editions', {'data': {
+            'work_id': work_with_edition, 'title': title, 'pubyear': 2099,
+            'contributors': _twice(2, ['a', 'b'])}}, Edition),
+        ('/api/shorts', _story_payload(
+            title=title, contributors=_twice(1, ['a', 'b'])), ShortStory),
+        ('/api/issues', {
+            'magazine_id': MAGAZINE_ID, 'number': 1, 'year': 2099,
+            'title': title, 'contributors': _twice(7, ['a', 'b'])}, Issue),
+    ]
+    for url, payload, model in cases:
+        response = admin_client.post(url, data=payload)
+        assert response.status_code == 400, (url, response.json)
+        session = new_session()
+        try:
+            assert session.query(model).filter_by(title=title).count() == 0
+        finally:
+            session.close()
+
+
+def test_new_edition_given_the_works_editor(admin_client, work_with_edition):
+    """A new edition gets the work's editor; given with it too, the editor
+    is saved once, as given. It used to fail after creating the edition."""
+    assert admin_client.put('/api/works', data={'data': {
+        'id': work_with_edition, 'contributions': _twice(1, [None])
+        + _twice(3, [None])}}).status_code == 200
+    response = admin_client.post('/api/editions', data={'data': {
+        'work_id': work_with_edition, 'title': NAME, 'pubyear': 2099,
+        'editionnum': 2, 'contributors': _twice(3, ['toinen painos'])}})
+    assert response.status_code == 201, response.json
+    edition = admin_client.get(f'/api/editions/{int(response.data)}').json
+    assert [(c['person']['id'], c['role']['id'], c['description'])
+            for c in edition['contributions']] == [
+                (PERSON_ID, 3, 'toinen painos')]
+
+
+def test_typed_people_in_contributors(admin_client, work_with_edition):
+    """New people typed by name, in any order with picked ones, also when
+    the name has "id" in it, and on a new edition (which used to drop
+    them)."""
+    from app.orm_decl import Person
+    names = ['B6 Heidi', 'B6 Koe']
+    picked = _twice(2, [None])
+
+    def typed(name):
+        return _twice(2, [None], name)
+
+    def translators(edition_id):
+        edition = admin_client.get(f'/api/editions/{edition_id}').json
+        return {c['person']['name'] for c in edition['contributions']}
+
+    edition_id = admin_client.get(f'/api/works/{work_with_edition}').json[
+        'editions'][0]['id']
+    try:
+        for rows, expected in (
+                (picked, {'Unsworth, Barry'}),
+                (typed(names[0]), {names[0]}),
+                (typed(names[1]) + picked, {names[1], 'Unsworth, Barry'})):
+            response = admin_client.put('/api/editions', data={'data': {
+                'id': edition_id, 'editionnum': 1, 'contributors': rows}})
+            assert response.status_code == 200, response.json
+            assert translators(edition_id) == expected
+
+        response = admin_client.post('/api/editions', data={'data': {
+            'work_id': work_with_edition, 'title': NAME, 'pubyear': 2099,
+            'editionnum': 2,
+            'contributors': typed(names[0]) + typed(names[1]) + picked}})
+        assert response.status_code == 201, response.json
+        assert translators(int(response.data)) == {
+            *names, 'Unsworth, Barry'}
+        admin_client.delete(f'/api/editions/{int(response.data)}')
+        admin_client.put('/api/editions', data={'data': {
+            'id': edition_id, 'editionnum': 1, 'contributors': []}})
+    finally:
+        for name in names:
+            _delete_by_name(Person, name)

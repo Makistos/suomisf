@@ -1,9 +1,9 @@
 """ Contributor related functions."""
-from typing import Any, Dict, Union, List
+from typing import Any, Dict, Optional, Union, List
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.orm_decl import (
-    Edition, EditionContributor, Issue,
+    ContributorRole, Edition, EditionContributor, Issue,
     IssueContributor, StoryContributor, WorkContributor
 )
 from app.impl import check_int, ResponseType
@@ -48,7 +48,8 @@ def _create_new_person(session: Any, contrib: Any) -> Union[Person, None]:
 def _create_new_contributors(session: Any, contributors: Any) -> List[Any]:
     """
     Create new contributors based on the provided session and contributors
-    list.
+    list. A person given twice in the same role is taken once, as given
+    first (see repeated_contributor).
 
     Args:
         session (Any): The session object for the database connection.
@@ -59,6 +60,7 @@ def _create_new_contributors(session: Any, contributors: Any) -> List[Any]:
 
     """
     retval: List[Any] = []
+    seen: set = set()
     person: Union[Person, None] = None
     for contrib in contributors:
         person = None
@@ -69,7 +71,8 @@ def _create_new_contributors(session: Any, contributors: Any) -> List[Any]:
                 .filter(Person.id == contrib['person']['id']).first()
             if not person:
                 person = _create_new_person(session, contrib)
-        if person:
+        if person and (person.id, contrib['role']['id']) not in seen:
+            seen.add((person.id, contrib['role']['id']))
             description = (contrib['description']
                            if 'description' in contrib else '')
             real_person = contrib.get('real_person')
@@ -84,6 +87,51 @@ def _create_new_contributors(session: Any, contributors: Any) -> List[Any]:
     return retval
 
 
+def _real_person_id(contrib: Any) -> Optional[int]:
+    return (contrib.get('real_person') or {}).get('id') or None
+
+
+def repeated_contributor(session: Any,
+                         contributors: Any) -> Optional[ResponseType]:
+    """
+    Refuse a list that has the same person twice in the same role with
+    different details: the tables hold a person once per role. Rows equal in
+    every way are fine, they are saved as one.
+
+    Args:
+        session (Any): The session object for the database connection.
+        contributors (Any): The list to be saved, or None.
+
+    Returns:
+        Optional[ResponseType]: The error to answer, None if the list is ok.
+    """
+    seen: Dict[Any, Any] = {}
+    for contrib in contributors or []:
+        person, role_id = contrib.get('person'), contrib['role']['id']
+        if isinstance(person, str):
+            # Typed, not picked: may still be someone who exists.
+            name = clean_name(person)
+            found = session.query(Person)\
+                .filter(Person.name == name).first()
+            person_id = found.id if found else name
+        else:
+            person_id = (person or {}).get('id')
+        if not person_id or not role_id:
+            continue
+        details = (contrib.get('description') or None,
+                   _real_person_id(contrib))
+        if seen.setdefault((person_id, role_id), details) != details:
+            if isinstance(person_id, int):
+                name = session.get(Person, person_id).name
+            role = session.get(ContributorRole, role_id)
+            app.logger.error(f'Contributor twice: {name}, role {role_id}.')
+            return ResponseType(
+                'Sama henkilö on tekijöissä kahdesti samassa roolissa: '
+                f'{name} ({role.name if role else role_id}). '
+                'Yhdistä rivit.', HttpResponseCode.BAD_REQUEST.value)
+    return None
+
+
 def _remove_duplicates_and_empty(contributors: List[Any]) -> List[Any]:
     """
     Remove duplicate and empty contributors from the list. This happens with a
@@ -93,20 +141,17 @@ def _remove_duplicates_and_empty(contributors: List[Any]) -> List[Any]:
     point of seeing if things have changed we need to remove duplicates.
     """
     retval: List[Any] = []
+    seen: set = set()
     for contrib in contributors:
-        found = False
         if not isinstance(contrib['person'], dict):
             # User added new person
-            found = True
             retval.append(contrib)
             continue
-        for contrib2 in retval:
-            if (contrib['person']['id'] == contrib2['person']['id'] and
-                    contrib['role']['id'] == contrib2['role']['id'] and
-                    contrib.description == contrib2.description):
-                found = True
-        if not found and contrib['person']['id'] not in (0, None):
+        key = (contrib['person']['id'], contrib['role']['id'],
+               contrib.get('description'))
+        if key not in seen and contrib['person']['id'] not in (0, None):
             retval.append(contrib)
+        seen.add(key)
     return retval
 
 
@@ -131,7 +176,7 @@ def contributors_have_changed(
         return True
     checked: Any = []
     for value in new_values:
-        if 'id' not in value['person']:
+        if isinstance(value['person'], str) or 'id' not in value['person']:
             # User added a new contributor that does not exist in the database
             return True
         if value['person']['id'] == 0 or value['role']['id'] == 0:

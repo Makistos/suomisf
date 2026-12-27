@@ -25,7 +25,8 @@ from app.orm_decl import (
 from app.model import ShortSchema, StoryTypeSchema, ShortBriefSchema
 from app.impl_contributors import (update_short_contributors,
                                    contributors_have_changed,
-                                   get_contributors_string)
+                                   get_contributors_string,
+                                   repeated_contributor)
 from app.types import ContributorTarget, HttpResponseCode
 from app import app
 
@@ -240,6 +241,10 @@ def story_add(data: Any) -> ResponseType:
                             HttpResponseCode.BAD_REQUEST.value)
     story.title = data['title']
 
+    error = repeated_contributor(session, data.get('contributors'))
+    if error:
+        return error
+
     if 'orig_title' in data:
         story.orig_title = data['orig_title']
 
@@ -338,6 +343,10 @@ def story_updated(params: Any) -> ResponseType:
         app.logger.error(f'StoryUpdate: Story not found. Id = {short_id}.')
         return ResponseType(f'StoryUpdate: Novellia ei löydy. id={short_id}.',
                             HttpResponseCode.BAD_REQUEST.value)
+
+    error = repeated_contributor(session, data.get('contributors'))
+    if error:
+        return error
 
     # Save title
     if 'title' in data:

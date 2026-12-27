@@ -8,7 +8,8 @@ from werkzeug.utils import secure_filename
 from app.api_helpers import allowed_image, unique_filename
 from app.covers import resize_cover
 from app.impl import ResponseType, check_int
-from app.impl_contributors import update_issue_contributors
+from app.impl_contributors import (repeated_contributor,
+                                   update_issue_contributors)
 from app.impl_logs import log_changes, log_list_change, log_tag_change
 from app.route_helpers import new_session
 from app.orm_decl import (
@@ -142,6 +143,10 @@ def issue_add(params: Dict[str, Any]) -> ResponseType:
 
     new_issue.magazine_id = magazine_id_int
 
+    error = repeated_contributor(session, issue.get('contributors'))
+    if error:
+        return error
+
     new_issue.number = issue['number'] if 'number' in issue else None
     new_issue.number_extra = issue['number_extra']\
         if 'number_extra' in issue else None
@@ -240,6 +245,10 @@ def issue_update(params: Dict[str, Any]) -> ResponseType:
         app.logger.error('issue_update: Issue not found.')
         return ResponseType('issue_update: Tietuea ei loydy.',
                             HttpResponseCode.BAD_REQUEST.value)
+
+    error = repeated_contributor(session, data.get('contributors'))
+    if error:
+        return error
 
     if 'number' in data and data['number'] != issue.number:
 

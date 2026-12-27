@@ -26,7 +26,8 @@ from app.model import TagBriefSchema, WorkSchema
 from app.impl_contributors import (update_work_contributors,
                                    contributors_have_changed,
                                    get_contributors_string,
-                                   has_contribution_role)
+                                   has_contribution_role,
+                                   repeated_contributor)
 from app.impl_genres import genresHaveChanged
 from app.impl_tags import tags_have_changed
 from app.impl_links import links_have_changed, links_old_value
@@ -1008,6 +1009,10 @@ def work_add(params: Any) -> ResponseType:
         return ResponseType('Ei kirjoittajaa tai toimittajaa',
                             HttpResponseCode.BAD_REQUEST.value)
 
+    error = repeated_contributor(session, data['contributions'])
+    if error:
+        return error
+
     # Validate links and genres before anything is saved: the work and its
     # first edition are committed before these are added, so a bad link
     # used to answer 400 and leave a half-created work behind.
@@ -1179,6 +1184,10 @@ def work_update(
         app.logger.error(f'WorkSave: Work not found. Id = {work_id}.')
         return ResponseType('Teosta ei löydy',
                             HttpResponseCode.NOT_FOUND.value)
+
+    error = repeated_contributor(session, data.get('contributions'))
+    if error:
+        return error
 
     if 'title' in data:
         if str_differ(data['title'], work.title):

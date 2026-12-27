@@ -47,6 +47,7 @@ what they test, their parameter values, and expected behaviors.
 32. [Publisher Index Tests (test_publisherindex.py)](#publisher-index-tests)
 33. [Publisher Page Tests (test_publisherpage.py)](#publisher-page-tests)
 34. [Tag Index Tests (test_tagindex.py)](#tag-index-tests)
+35. [Contributor Saves (test_editor_saves.py)](#contributor-saves-test_editor_savespy)
 
 ---
 
@@ -2462,6 +2463,29 @@ yet listed here.
 |------|-------|------------|
 | `test_edition_last_contributor_removed` | save a new edition with one translator, then with `contributors` [], twice | translator gone; Tekijät logged with the old name (it answered 200 without saving); nothing logged the second time |
 | `test_edition_new_person_logs_old_contributors` | replace the translator with a person typed as a new name | Tekijät's old value is the old translator (it was the new one) |
+
+---
+
+## Contributor Saves (test_editor_saves.py)
+
+**File:** `tests/api/test_editor_saves.py`
+
+The file saves works, editions, awards and stories the way the admin forms do.
+This section documents its contributor tests; the earlier ones are not yet
+listed here.
+
+**Fixtures / helpers:** `work_with_edition` — a new work with its first
+edition; `contributed` — runs a test for a work, an edition, a story and an
+issue; `_twice(role, notes, person)` — one contributor row per note, all for
+the same person and role.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_same_person_twice_is_refused` (×4) | PUT the same person and role with two notes, both picked or one typed by name | 400 with the person's name; contributors unchanged (it answered 500) |
+| `test_same_contributor_row_twice_is_saved_once` (×4) | PUT two equal rows | 200, one contributor |
+| `test_new_record_with_same_person_twice_is_refused` | POST a work, an edition, a story and an issue with such rows | 400, nothing created |
+| `test_new_edition_given_the_works_editor` | POST an edition with the work's own editor and a note | 201, the editor once, with the note |
+| `test_typed_people_in_contributors` | PUT a typed new name with "id" in it, then a typed name before a picked person; POST an edition with typed names | all saved (the first two answered 500, the new edition dropped typed names) |
 
 ---
 
