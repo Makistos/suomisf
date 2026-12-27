@@ -937,3 +937,38 @@ def test_story_genres_and_tags_logged_by_name(admin_client, watch, new_tags,
     log = watch()
     save(genres=[{'id': third}], tags=[{'id': tag_ids[1]}])
     assert log.rows() == []
+
+
+def test_issue_log_names_and_unchanged_save(admin_client, watch):
+    """The issue's fields are logged by the form's Finnish names, and the
+    empty texts the form sends for missing ones are no change."""
+    response = admin_client.post('/api/issues', data={
+        'magazine_id': MAGAZINE_ID, 'number': 1, 'year': 2099})
+    assert response.status_code == 201, response.data
+    issue_id = _id(response)
+    try:
+        log = watch()
+        empty = dict.fromkeys(('number_extra', 'cover_number', 'notes',
+                               'title', 'link', 'image_attr', 'image_src'),
+                              '')
+        response = admin_client.put('/api/issues', data={
+            'id': issue_id, 'number': 1, 'year': 2099, 'count': None,
+            'pages': None, 'size': None, **empty})
+        assert response.status_code == 200, response.data
+        assert log.rows() == []
+
+        size = admin_client.get('/api/issues/sizes').data[0]
+        assert admin_client.put('/api/issues', data={
+            'id': issue_id, 'number': 2, 'number_extra': 'B',
+            'cover_number': '2/2099', 'count': 3, 'year': 2098,
+            'pages': 40, 'size': size, 'link': 'https://example.invalid',
+            'notes': 'a', 'title': 'b', 'image_attr': 'c',
+            'image_src': 'd'}).status_code == 200
+        assert {(r['field_name'], r['old_value']) for r in log.rows()} == {
+            ('Numero', '1'), ('Numeron tarkenne', None),
+            ('Numero kannessa', None), ('Juokseva numero', None),
+            ('Vuosi', '2099'), ('Sivuja', None), ('Koko', ''),
+            ('Linkki', None), ('Kommentit', None), ('Otsikko', None),
+            ('Kuvan lähde', None), ('Kuva', None)}
+    finally:
+        admin_client.delete(f'/api/issues/{issue_id}')

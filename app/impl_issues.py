@@ -10,6 +10,7 @@ from app.covers import resize_cover
 from app.impl import ResponseType, check_int
 from app.impl_contributors import (repeated_contributor,
                                    update_issue_contributors)
+from app.impl_helpers import str_differ
 from app.impl_logs import log_changes, log_list_change, log_tag_change
 from app.route_helpers import new_session
 from app.orm_decl import (
@@ -30,6 +31,23 @@ from app.model import (ArticleBriefSchema, IssueSchema,
 from app import app
 from app.thumbnails import make_thumbnail_for
 from app.types import HttpResponseCode
+
+# An issue's plain fields and their names in the change log, as in the form.
+_NUMBER_FIELDS = {
+    'number': 'Numero',
+    'count': 'Juokseva numero',
+    'year': 'Vuosi',
+    'pages': 'Sivuja',
+}
+_TEXT_FIELDS = {
+    'number_extra': 'Numeron tarkenne',
+    'cover_number': 'Numero kannessa',
+    'notes': 'Kommentit',
+    'title': 'Otsikko',
+    'link': 'Linkki',
+    'image_attr': 'Kuvan lähde',
+    'image_src': 'Kuva',
+}
 
 
 def get_issue(issue_id: int) -> ResponseType:
@@ -250,62 +268,23 @@ def issue_update(params: Dict[str, Any]) -> ResponseType:
     if error:
         return error
 
-    if 'number' in data and data['number'] != issue.number:
+    for field, label in _NUMBER_FIELDS.items():
+        if field in data and data[field] != getattr(issue, field):
+            old_values[label] = getattr(issue, field)
+            setattr(issue, field, data[field])
 
-        old_values['number'] = issue.number
-        issue.number = data['number']
-
-    if 'number_extra' in data and data['number_extra'] != issue.number_extra:
-        old_values['number_extra'] = issue.number_extra
-        issue.number_extra = data['number_extra']
-
-    if 'cover_numer' in data and data['cover_number'] != issue.cover_number:
-        old_values['cover_number'] = issue.cover_number
-        issue.cover_number = data['cover_number']
-
-    if 'count' in data and data['count'] != issue.count:
-        old_values['count'] = issue.count
-        issue.count = data['count']
-
-    if 'year' in data and data['year'] != issue.year:
-        old_values['year'] = issue.year
-        issue.year = data['year']
-
-    if 'notes' in data and data['notes'] != issue.notes:
-        old_values['notes'] = issue.notes
-        issue.notes = data['notes']
-
-    if 'title' in data and data['title'] != issue.title:
-        old_values['title'] = issue.title
-        issue.title = data['title']
-
-    if 'cover_number' in data and data['cover_number'] != issue.cover_number:
-        old_values['cover_number'] = issue.cover_number
-        issue.cover_number = data['cover_number']
-
-    if 'link' in data and data['link'] != issue.link:
-        old_values['link'] = issue.link
-        issue.link = data['link']
+    for field, label in _TEXT_FIELDS.items():
+        if field in data and str_differ(data[field], getattr(issue, field)):
+            old_values[label] = getattr(issue, field)
+            setattr(issue, field, data[field])
 
     if ('size' in data and data['size'] and 'id' in data['size'] and
         data['size']['id'] != issue.size_id or
             ('size' not in data and issue.size_id is not None)):
         size_id = check_int(data['size']['id'], zeros_allowed=False,
                             negative_values=False)
-        old_values['size'] = issue.size.name if issue.size else ''
+        old_values['Koko'] = issue.size.name if issue.size else ''
         issue.size_id = size_id
-
-    if 'image_attr' in data and data['image_attr'] != issue.image_attr:
-        old_values['image_attr'] = issue.image_attr
-        issue.image_attr = data['image_attr']
-
-    if 'image_src' in data and data['image_src'] != issue.image_src:
-        old_values['image_src'] = issue.image_src
-        issue.image_src = data['image_src']
-
-    if 'pages' in data and data['pages'] != issue.pages:
-        old_values['pages'] = issue.pages
-        issue.pages = data['pages']
 
     try:
         session.add(issue)
