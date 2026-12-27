@@ -77,6 +77,7 @@ what they test, their parameter values, and expected behaviors.
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
 | test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours, issue delete) | 38 |
 | api/test_issue_fields.py | Each plain field of an issue: created, changed, emptied, wrong value, change log | 21 |
+| api/test_person_fields.py | Each plain field of a person: created, changed, emptied, wrong value, change log | 19 |
 | test_impl_helpers.py | `apply_fields`, the shared setter of plain fields: new object, changed fields, empty text, zero | 5 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
@@ -1047,6 +1048,18 @@ Includes list, articles, chiefeditor, issue-contributions, tags, and CRUD.
 2. Verify person exists with GET /api/people/{id}
 3. Update person with PUT /api/people
 4. Delete person with DELETE /api/people/{id}
+
+### Person Field Tests (api/test_person_fields.py)
+
+As the issue field tests, for the eleven plain columns of a person.
+
+| Test | Description |
+|------|-------------|
+| `test_new_person_saves_every_field` | POST with every field: stored as given, one "Uusi" row |
+| `test_new_person_with_only_a_name` | `alt_name` and `fullname` get the name, the others null |
+| `test_person_saved_unchanged_logs_nothing` | PUT the same values: nothing changed or logged |
+| `test_person_field_changed_and_emptied` (×11) | PUT one field, then null (not the name): only it changes; logged with its Finnish name and the old value |
+| `test_person_wrong_value_saves_nothing` (×5) | PUT an empty name or a text too long, with another good field: refused, nothing saved or logged |
 
 ---
 
