@@ -10,6 +10,7 @@ from app.impl_links import links_have_changed, links_old_value
 from app.impl_logs import log_changes, log_tag_change
 from app.route_helpers import new_session
 from app.orm_decl import (
+    Genre,
     ShortStory,
     StoryTag,
     StoryType,
@@ -314,6 +315,12 @@ def story_add(data: Any) -> ResponseType:
     return ResponseType(str(story.id), HttpResponseCode.CREATED.value)
 
 
+def _names(session: Any, model: Any, ids: List[int]) -> str:
+    """ The names of these genres or tags, as logged. """
+    rows = session.query(model.name).filter(model.id.in_(ids)).all()
+    return ','.join(sorted(name for (name,) in rows))
+
+
 def story_updated(params: Any) -> ResponseType:
     """
     Updates a story in the database based on the given parameters.
@@ -424,9 +431,9 @@ def story_updated(params: Any) -> ResponseType:
         existing_genres = session.query(StoryGenre)\
             .filter(StoryGenre.shortstory_id == story.id) \
             .all()
+        old_ids = [x.genre_id for x in existing_genres]
         (to_add, to_remove) = get_join_changes(
-            [x.genre_id for x in existing_genres],
-            [x['id'] for x in data['genres']])
+            old_ids, [x['id'] for x in data['genres']])
         for genre_id in to_remove:
             dg = session.query(StoryGenre)\
                 .filter(StoryGenre.genre_id == genre_id)\
@@ -437,17 +444,16 @@ def story_updated(params: Any) -> ResponseType:
             sg = StoryGenre(genre_id=genre_id, shortstory_id=story.id)
             session.add(sg)
         if len(to_add) > 0 or len(to_remove) > 0:
-            old_values['Genret'] = ' -'.join([str(x) for x in to_add])
-            old_values['Genret'] += ' +'.join([str(x) for x in to_remove])
+            old_values['Genret'] = _names(session, Genre, old_ids)
 
     # Save tags
     if 'tags' in data:
         existing_tags = session.query(StoryTag)\
             .filter(StoryTag.shortstory_id == story.id)\
             .all()
+        old_ids = [x.tag_id for x in existing_tags]
         (to_add, to_remove) = get_join_changes(
-            [x.tag_id for x in existing_tags],
-            [x['id'] for x in data['tags']])
+            old_ids, [x['id'] for x in data['tags']])
         for tag_id in to_remove:
             dt = session.query(StoryTag)\
                 .filter(StoryTag.tag_id == tag_id)\
@@ -458,8 +464,7 @@ def story_updated(params: Any) -> ResponseType:
             st = StoryTag(tag_id=tag_id, shortstory_id=story.id)
             session.add(st)
         if len(to_add) > 0 or len(to_remove) > 0:
-            old_values['Asiasanat'] = ' -'.join([str(x) for x in to_add])
-            old_values['Asiasanat'] += ' +'.join([str(x) for x in to_remove])
+            old_values['Asiasanat'] = _names(session, Tag, old_ids)
 
     # Save links
     if 'links' in data:

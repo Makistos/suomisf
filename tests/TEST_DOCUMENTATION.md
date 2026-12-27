@@ -2467,6 +2467,7 @@ yet listed here.
 | `test_dust_jacket_labels` | save `dustcover` 3, 2, 1 | old values Ei tietoa, Kyllä, Ei; the history's new values Kyllä, Ei, Ei tietoa (yes and no were swapped) |
 | `test_migration_068_swaps_dust_jacket_rows_once` | log rows from before and after 2024-04-28, migration 068 run twice, rolled back | only Kansipaperi's Kyllä and Ei written after the date are swapped, once |
 | `test_person_nationality_logged_only_when_changed` | save `nationality` unchanged (as answered, {id}, typed name), then null and "", each twice | Kansallisuus logged only when it changes (it was on every save); a typed existing name adds no country; null removes it (it answered 500) |
+| `test_story_genres_and_tags_logged_by_name` | change a story's genres and tags, then save them unchanged | old value is the old names, comma-separated (it was the ids of the change run together); nothing logged when unchanged |
 
 ---
 

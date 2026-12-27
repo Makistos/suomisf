@@ -907,3 +907,33 @@ def test_person_nationality_logged_only_when_changed(admin_client, watch):
             assert row['old_value'] == ''
     finally:
         _delete_by(Person, name=NAME)
+
+
+def test_story_genres_and_tags_logged_by_name(admin_client, watch, new_tags,
+                                              story_id):
+    """As for a work: the names that were there. It used to log the ids of
+    the change run together ("113")."""
+    tag_ids = [_create_tag(admin_client, name) for name in new_tags]
+    genres = {g['id']: g['name'] for g in admin_client.get('/api/genres').data}
+    first, second, third = sorted(genres)[:3]
+
+    def save(**fields):
+        response = admin_client.put('/api/shorts', data={'data': {
+            'id': story_id, **fields}})
+        assert response.status_code == 200, response.data
+
+    log = watch()
+    save(genres=[{'id': first}, {'id': second}],
+         tags=[{'id': i} for i in tag_ids])
+    for field in ('Genret', 'Asiasanat'):
+        assert log.find('Novelli', 'Päivitys', field,
+                        story_id)['old_value'] == ''
+    log = watch()
+    save(genres=[{'id': third}], tags=[{'id': tag_ids[1]}])
+    assert log.find('Novelli', 'Päivitys', 'Genret', story_id)[
+        'old_value'] == ','.join(sorted([genres[first], genres[second]]))
+    assert log.find('Novelli', 'Päivitys', 'Asiasanat', story_id)[
+        'old_value'] == ','.join(new_tags)
+    log = watch()
+    save(genres=[{'id': third}], tags=[{'id': tag_ids[1]}])
+    assert log.rows() == []
