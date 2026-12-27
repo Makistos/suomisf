@@ -808,7 +808,7 @@ def test_bookseries_parent(admin_client, watch):
         log = watch()
         assert save({'id': parent_id}).status_code == 200
         # "id" inside the typed name used to be taken for an object's id
-        for bad in (unknown, {'id': 999999999}):
+        for bad in (unknown, {'id': 999999999}, {'id': 'abc'}):
             assert save(bad).status_code == 400, bad
         assert parent() == parent_name
         assert log.rows() == []

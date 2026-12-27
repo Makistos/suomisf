@@ -178,7 +178,7 @@ def _set_parent(session: Any, bookseries: Bookseries, partof: Any,
     """
     if isinstance(partof, dict):
         partof = partof.get('id')
-        found = Bookseries.id == partof
+        found = Bookseries.id == check_int(partof)
     else:
         partof = clean_name(partof)
         found = Bookseries.name == partof
