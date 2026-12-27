@@ -2463,6 +2463,7 @@ yet listed here.
 |------|-------|------------|
 | `test_edition_last_contributor_removed` | save a new edition with one translator, then with `contributors` [], twice | translator gone; Tekijät logged with the old name (it answered 200 without saving); nothing logged the second time |
 | `test_edition_new_person_logs_old_contributors` | replace the translator with a person typed as a new name | Tekijät's old value is the old translator (it was the new one) |
+| `test_bookseries_parent` | create a series with `partof` an existing series' name; save `partof` null, "", {id}, an unknown name with "id" in it, an unknown id | name found; null and "" remove the parent, {id} sets it, each logged as Kuuluu sarjaan; unknown ones 400, nothing saved, logged or created |
 
 ---
 

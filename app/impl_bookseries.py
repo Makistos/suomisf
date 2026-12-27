@@ -167,6 +167,38 @@ def list_bookseries() -> ResponseType:
     return ResponseType(retval, HttpResponseCode.OK.value)
 
 
+def _set_parent(session: Any, bookseries: Bookseries, partof: Any,
+                old_values: Union[dict, None]) -> Union[ResponseType, None]:
+    """
+    Set the series this one is part of. partof is the picked series, a name
+    typed without picking it, or empty for none.
+
+    Returns:
+        Union[ResponseType, None]: The error to answer, None if it was set.
+    """
+    if isinstance(partof, dict):
+        partof = partof.get('id')
+        found = Bookseries.id == partof
+    else:
+        partof = clean_name(partof)
+        found = Bookseries.name == partof
+    parent = None
+    if partof:
+        parent = session.query(Bookseries).filter(found).first()
+        if parent is None:
+            app.logger.error(f'Bookseries: Unknown parent {partof}.')
+            return ResponseType(f'Yläsarjaa ei löydy: {partof}. '
+                                'Valitse sarja luettelosta.',
+                                HttpResponseCode.BAD_REQUEST.value)
+    parent_id = parent.id if parent else None
+    if parent_id != bookseries.parent_id:
+        if old_values is not None:
+            old = bookseries.partof
+            old_values['Kuuluu sarjaan'] = old.name if old else ''
+        bookseries.parent_id = parent_id
+    return None
+
+
 def bookseries_create(params: Any) -> ResponseType:
     """
     Creates a new book series with the given parameters.
@@ -220,12 +252,10 @@ def bookseries_create(params: Any) -> ResponseType:
             description = data['description']
         bookseries.description = description
 
-    if ('partof' in data and data['partof'] is not None and
-            'id' in data['partof']):
-        partof_id = check_int(data['partof']['id'],
-                              negative_values=False,
-                              zeros_allowed=False)
-        bookseries.parent_id = partof_id
+    if 'partof' in data:
+        error = _set_parent(session, bookseries, data['partof'], None)
+        if error:
+            return error
 
     try:
         session.add(bookseries)
@@ -346,12 +376,10 @@ def bookseries_update(params: Any) -> ResponseType:
             old_values['Tärkeä'] = bookseries.important
             bookseries.important = data['important']
 
-    if ('partof' in data and data['partof'] is not None and
-            'id' in data['partof']):
-        partof_id = check_int(data['partof']['id'],
-                              negative_values=False,
-                              zeros_allowed=False)
-        bookseries.parent_id = partof_id
+    if 'partof' in data:
+        error = _set_parent(session, bookseries, data['partof'], old_values)
+        if error:
+            return error
 
     try:
         session.commit()

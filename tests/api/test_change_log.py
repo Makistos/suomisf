@@ -103,6 +103,14 @@ def _delete_by(model, **filters):
         session.close()
 
 
+def _count_by(model, **filters):
+    session = new_session()
+    try:
+        return session.query(model).filter_by(**filters).count()
+    finally:
+        session.close()
+
+
 # ---------------------------------------------------------------------------
 # Publishers and series
 # ---------------------------------------------------------------------------
@@ -757,3 +765,57 @@ def test_edition_new_person_logs_old_contributors(admin_client, watch):
     finally:
         assert admin_client.delete(f'/api/works/{work_id}').status_code == 200
         _delete_by(Person, name=new_person)
+
+
+def test_bookseries_parent(admin_client, watch):
+    """The parent series is logged and can be removed; both used to be
+    ignored. A typed name must be a series that exists."""
+    parent_name, unknown = NAME + ' yläsarja', NAME + ' sidos'
+
+    def parent():
+        data = admin_client.get(f'/api/bookseries/{series_id}').data
+        return data['partof'] and data['partof']['name']
+
+    def save(value):
+        return admin_client.put('/api/bookseries', data={'data': {
+            'id': series_id, 'partof': value}})
+
+    try:
+        response = admin_client.post('/api/bookseries', data={'data': {
+            'name': parent_name}})
+        parent_id = _id(response)
+        response = admin_client.post('/api/bookseries', data={'data': {
+            'name': NAME, 'partof': parent_name}})
+        assert response.status_code == 201, response.data
+        series_id = _id(response)
+        assert parent() == parent_name
+
+        for empty in (None, ''):
+            log = watch()
+            assert save(empty).status_code == 200
+            assert parent() is None
+            row = log.find('Kirjasarja', 'Päivitys', 'Kuuluu sarjaan',
+                           series_id)
+            assert row['old_value'] == parent_name
+            log = watch()
+            assert save({'id': parent_id}).status_code == 200
+            assert parent() == parent_name
+            row = log.find('Kirjasarja', 'Päivitys', 'Kuuluu sarjaan',
+                           series_id)
+            assert row['old_value'] == ''
+
+        log = watch()
+        assert save({'id': parent_id}).status_code == 200
+        # "id" inside the typed name used to be taken for an object's id
+        for bad in (unknown, {'id': 999999999}):
+            assert save(bad).status_code == 400, bad
+        assert parent() == parent_name
+        assert log.rows() == []
+
+        response = admin_client.post('/api/bookseries', data={'data': {
+            'name': unknown, 'partof': unknown + ' 2'}})
+        assert response.status_code == 400
+    finally:
+        _delete_by(Bookseries, name=NAME)
+        _delete_by(Bookseries, name=parent_name)
+        assert _count_by(Bookseries, name=unknown) == 0
