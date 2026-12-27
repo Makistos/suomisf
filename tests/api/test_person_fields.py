@@ -7,6 +7,7 @@ Every test uses a person of its own and deletes it.
 import pytest
 from sqlalchemy import text
 
+from app.orm_decl import PersonImage
 from app.route_helpers import new_session
 
 from .test_change_log import LogWatch
@@ -70,6 +71,11 @@ def new_person(admin_client):
         return made[-1]
 
     yield make
+    session = new_session()
+    session.query(PersonImage).filter(PersonImage.person_id.in_(made))\
+        .delete(synchronize_session=False)
+    session.commit()
+    session.close()
     for person_id in made:
         assert admin_client.delete(
             f'/api/people/{person_id}').status_code == 200
@@ -119,3 +125,23 @@ def test_person_wrong_value_saves_nothing(new_person, save, field, value):
     assert response.status_code >= 400
     assert _stored(person_id) == VALUES
     assert _logged(log) == []
+
+
+@pytest.mark.parametrize('stored, sent', [('', ''), ('', None), (None, '')])
+def test_person_empty_qid_keeps_the_image(new_person, save, stored, sent):
+    """A new QID replaces the person's image. The form stores "" for a
+    person without one, and the next save, whatever it changed, took that
+    for a new QID and deleted the image."""
+    person_id = new_person(name=NAME, qid=stored)
+    session = new_session()
+    try:
+        session.add(PersonImage(person_id=person_id, src='a.jpg'))
+        session.commit()
+        log = LogWatch(None)
+        assert save(person_id, qid=sent, dob=1901).status_code == 200
+        assert session.query(PersonImage)\
+            .filter_by(person_id=person_id).count() == 1
+        assert _logged(log) == [
+            ('Henkilö', 'Päivitys', 'Syntymävuosi', None)]
+    finally:
+        session.close()

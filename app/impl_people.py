@@ -560,7 +560,8 @@ def person_update(params: Any) -> ResponseType:
     qid_changed = False
     if 'qid' in data:
         qid = data['qid'] or None
-        if qid != person.qid:
+        # A person without one may have "" stored.
+        if qid != (person.qid or None):
             old_values['QID'] = person.qid
             person.qid = qid
             qid_changed = bool(qid)
