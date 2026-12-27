@@ -75,7 +75,7 @@ what they test, their parameter values, and expected behaviors.
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 16 |
 | test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
-| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours) | 32 |
+| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours, issue delete) | 38 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
 | api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 34 |
@@ -1586,6 +1586,12 @@ tags, contributors, covers, and sizes.
 | `test_update_issue_requires_auth` | PUT requires authentication |
 | `test_update_issue_with_auth` | PUT with auth processes request |
 | `test_update_issue_missing_id` | Missing ID returns error (xfail) |
+
+### Issue Delete Tests (TestIssueDelete)
+
+| Test | Description |
+|------|-------------|
+| `test_delete_issue` (×6) | DELETE an issue that has a contributor, an editor, a cover image, a story, a tag, or all of them: 200, no rows left, the person and the story stay (contributors and images used to answer 500) |
 
 ### TestIssueContributors
 

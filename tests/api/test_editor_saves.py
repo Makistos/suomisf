@@ -609,8 +609,6 @@ def contributed(request, admin_client, work_with_edition):
     fields = {'id': item_id, 'editionnum': 1}
     yield url, key, role, (lambda **more: wrap({**fields, **more})), read
     if made:
-        # an issue can't be deleted while it has contributors
-        admin_client.put(url, data=wrap({**fields, key: []}))
         assert admin_client.delete(f'{url}/{made}').status_code == 200
 
 

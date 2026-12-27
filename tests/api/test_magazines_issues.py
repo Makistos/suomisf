@@ -307,6 +307,60 @@ class TestIssueUpdate(BaseAPITest):
         assert response.status_code == 400
 
 
+class TestIssueDelete(BaseAPITest):
+    """DELETE /api/issues/{id}: whatever the issue has goes with it. With
+    contributors or a cover image it used to answer 500."""
+
+    # what an issue can have: the table, its other columns, their values
+    PARTS = {
+        'contributor': ('issuecontributor', 'person_id, role_id', '1, 7'),
+        'editor': ('issueeditor', 'person_id', '1'),
+        'cover': ('issueimage', 'image_src', "'pytest.jpg'"),
+        'story': ('issuecontent', 'shortstory_id',
+                  '(SELECT min(id) FROM suomisf.shortstory)'),
+        'tag': ('issuetag', 'tag_id', '1'),
+    }
+
+    def _run(self, *statements, **params):
+        session = new_session()
+        try:
+            for sql in statements:
+                session.execute(text(sql), params)
+            session.commit()
+        finally:
+            session.close()
+
+    @pytest.fixture
+    def issue_id(self, admin_client):
+        response = admin_client.post('/api/issues', data={
+            'magazine_id': BASIC_MAGAZINE_ID, 'number': 1, 'year': 2099})
+        assert response.status_code == 201, response.data
+        issue_id = int(response.data)
+        yield issue_id
+        # nothing is left when the delete works
+        self._run(*[f'DELETE FROM suomisf.{table} WHERE issue_id = :id'
+                    for table, _, _ in self.PARTS.values()],
+                  'DELETE FROM suomisf.issue WHERE id = :id', id=issue_id)
+
+    @pytest.mark.parametrize('parts', [[x] for x in PARTS] + [list(PARTS)],
+                             ids=[*PARTS, 'everything'])
+    def test_delete_issue(self, admin_client, issue_id, parts):
+        story = _rows('SELECT min(id) FROM suomisf.shortstory')
+        for table, columns, values in (self.PARTS[x] for x in parts):
+            self._run(f'INSERT INTO suomisf.{table} (issue_id, {columns})'
+                      f' VALUES (:id, {values})', id=issue_id)
+        response = admin_client.delete(f'/api/issues/{issue_id}')
+        assert response.status_code == 200, response.data
+        assert _rows('SELECT id FROM suomisf.issue WHERE id = :id',
+                     id=issue_id) == []
+        for table, _, _ in self.PARTS.values():
+            assert _rows(f'SELECT 1 FROM suomisf.{table}'
+                         ' WHERE issue_id = :id', id=issue_id) == []
+        # its people and stories stay
+        assert _rows('SELECT id FROM suomisf.person WHERE id = 1')
+        assert _rows('SELECT min(id) FROM suomisf.shortstory') == story
+
+
 class TestIssueContributors(BaseAPITest):
     """Tests for /api/issues/{id}/contributors endpoints."""
 

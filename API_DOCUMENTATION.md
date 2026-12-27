@@ -422,7 +422,7 @@ Create a new issue. Requires admin authentication.
 Update an existing issue. Requires admin authentication.
 
 #### DELETE /api/issues/{issueid}
-Delete an issue. Requires admin authentication.
+Delete an issue with its contributors, cover images, contents and tags. The people, stories and articles themselves stay. Requires admin authentication.
 
 #### GET /api/issues/{issueid}/shorts
 Get short stories in an issue.

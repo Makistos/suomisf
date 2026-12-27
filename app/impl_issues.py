@@ -17,6 +17,7 @@ from app.orm_decl import (
     Article,
     Issue,
     IssueContent,
+    IssueContributor,
     IssueEditor,
     IssueImage,
     IssueTag,
@@ -313,7 +314,8 @@ def issue_update(params: Dict[str, Any]) -> ResponseType:
 
 def issue_delete(issue_id: int) -> ResponseType:
     """
-    Deletes an issue.
+    Deletes an issue with its contributors, cover images, contents and tags.
+    The people, stories and articles themselves stay, as do image files.
 
     Args:
         id (int): The ID of the issue.
@@ -324,20 +326,12 @@ def issue_delete(issue_id: int) -> ResponseType:
     """
     session = new_session()
     try:
-        issue_editors = session.query(IssueEditor)\
-            .filter(IssueEditor.issue_id == issue_id).all()
-        for editor in issue_editors:
-            session.delete(editor)
-
-        issue_content = session.query(IssueContent)\
-            .filter(IssueContent.issue_id == issue_id).all()
-        for content in issue_content:
-            session.delete(content)
-
-        issue_tags = session.query(IssueTag)\
-            .filter(IssueTag.issue_id == issue_id).all()
-        for tag in issue_tags:
-            session.delete(tag)
+        # Every table with a foreign key to the issue; a row left in one
+        # stops the delete.
+        for model in (IssueContent, IssueContributor, IssueEditor,
+                      IssueImage, IssueTag):
+            session.query(model)\
+                .filter(model.issue_id == issue_id).delete()
 
         issue = session.query(Issue).filter(Issue.id == issue_id).first()
         if issue:
