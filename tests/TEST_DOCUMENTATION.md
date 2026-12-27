@@ -76,6 +76,7 @@ what they test, their parameter values, and expected behaviors.
 | test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
 | test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours, issue delete) | 38 |
+| api/test_issue_fields.py | Each plain field of an issue: created, changed, emptied, wrong value, change log | 21 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
 | test_users.py | User endpoints (list, get, stats/genres) | 12 |
 | api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 34 |
@@ -1586,6 +1587,18 @@ tags, contributors, covers, and sizes.
 | `test_update_issue_requires_auth` | PUT requires authentication |
 | `test_update_issue_with_auth` | PUT with auth processes request |
 | `test_update_issue_missing_id` | Missing ID returns error (xfail) |
+
+### Issue Field Tests (api/test_issue_fields.py)
+
+`FIELDS` lists the eleven plain columns with two values and the change log's name for each. Every test makes and deletes its own issue.
+
+| Test | Description |
+|------|-------------|
+| `test_new_issue_saves_every_field` | POST with every field: stored as given, one "Uusi" row |
+| `test_new_issue_without_fields` | POST with only `magazine_id`: every field null |
+| `test_issue_saved_unchanged_logs_nothing` | PUT the same values: nothing changed or logged |
+| `test_issue_field_changed_and_emptied` (×11) | PUT one field, then null: only it changes; logged with its Finnish name and the old value |
+| `test_issue_wrong_value_saves_nothing` (×7) | PUT a number as text or a text too long, with another good field: refused, nothing saved or logged |
 
 ### Issue Delete Tests (TestIssueDelete)
 
