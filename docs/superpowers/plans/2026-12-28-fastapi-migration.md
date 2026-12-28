@@ -22,15 +22,15 @@ PyJWT, SQLAlchemy 2.0, marshmallow, gunicorn 26 with its `asgi` worker,
 pytest (backend `~/src/suomisf`); React/TS, Vitest, Playwright (frontend
 `~/src/suomisf-ui`).
 
-**Status:** Written 2026-12-28, committed 2026-12-29 at the owner's
-word. Nothing is implemented. The code sketches were not run: FastAPI
-is not installed, and installing it needs the intake scan of Task 7
-first. The numbers under "Where we start" were measured on `master`
-on 2026-12-28. The owner's answers (the production unit, one deploy,
-the removals) are worked in, and so is the review the owner
-forwarded: "Review of 2026-12-28" near the end says where each point
-went. The decisions listed as defaults hold until the owner says
-otherwise.
+**Status:** Written 2026-12-28. In progress since 2026-12-29 on the
+branch `feature/fastapi` (D12); the checkboxes show how far. The
+code sketches were not run: FastAPI is not installed, and installing
+it needs the intake scan of Task 7 first. The numbers under "Where
+we start" were measured on `master` on 2026-12-28. The owner's
+answers (the production unit, one deploy, the removals, the branch)
+are worked in, and so is the review the owner forwarded: "Review of
+2026-12-28" near the end says where each point went. The decisions
+listed as defaults hold until the owner says otherwise.
 
 ## Task map
 
@@ -67,6 +67,11 @@ Decided by the owner (2026-12-28):
   (`alembic/`, `alembic.ini`), the unused `app/config.py`, the two
   MySQL drivers and `old_stuff/` (98 tracked files, 11 MB; "old_stuff
   is not used", confirmed by the owner on 2026-12-29).
+- **D12 Branch.** "Create a branch for this change and do all work
+  there until finished" (2026-12-29). The branch is `feature/fastapi`
+  in each repo the work touches, in the main clone, without
+  worktrees. `master` stays free for fixes and releases and gets the
+  migration in one merge, when every task is done.
 
 Defaults in use; say if one is wrong:
 
@@ -84,8 +89,9 @@ Defaults in use; say if one is wrong:
 - **D5 Scope.** This plan ends when Flask is gone and production runs
   FastAPI. Typed request and response models and OpenAPI (Phase 4)
   get their own plan; an outline is at the end.
-- **D6 Other work meanwhile.** Feature work continues, under the "one
-  editable copy" rule in Global Constraints.
+- **D6 Other work meanwhile.** Features and fixes continue on
+  `master`. The branch takes them in by merging `master`: "Keeping up
+  with `master`" in Global Constraints.
 - **D8 Requests in flight.** Production keeps its 5 workers; each
   takes up to 2 requests at a time (`SUOMISF_MAX_CONCURRENCY`, default
   2): at most 10 in flight, today 5. With 1, a request could wait
@@ -110,11 +116,6 @@ wanted:
   before installing (Task 7) and the ship scan before the deploy stay.
 - **D11 Lint.** `ruff check .` reports 638 findings on `master`. The
   gate is "no new ones", not "none" (G3).
-- **D12 Branch.** The work stays on `master` in both repos, in the
-  main clone, without worktrees. The owner's rule puts a large
-  feature on a branch so that fixes can ship meanwhile; the review
-  accepted `master` because every commit stays releasable.
-  "Releasing before the end" under "Deploy and rollback" says how.
 - **D13 Timing.** Task 7 not before about 2027-01-04: FastAPI
   0.170.0, which the plan needs, came out on 2026-12-28
   ([release notes][fa-head]).
@@ -167,7 +168,9 @@ wanted:
 - **Jobs on the workstation:** systemd user timers run
   `scripts/adaptations_job.sh` daily and the similarity scripts hourly
   from this checkout and its `.venv`, against production through a
-  tunnel. Seven scripts import the `app` package, the adaptations job
+  tunnel. They run whatever the clone has checked out, so the branch
+  from 2026-12-29. Seven scripts import the `app` package, the
+  adaptations job
   among them: what Tasks 40 and 41 do to the checkout reaches the
   jobs the same day, not at the deploy.
 - **Code that others import from route modules:** `search_with_fts`
@@ -223,10 +226,9 @@ gunicorn asgi:app --worker-class asgi
 - `new_session()` works in both: it registers the session with the
   FastAPI request if there is one, otherwise in `flask.g` as now.
 - `wsgi:app` serves the whole API until Task 38 deletes the Flask
-  route modules, or until a twin is deleted earlier under "one
-  editable copy". After Task 38 it starts but answers 404 to
-  everything; Task 40 deletes it. Until Task 38, taking a router out
-  of `ROUTERS` gives its routes back to Flask.
+  route modules. After that it starts but answers 404 to everything;
+  Task 40 deletes it. Until Task 38, taking a router out of
+  `ROUTERS` gives its routes back to Flask.
 - The Kirjasampo watcher is started by the FastAPI app's lifespan
   (Task 8), once per worker; `wsgi.py` goes on starting it for
   `wsgi:app`. Importing `asgi` starts no thread.
@@ -263,16 +265,24 @@ tests/fixtures/contract/      routes.json (the frozen inventory),
   by the other.
 - **No API change rides along.** A bug found on the way goes to "Found
   on the way" at the end of this file and is fixed in its own commit.
-- **One editable copy.** A ported route is edited only in
-  `app/web/routers/`. Its Flask twin is frozen. If a ported route's
-  behaviour must change, delete its Flask twin in the same commit (its
-  parity cases go with it); from then on `wsgi:app` no longer has
-  every route. Unported modules are edited in Flask as usual.
-- **New routes meanwhile (D6).** A route added by feature work goes
-  into `routes.json` in the same commit (`route_inventory.py
-  --write`; the diff shows only that route). In a module not ported
-  yet it is a Flask route as usual, unless a ported pattern matches
-  its path: then it is written in `app/web/routers/` from the start.
+- **One editable copy.** On the branch a ported route lives in
+  `app/web/routers/` and its Flask twin is frozen. Work on `master`
+  knows only the Flask modules and goes on editing them.
+- **Keeping up with `master` (D6).** Before a task starts, if
+  `master` has moved, merge it into the branch (a merge, not a
+  rebase: commits keep their hashes) and run G3. What the merge needs
+  goes into its own commit:
+  - A change to a Flask file that already has its FastAPI copy is
+    repeated in the copy. `test_frozen_flask_files_are_unchanged`
+    (Task 8) fails until the hash is recorded again: it knows every
+    ported route module, `app/api_helpers.py` and `app/api_jwt.py`
+    as they were when they were copied.
+  - A new route goes into `routes.json` (`route_inventory.py
+    --write`; the diff shows only that route). If its module is
+    ported it is copied into the router too; if a ported pattern
+    matches its path, its module is ported next.
+
+  Nothing of the migration reaches `master` before the final merge.
 - **Handlers stay as they are.** Sync `def`, bodies copied verbatim, no
   `async def` endpoints, no Pydantic models or `response_model` before
   Phase 4. A handler returns a `Response` from `app/web/responses.py`,
@@ -300,12 +310,13 @@ tests/fixtures/contract/      routes.json (the frozen inventory),
   only when the owner has approved the fix.
 - **Secrets.** They stay in `.env`; none is hardcoded, logged or
   printed. A check on settings prints names, never values.
-- **Repo rules.** Backend lines <= 79 characters. Work on `master` in
-  both repos, in the main clone, no worktree (D12). Stage by path
-  (`git add <paths>`, never `-A`): the owner's own uncommitted work
-  stays out of these commits. Nothing is pushed without the owner's
-  yes, except the wiki in Task 43. No schema change and no SQL
-  migration in this plan.
+- **Repo rules.** Backend lines <= 79 characters. Work on the branch
+  `feature/fastapi`, in the main clone, no worktree (D12); the
+  frontend gets its branch of the same name in Task 13. Stage by
+  path (`git add <paths>`, never `-A`): the owner's own uncommitted
+  work stays out of these commits. Nothing is pushed, and nothing is
+  merged into `master`, without the owner's yes. No schema change
+  and no SQL migration in this plan.
 - **Documentation.** New or changed tests go into
   `tests/TEST_DOCUMENTATION.md`; `tests/API_COVERAGE.md` is regenerated,
   not edited. The wiki describes behaviour, which does not change:
@@ -422,7 +433,8 @@ leaves the tests marked `network` out by itself; before that, add
   (`test_no_new_ruff_findings`, Task 1): no file has more findings of
   a rule than the baseline records, and a file the baseline does not
   know has none (D11).
-- **G4 E2E** (in `~/src/suomisf-ui`, after G3 has finished): the specs
+- **G4 E2E** (in `~/src/suomisf-ui`, on its branch from Task 13 on,
+  and after G3 has finished): the specs
   the task names, then `npx playwright test --project=chromium`. At the
   end of a phase: `npm run test:e2e` and
   `npm run test:e2e:password-reset`. From Task 13 on, E2E runs the
@@ -435,10 +447,11 @@ leaves the tests marked `network` out by itself; before that, add
   the message the task gives. No scan here (D10). Reload the dev
   backend (`kill -HUP $(cat /tmp/gunicorn.pid)`) and `curl` one route
   the task touched on port 5000.
-- **G7 Push:** commits stay local until the owner says push. Before
-  a push the owner types `/security-pipeline build .` in the repo to
-  be pushed; what it finds is fixed only as the owner approves.
-  Suggested: at the end of each phase. Neither repo deploys on push.
+- **G7 Push:** commits stay local until the owner says push, and it
+  is the branch that is pushed. Before a push the owner types
+  `/security-pipeline build .` in the repo to be pushed; what it
+  finds is fixed only as the owner approves. Suggested: at the end
+  of each phase. Neither repo deploys on push.
 
 The spec lists under G4 are chosen by file name. The full chromium run
 is what counts.
@@ -906,6 +919,9 @@ Everything a router needs except auth; no route yet.
   `tests/test_web_middleware.py`, `tests/test_web_dispatch.py`,
   `tests/test_web_errors.py`, `tests/test_web_main.py`,
   `tests/test_code_rules.py`
+- Create: `tests/fixtures/contract/frozen_files.json`; modify
+  `tests/scripts/route_inventory.py` (`--freeze <file>` records a
+  hash)
 
 **Interfaces:**
 - `create_asgi_app(max_concurrency=None, request_timeout=None)` in
@@ -927,6 +943,11 @@ Everything a router needs except auth; no route yet.
   holds `/api/roles` alone today. So no route is declared twice and
   the inventory keeps its 280 (accepted difference 5). It sets `path`
   and `raw_path`, and leaves the query and other scope types alone.
+- `frozen_files.json`: the SHA-256 of each Flask file that has a
+  FastAPI copy, taken when the copy was made. This task records
+  `app/api_helpers.py` (copy: `app/web/responses.py`); Task 9 adds
+  `app/api_jwt.py`, and every port adds its route modules. It is how
+  a merge of `master` shows that a copy has to follow (D6).
 - `StrictRoute` (the `route_class` of every router): raises `TypeError`
   when a handler returns anything but a `Response`.
 - `app/web/responses.py`: `make_api_response`, `make_api_error` and
@@ -1083,9 +1104,14 @@ they see the same object, so sessions they open are found afterwards.
   - `test_docs_and_openapi_are_off`: `/docs`, `/redoc` and
     `/openapi.json` are 404.
 - [ ] **Step 7:** `tests/test_code_rules.py` gains
-  `test_only_the_web_layer_imports_fastapi`: by parsing, nothing
-  under `app/` outside `app/web/` imports `fastapi`, `starlette`,
-  `a2wsgi` or `app.web`. So `wsgi:app` runs without the new packages.
+  - `test_only_the_web_layer_imports_fastapi`: by parsing, nothing
+    under `app/` outside `app/web/` imports `fastapi`, `starlette`,
+    `a2wsgi` or `app.web`. So `wsgi:app` runs without the new
+    packages.
+  - `test_frozen_flask_files_are_unchanged`: every file in
+    `frozen_files.json` has the hash recorded there. The failure
+    names the file and says: repeat the change in the copy, then
+    `route_inventory.py --freeze <file>`.
 - [ ] **Step 8:** G3 (the existing suite still runs on Flask's client),
   G5, G6.
 
@@ -1095,7 +1121,8 @@ they see the same object, so sessions they open are found afterwards.
 
 **Files:**
 - Create: `app/auth_tokens.py`, `app/web/auth.py`
-- Modify: `app/identity.py` (FastAPI request first, else Flask)
+- Modify: `app/identity.py` (FastAPI request first, else Flask),
+  `tests/fixtures/contract/frozen_files.json` (`app/api_jwt.py`)
 - Test: `tests/test_auth_tokens.py`, `tests/test_web_auth.py`
 
 **Interfaces:**
@@ -1252,6 +1279,8 @@ a2wsgi, Flask. This is the acceptance test of the host.
     rule's methods. When Flask's own matcher gives the request to a
     view that is not ported, the dispatcher must not own the path.
     This is the test that fails if works is ported before Kirjasampo.
+  - `test_ported_modules_are_frozen`: every Flask route module that
+    has a router is in `frozen_files.json`.
   - `test_write_routes_declare_auth`: every non-GET route has an auth
     dependency, or is on `PUBLIC_WRITE_ROUTES` (6) or on
     `INLINE_AUTH_ROUTES` (3: the handler checks the token itself, in
@@ -1389,7 +1418,8 @@ take it up and fetch from Kirjasampo.
 // env: SUOMISF_MAX_CONCURRENCY: '2'
 ```
 
-- [ ] **Step 1:** Change the launcher and its comment.
+- [ ] **Step 1:** In suomisf-ui, create the branch `feature/fastapi`
+  from `master` (D12). Change the launcher and its comment.
 - [ ] **Step 2:** Run `npm run test:e2e` three times, with workers x
   concurrency 16 x 1, 8 x 2 and 4 x 4, sampling connections as in
   Task 1. Keep the fastest whose peak is not above the baseline; write
@@ -1456,7 +1486,8 @@ so this is a safety net, not a requirement.
   copied line over 79 characters is wrapped (ten in adaptations, one
   in works); nothing else in a body changes.
 - [ ] **Step 4:** Put static paths before the parameter paths they
-  could be mistaken for. Add the router to `ROUTERS`.
+  could be mistaken for. Add the router to `ROUTERS`, and freeze the
+  twin: `route_inventory.py --freeze app/api_<module>.py`.
 - [ ] **Step 5:** If the task has a **Network** line or a write route
   without auth: write those parity cases by hand, with the outbound
   call stubbed for both stacks (`tests/support/stubs.py`).
@@ -1514,7 +1545,8 @@ its parity cases without writing anything.
 - **Router:** `general.py`. **Routes:** the 11 GET routes of
   `app/api.py` (bindings, genres, front page, latest covers, three
   filters, edition work, search hits). The five login routes wait for
-  Task 37.
+  Task 37. `app/api.py` is frozen whole all the same: if a merge of
+  `master` changes only those five, record the hash again.
 - **Watch:** `/api/frontpage/random` is random: status and shape only.
 - **Fast loop:** `test_searchhits`, `test_public_reads`,
   `test_filters`, `test_misc`, `test_search`
@@ -1954,12 +1986,18 @@ half-way release meets real traffic, the parity test's last run
   (FastAPI only), `tests/api/test_route_auth.py` (routers only; it
   still asserts the inventory's count), `tests/support/stubs.py`
   (routers only), `tests/test_router_rules.py`
-  (`test_ported_patterns_take_no_unported_request` goes: nothing is
-  unported), `tests/conftest.py` (`flask_client` goes), `CLAUDE.md`
-  (the fallback line goes)
+  (`test_ported_patterns_take_no_unported_request` and
+  `test_ported_modules_are_frozen` go: nothing is unported, and no
+  twin is left), `tests/fixtures/contract/frozen_files.json` (only
+  `api_helpers.py` and `api_jwt.py` stay), `tests/conftest.py`
+  (`flask_client` goes), `CLAUDE.md` (the fallback line goes)
 
-- [ ] **Step 1:** Run the parity test one last time; keep its output
-  with the commit message.
+- [ ] **Step 1:** Merge `master` one more time first ("Keeping up
+  with `master`"): after this task a change to a Flask route module
+  on `master` no longer merges, and has to be made in the router by
+  hand. Tell the owner that this point is reached. Then run the
+  parity test one last time; keep its output with the commit
+  message.
 - [ ] **Step 2: Before deleting.** G2 passes, so nothing but
   `app/__init__.py` imports a route module
   (`test_only_the_app_imports_route_modules`). That test reads
@@ -2019,6 +2057,8 @@ are only dumped.
   `impl_issues.py` and `impl_editions.py` import the first two.
 - Modify: `app/impl_kirjasampo_check.py` (two docstrings say that
   `wsgi.py` starts the watcher)
+- Delete: `tests/fixtures/contract/frozen_files.json`, its test and
+  the `--freeze` option: no Flask file is left to follow
 - Create: `tests/test_no_flask.py`
 - Modify: `tests/conftest.py`, `tests/test_startup_secrets.py`,
   `tests/test_server_smoke.py`
@@ -2174,7 +2214,8 @@ What still points at MySQL today:
 - [ ] **Step 2:** `npm test`, `npx tsc --noEmit`, `npm run lint`,
   `npx playwright test tests/admin/faq-new.spec.ts`; update the E2E
   description file if that test's text changes.
-- [ ] **Step 3:** Commit in suomisf-ui; commit and push the wiki.
+- [ ] **Step 3:** Commit in suomisf-ui. Commit the wiki without
+  pushing: the sentence becomes true at the deploy.
 
 **Commit:** `Docs and FAQ: the backend is FastAPI`
 
@@ -2209,10 +2250,13 @@ does not change: same socket, same mode, same `X-Real-IP`.
 
 **Before**
 
-- [ ] Every task is committed and its gate passed. On the last
-  commit: G3, `npm run test:e2e`, `npm run test:e2e:password-reset`.
-- [ ] Both repos are pushed (G7). Then `/security-pipeline ship .` in
-  both; the owner starts the scans.
+- [ ] Every task is committed and its gate passed.
+- [ ] `master` is merged into the branch one last time, in both
+  repos. On that commit: G3, `npm run test:e2e`,
+  `npm run test:e2e:password-reset`.
+- [ ] On the owner's yes the branch is merged into `master` in both
+  repos and pushed (G7). Then `/security-pipeline ship .` in both;
+  the owner starts the scans.
 - [ ] Memory: `tests/scripts/memory_probe.py asgi:app` on the last
   commit, into the last line of Task 12's table. Compare it with the
   first line (Review Focus 14).
@@ -2246,7 +2290,7 @@ does not change: same socket, same mode, same `X-Real-IP`.
    restart the service.
 3. The checks below.
 4. Frontend: build and publish as usual. Only the FAQ sentence
-   differs.
+   differs. Push the wiki commit of Task 43.
 
 **After, on the server**
 
@@ -2277,23 +2321,11 @@ nothing.
    restart the service.
 3. The frontend can stay: it works with both.
 
-**Releasing before the end.** Not planned (D4). But `master` stays
-releasable throughout, which is why the work is not on a branch
-(D12):
-
-- Up to Task 11: with today's unit, unchanged. Flask serves every
-  route, and that is what the suite tests. From Task 7 the server
-  also installs the new packages; `wsgi:app` does not import them
-  (`test_only_the_web_layer_imports_fastapi`).
-- Tasks 12 to 37: with the new unit, by the steps above, the
-  "Before" list included. That is what the suite and E2E run from
-  Task 13. Today's unit still starts too, but ported routes are then
-  served by frozen twins that only the parity probes exercise: a way
-  back, not a release.
-- From Task 38: with the new unit only.
-- A fix that cannot wait and should not bring the migration along:
-  branch from the commit production runs, in the main clone, release
-  that, and make the same fix on `master`.
+**Meanwhile on `master`.** Nothing of this plan reaches `master`
+before the final merge (D12), so `master` is released as always, with
+today's unit, and fixes go there. Releasing the branch before the
+end is not planned (D4); it would need the new unit and the whole
+"Before" list.
 
 ## Frontend changes at a glance
 
@@ -2404,12 +2436,14 @@ More of the same kinds, found while correcting those:
   module is ported (`patch_in_route_modules`, Task 3).
 - `test_route_auth.py` would have passed with nothing to check after
   Task 38 (Tasks 11, 38).
-- "One editable copy" can end the completeness of `wsgi:app` before
-  Task 38 (Global Constraints).
+- "One editable copy" let a twin be deleted before Task 38, which
+  would have ended the completeness of `wsgi:app` early. With the
+  branch (D12) no twin goes before Task 38.
 - Task 3 named `test_pricing_auth.py` as the example of a stubbed
   fetch. It stubs nothing; `test_scrapers.py` does.
 
-The review's process points are decisions D10 to D13.
+The review's process points are decisions D10, D11 and D13. On the
+branch the owner decided otherwise than the review proposed (D12).
 
 ## Sources
 
