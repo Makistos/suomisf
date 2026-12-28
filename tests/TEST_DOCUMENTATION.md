@@ -52,6 +52,7 @@ what they test, their parameter values, and expected behaviors.
     - [Route Support Tests (test_route_support.py)](#route-support-tests)
 37. [Lint Baseline Tests (test_lint_baseline.py)](#lint-baseline-tests)
 38. [Code Rule Tests (test_code_rules.py)](#code-rule-tests)
+39. [HTTP Contract Tests (test_http_contract.py)](#http-contract-tests)
 
 ---
 
@@ -109,6 +110,8 @@ what they test, their parameter values, and expected behaviors.
 | api/test_suggestions.py | POST /api/searchworks: the facets' total and random suggestions with exclude | 4 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
 | api/test_route_inventory.py | The served routes against the frozen inventory (`fixtures/contract/routes.json`): same routes, same protection, 403 for a user on every admin route, 404 for text where a path wants a number | 161 |
+| api/test_http_contract.py | What the frontend relies on outside any one route: CORS, the answers to a missing or bad token, the tokens, path matching, static files, request bodies | 54 |
+| test_rawpath.py | `tests/support/rawpath.py`: a path reaches the application as it is written (no database) | 5 |
 | test_route_support.py | `tests/support/routes.py` itself: path forms, the auth kind of a handler, matching, the inventory's file format (no database) | 30 |
 | test_lint_baseline.py | ruff findings against the recorded counts (`fixtures/contract/ruff_baseline.json`): no new ones | 6 |
 | test_code_rules.py | Type hints on every function of the code the FastAPI migration adds | 4 |
@@ -179,6 +182,10 @@ what they test, their parameter values, and expected behaviors.
     path fits.
   - `lint.py`: `ruff_counts()` (findings per file and rule),
     `new_findings()` and `fixed_findings()` against a baseline.
+  - `rawpath.py`: `get_raw(client, path)` sends a GET with the path
+    as it is written. A test client reads `//static/x` as a host
+    called `static` and tidies `/static/../x` away; a server passes
+    both on.
 
 - **fixtures/contract/**: what the migration must leave as it is
   - `routes.json`: the 280 routes with their auth kind. Compare with
@@ -3499,3 +3506,91 @@ a task that adds code adds its place. Test files are not checked.
 | `test_listed_new_code_exists` | `NEW_CODE` | every place exists, and there are files to check |
 | `test_missing_annotations_are_found` | a text with unannotated parameters, `*rest`, `**more`, a nested function and a method | every missing hint is listed with its line and function |
 | `test_annotated_code_has_nothing_missing` | an annotated text with a method, a classmethod and a lambda | nothing is listed |
+
+---
+
+## HTTP Contract Tests
+
+**File:** `tests/api/test_http_contract.py`
+
+What the frontend relies on outside any one route, pinned on Flask
+before the FastAPI migration: status codes, `msg` texts and the headers
+a browser needs, not Flask's own bytes. Where the plan's "Accepted
+differences" allow two answers, a test accepts both (for example
+`Access-Control-Allow-Origin` may be `*` or the origin).
+
+Fixture `user` (module scope): `Test User` logged in once, as a `Login`
+(id, name, role, both tokens; `headers` and `refresh_headers`). The
+expired token is Test User's own token with `exp` ten seconds in the
+past, signed again with the application's key (`_signed_again`); the
+wrong signature is the same token with the first character of its
+signature changed.
+
+### CORS
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_preflight_allows_the_frontends_headers` | `OPTIONS /api/works` from `http://localhost:3000` asking for `PUT` with `authorization, content-type, x-csrf-token` | 200; allow-origin is `*` or the origin; the three headers and `PUT` are allowed (or `*`) |
+| `test_get_with_origin_has_allow_origin` | `GET /api/countries` with `Origin` | 200 with allow-origin |
+| `test_error_answers_have_allow_origin` | 401 (`GET /api/me`, no token), 403 (`GET /api/feedback`, Test User), 404 (`GET /api/nothing_here`), 405 (`DELETE /api/countries`), each with `Origin` | the status, and allow-origin: without it a browser hides the answer from the page |
+
+### Token errors
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_jwt_error_answers` | `GET /api/me` with: no header; `Basic abc`; `Bearer`; `Bearer abc`; a wrong signature; an expired token; the refresh token. `POST /api/refresh` with the access token | 401 `Missing Authorization Header`; 401 `Missing 'Bearer' type in 'Authorization' header. Expected 'Authorization: Bearer <JWT>'`; 422 `Bad Authorization header. Expected 'Authorization: Bearer <JWT>'`; 422 `Not enough segments`; 422 `Signature verification failed`; 401 `Token has expired` (the frontend refreshes on exactly this); 422 `Only non-refresh tokens are allowed`; 422 `Only refresh tokens are allowed` |
+| `test_every_auth_kind_answers_401_with_msg` | one request without a token per auth kind: login `GET /api/me`, refresh `POST /api/refresh`, admin `GET /api/feedback`, self `GET /api/user/1/work/1/ownership`, owner `GET /api/edition/1/antikvaari/prices`, author `PUT /api/antikvaari/prices/1`, inline `PUT /api/editions/1/shorts` | the request is of that kind in `routes.json`; 401; the body has a string `msg` (the frontend calls `msg.includes()` on every 401) |
+| `test_every_auth_kind_that_needs_a_token_has_a_case` | the table above and `AUTH_KINDS` | every kind but `public` and `optional` has a request |
+| `test_forbidden_messages` | Test User's token on: `GET /api/feedback`; another user's `GET /api/user/{id}/work/1/ownership`; `GET /api/edition/999999999/antikvaari/prices`; `PUT /api/antikvaari/prices/999999999` | 403 and `Toiminto vaatii ylläpitäjän oikeudet`; `Toiminto on sallittu vain omille tiedoille`; `... tai painoksen omistuksen`; `... tai hinnan lisänneen käyttäjän oikeudet` |
+
+### Tokens
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_access_token_claims_and_lifetime` | Test User's access token, read without verifying | HS256; exactly the claims `csrf`, `exp`, `fresh`, `iat`, `jti`, `nbf`, `sub`, `type`, `is_administrator`, `name`, `role`; `sub` is the id as text; `type` access; `exp - iat` 900; name, role `user`, not an administrator |
+| `test_refresh_token_lifetime` | the refresh token | `type` refresh; `exp - iat` 30 days |
+| `test_login_answer_keys` | `POST /api/login` as Test User | 200; exactly `access_token`, `refresh_token`, `name`, `role`, `id`; `id` an integer |
+| `test_admin_login_marks_the_token` | `POST /api/login` as Test Admin | role `admin`; the token's `is_administrator` is true |
+| `test_refresh_answers_with_new_tokens` | `POST /api/refresh` with the refresh token in `Authorization` and `X-CSRF-TOKEN`, body `{"username": "Test User"}` (what the frontend sends) | 200; the same five keys; Test User's id, name and role; the new access token opens `GET /api/me` |
+| `test_refresh_gives_tokens_of_the_tokens_user` | the same with `{"username": "Test Admin"}` | 200 with Test User's id, name and role; the new token's `sub` is Test User and it is not an administrator's |
+| `test_refresh_without_username_is_401` | the refresh token and `{}` | 401 `api_login: Virheelliset parametrit.` |
+
+### Routing
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_unknown_path_is_404` | `GET /api/nothing_here` | 404 |
+| `test_wrong_method_is_405` | `DELETE /api/countries` | 405 |
+| `test_extra_trailing_slash_is_404` | `GET /api/works/` | 404, not a redirect |
+| `test_roles_with_and_without_slash` | `GET /api/roles/`; `GET /api/roles` following redirects | both 200 with the same, non-empty JSON |
+| `test_head_on_a_get_route` | `HEAD /api/countries` | 200, empty body |
+| `test_doubled_slash_in_api_path` | `GET /api//countries` following redirects | 200 with the JSON of `/api/countries` |
+| `test_non_ascii_path_parameter` | `/api/filter/countries/itä`, as text and percent-encoded | 200; the names are `['Itävalta']` |
+| `test_static_segment_wins_over_parameter` | `/api/issues/sizes`, `/api/tags/types`, `/api/tags/similar` without a token | 200 with paper sizes; 200 with tag types; 401 (admins only). The parameter routes beside them would answer 400 |
+| `test_person_awards_numeric_and_text_id` | `/api/people/1943/awarded` (Robert Heinlein), `/api/people/abc/awarded` | 200 with awards (the route of `api_awards`); 400 `Virheellinen tunniste abc.` (the route of `api_people`) |
+| `test_tag_import_path_is_not_taken_by_the_tag_route` | `POST /api/work/1/tags/import` without a token | 401 from Kirjasampo's import route, not 405 from `/api/work/<workid>/tags/<tagid>` |
+
+### Static files
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_static_file_is_served` | `GET /static/css/suomisf.css` | 200; the bytes of `app/static/css/suomisf.css`; `text/css` |
+| `test_static_file_with_doubled_slash` | `//static/css/suomisf.css` through `get_raw()` | 200 with the same bytes |
+| `test_static_missing_and_traversal_are_404` | `/static/css/none.css`, `/static/../__init__.py`, `/static/css/../../__init__.py` through `get_raw()` (`app/__init__.py` exists) | 404 each |
+
+### Bodies
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_login_without_json_content_type_is_415` | `POST /api/login` with a form body | 415 |
+| `test_login_with_broken_json_is_400` | `POST /api/login` with `{"username": ` as JSON | 400 |
+| `test_json_answers_are_application_json` | `GET /api/countries` (200), `GET /api/works/999999999` (404), `GET /api/me` without a token (401) | the status; content type `application/json` |
+
+### Raw paths
+
+**File:** `tests/test_rawpath.py`
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_get_raw_sends_the_path_as_written` | `//static/css/x.css`, `/static/../x`, `/api//x`, `/api/x` through `get_raw()` to a WSGI application that answers with its `PATH_INFO` | the path comes back unchanged |
+| `test_a_client_reads_two_leading_slashes_as_a_host` | the same application, `client.get('//static/css/x.css')` | `/css/x.css`: why `get_raw()` exists |

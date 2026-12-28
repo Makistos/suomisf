@@ -603,17 +603,20 @@ allows two answers, the test accepts both.
 **Files:**
 - Create: `tests/api/test_http_contract.py`
 - Create: `tests/support/rawpath.py` (send a path such as `//static/x`
-  as it is; Flask's test client reads `//host/path` as a host)
+  as it is; Flask's test client reads `//host/path` as a host),
+  `tests/test_rawpath.py`
 
-- [ ] **Step 1: CORS**
+- [x] **Step 1: CORS**
   - `test_preflight_allows_the_frontends_headers`: `OPTIONS /api/works`
     from `http://localhost:3000` asking for `PUT` with `authorization`,
     `content-type`, `x-csrf-token` gets 200; allow-origin is `*` or
     the origin; the three headers and `PUT` are allowed.
   - `test_get_with_origin_has_allow_origin`
   - `test_error_answers_have_allow_origin`: 401, 403, 404 and 405.
-- [ ] **Step 2: Token errors** (`test_jwt_error_answers`, one case
-  each, status and `msg`):
+- [x] **Step 2: Token errors** (`test_jwt_error_answers`, one case
+  each, status and `msg`; the expired token is a real one with `exp`
+  in the past, signed again with the app's key by `_signed_again()`
+  in the test file until Task 5 brings `mint_token`):
   - no header: 401 `Missing Authorization Header`
   - `Basic abc`: 401 `Missing 'Bearer' type in 'Authorization'
     header. Expected 'Authorization: Bearer <JWT>'`
@@ -628,21 +631,28 @@ allows two answers, the test accepts both.
     `Only refresh tokens are allowed`
   - `test_every_auth_kind_answers_401_with_msg`: one route of each
     auth kind, no token; the body has a string `msg`.
+    `test_every_auth_kind_that_needs_a_token_has_a_case` keeps the
+    list complete.
   - `test_forbidden_messages`: the four 403 texts of
     `app/api_jwt.py` (admin, own data, edition owner, price author).
-- [ ] **Step 3: Tokens**
+- [x] **Step 3: Tokens**
   - `test_access_token_claims_and_lifetime`: the eleven claims, `sub`
     a string, `exp - iat == 900`, `type == 'access'`.
   - `test_refresh_token_lifetime`: 2,592,000 s.
   - `test_login_answer_keys`: `access_token`, `refresh_token`, `name`,
     `role`, `id`.
+  - `test_admin_login_marks_the_token`: role `admin`, and
+    `is_administrator` is true in the token.
   - `test_refresh_answers_with_new_tokens`: `POST /api/refresh` with
     the refresh token and the body the frontend sends
     (`{"username": <name>}`) gets 200 and the same five keys (the
     route has no test today).
+  - `test_refresh_gives_tokens_of_the_tokens_user`: Test User's
+    refresh token with `{"username": "Test Admin"}` gets Test User's
+    tokens. The body's name is required but decides nothing.
   - `test_refresh_without_username_is_401`: the refresh token and
     `{}` get 401 `api_login: Virheelliset parametrit.`
-- [ ] **Step 4: Routing**
+- [x] **Step 4: Routing**
   - `test_unknown_path_is_404`, `test_wrong_method_is_405`
   - `test_extra_trailing_slash_is_404`: `/api/works/`
   - `test_roles_with_and_without_slash`: both end at 200 with the same
@@ -650,7 +660,7 @@ allows two answers, the test accepts both.
   - `test_head_on_a_get_route`: 200, empty body.
   - `test_doubled_slash_in_api_path`: `/api//countries` ends at 200.
   - `test_non_ascii_path_parameter`: a filter route with `ä` in the
-    pattern.
+    pattern (`/api/filter/countries/itä`, as text and percent-encoded).
   - `test_static_segment_wins_over_parameter`: `/api/issues/sizes`,
     `/api/tags/types`, `/api/tags/similar` reach their own handlers.
   - `test_person_awards_numeric_and_text_id`: a number reaches the
@@ -659,16 +669,24 @@ allows two answers, the test accepts both.
     `POST /api/work/1/tags/import` without a token is 401, not 405.
     Kirjasampo's route answers it; works has only `PUT` and `DELETE`
     on `/api/work/<workid>/tags/<tagid>`.
-- [ ] **Step 5: Static files**
+- [x] **Step 5: Static files**
   - `test_static_file_is_served`: `/static/css/suomisf.css`, bytes
     equal the file.
   - `test_static_file_with_doubled_slash`: `//static/css/suomisf.css`.
-  - `test_static_missing_and_traversal_are_404`
-- [ ] **Step 6: Bodies**
+    Flask answers it with 200 and no redirect (Werkzeug drops the
+    slashes a path begins with; only a doubled slash further in gets
+    the 308). The test wants the same.
+  - `test_static_missing_and_traversal_are_404`: through `get_raw()`,
+    so that `..` reaches the application.
+  - `tests/test_rawpath.py`: `test_get_raw_sends_the_path_as_written`,
+    `test_a_client_reads_two_leading_slashes_as_a_host`.
+- [x] **Step 6: Bodies**
   - `test_login_without_json_content_type_is_415`
   - `test_login_with_broken_json_is_400`
   - `test_json_answers_are_application_json`
-- [ ] **Step 7:** G3, G5, G6.
+- [x] **Step 7:** G3 (2,110 passed, 2 skipped; coverage 78.84 %;
+  267 of 280 routes reached), G5, G6. No application code
+  changed.
 
 **Commit:** `FastAPI migration: HTTP contract tests`
 
@@ -848,7 +866,9 @@ So that the suite does not depend on which stack answers.
   `db.session` in tests and test scripts with the plain session.
 - [ ] **Step 2:** The two expired-token tests (`test_publisherpage.py`,
   `test_bookindex.py`) use `mint_token(..., expires_delta=-10 s)`; they
-  still get 401 `Token has expired`.
+  still get 401 `Token has expired`. So does the expired case of
+  `tests/api/test_http_contract.py`: `mint_token` replaces its
+  `_signed_again()`, the one place there that asks Flask for the key.
 - [ ] **Step 3: New tests** in `tests/test_support_tokens.py`:
   - `test_minted_token_is_accepted`: an admin route answers 200.
   - `test_minted_token_has_the_apps_claims`: same claim names as a
@@ -1238,6 +1258,10 @@ a2wsgi, Flask. This is the acceptance test of the host.
 - Its answers have `status_code`, `data`, `json` (`None` unless the
   content type is JSON), `get_json(force, silent)`,
   `get_data(as_text)`, `headers`, `text`.
+- Methods: `get`, `post`, `put`, `delete`, and also `options` and
+  `head`, which `tests/api/test_http_contract.py` uses (Task 2).
+  `get_raw()` of `tests/support/rawpath.py` gets a second way in for
+  the adapter, and `tests/test_rawpath.py` a case for it.
 
 - [ ] **Step 1: `tests/test_http_client_adapter.py`**
   - `test_json_body`, `test_text_and_bytes_body`, `test_form_body`
@@ -2425,6 +2449,13 @@ Fill in while working; fix in separate commits.
   that `generate_api_docs.py` has not been skipping them.
 - `POST /api/refresh` answers 401 unless the JSON body has `username`,
   although the refresh token already says who is asking.
+- `POST /api/refresh` copies `role` and `is_administrator` from the
+  old refresh token into the new pair without reading the user, and
+  the new refresh token lasts another 30 days. So taking admin rights
+  away in the database does not reach a session that keeps
+  refreshing. For the owner to decide; frozen in this plan (Task 2
+  pins that the body's `username` does not choose whose tokens come
+  back).
 - `app/__init__.py` imports `flask_sqlalchemy`, which `pyproject.toml`
   does not name; only tests use the `db` object.
 - suomisf-ui tracks a Python file, `src/config.py`, that names Flask;
