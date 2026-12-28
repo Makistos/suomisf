@@ -1,0 +1,1962 @@
+[
+  {
+    "methods": ["GET"],
+    "path": "/api/adaptations",
+    "auth": "public",
+    "module": "api_adaptations",
+    "view": "api_adaptations"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/antikvaari/prices/{price_id:int}",
+    "auth": "author",
+    "module": "api_pricing",
+    "view": "api_antikvaari_price_delete"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/antikvaari/prices/{price_id:int}",
+    "auth": "author",
+    "module": "api_pricing",
+    "view": "api_antikvaari_price_update"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/antikvaari/search",
+    "auth": "admin",
+    "module": "api_pricing",
+    "view": "api_antikvaari_search"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/articles/{articleid}",
+    "auth": "public",
+    "module": "api_articles",
+    "view": "api_getarticle"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/articles/{articleid}/tags",
+    "auth": "public",
+    "module": "api_articles",
+    "view": "api_getarticletags"
+  },
+  {
+    "methods": ["DELETE", "PUT"],
+    "path": "/api/articles/{articleid}/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_articles",
+    "view": "api_tagtoarticle"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/awarded",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_awarded"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/awards",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_listawards"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/awards",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_createaward"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/awards",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_updateaward"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/awards/categories/{award_type}",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_get_all_award_categories"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/awards/filter/{filter}",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_get_awards_by_filter"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/awards/people/awards",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_add_awards_to_person"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/awards/type/{award_type}",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_get_awards_by_type"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/awards/works/awards",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_add_awards_to_work"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/awards/{award_id:int}/import",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_award_import_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/awards/{award_id:int}/import/preview",
+    "auth": "admin",
+    "module": "api_awards",
+    "view": "api_award_import_preview"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/awards/{award_id}",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_getaward"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bindings",
+    "auth": "public",
+    "module": "api",
+    "view": "api_bindings"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookindex",
+    "auth": "optional",
+    "module": "api_works",
+    "view": "api_bookindex"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookindex/stats",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_bookindex_stats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookseries",
+    "auth": "public",
+    "module": "api_bookseries",
+    "view": "api_listbookseries"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/bookseries",
+    "auth": "admin",
+    "module": "api_bookseries",
+    "view": "api_bookseriescreateupdate"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/bookseries/{bookseriesid}",
+    "auth": "admin",
+    "module": "api_bookseries",
+    "view": "api_bookseriesdelete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookseries/{bookseriesid}",
+    "auth": "public",
+    "module": "api_bookseries",
+    "view": "api_getbookseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookseries/{bookseriesid}/summary",
+    "auth": "public",
+    "module": "api_bookseries",
+    "view": "api_bookseriessummary"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookseries/{seriesid:int}/adaptations",
+    "auth": "public",
+    "module": "api_adaptations",
+    "view": "api_bookseries_adaptations"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/bookseries/{seriesid:int}/adaptations",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_bookseries_adaptation_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookseries/{seriesid:int}/adaptations/edit",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_bookseries_adaptations_edit"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/bookseries/{seriesid:int}/adaptations/remove",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_bookseries_adaptation_remove"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/bookseries/{seriesid:int}/adaptations/wikidata",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_bookseries_adaptation_wikidata"
+  },
+  {
+    "methods": ["DELETE", "PUT"],
+    "path": "/api/bookseries/{seriesid}/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_bookseries",
+    "view": "api_tagtobookseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/bookseriesindex",
+    "auth": "public",
+    "module": "api_bookseries",
+    "view": "api_bookseriesindex"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/changefeed",
+    "auth": "optional",
+    "module": "api_changes",
+    "view": "api_changefeed"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/changes",
+    "auth": "public",
+    "module": "api_changes",
+    "view": "api_changes"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/changes/{changeid}",
+    "auth": "admin",
+    "module": "api_changes",
+    "view": "api_change_delete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/countries",
+    "auth": "public",
+    "module": "api_countries",
+    "view": "countries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/edition/{edition_id:int}/antikvaari/prices",
+    "auth": "owner",
+    "module": "api_pricing",
+    "view": "api_edition_antikvaari_prices_get"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/edition/{edition_id:int}/antikvaari/prices",
+    "auth": "owner",
+    "module": "api_pricing",
+    "view": "api_edition_antikvaari_prices_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/edition/{edition_id:int}/antikvaari/prices/count",
+    "auth": "public",
+    "module": "api_pricing",
+    "view": "api_edition_antikvaari_prices_count"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/edition/{edition_id:int}/prices/manual",
+    "auth": "owner",
+    "module": "api_pricing",
+    "view": "api_edition_price_add_manual"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/editions",
+    "auth": "admin",
+    "module": "api_editions",
+    "view": "api_editioncreateupdate"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/owned/{userid}",
+    "auth": "public",
+    "module": "api_editions",
+    "view": "api_editionsowned"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/editions/owner",
+    "auth": "login",
+    "module": "api_editions",
+    "view": "api_addeditionowner"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/wishlist/{userid}",
+    "auth": "public",
+    "module": "api_wishlist",
+    "view": "api_editionwishlist_user_list"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{edition_id}/changes",
+    "auth": "public",
+    "module": "api_editions",
+    "view": "api_editionchanges"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{edition_id}/work",
+    "auth": "public",
+    "module": "api",
+    "view": "api_edition_work"
+  },
+  {
+    "methods": ["GET", "PUT"],
+    "path": "/api/editions/{editionid:int}/shorts",
+    "auth": "inline",
+    "module": "api_editions",
+    "view": "api_editionshorts"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/editions/{editionid}",
+    "auth": "admin",
+    "module": "api_editions",
+    "view": "api_editiondelete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{editionid}",
+    "auth": "public",
+    "module": "api_editions",
+    "view": "api_getedition"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/editions/{editionid}/copy",
+    "auth": "admin",
+    "module": "api_editions",
+    "view": "api_copyedition"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/editions/{editionid}/images",
+    "auth": "admin",
+    "module": "api_editions",
+    "view": "api_uploadeditionimage"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/editions/{editionid}/images/{imageid}",
+    "auth": "admin",
+    "module": "api_editions",
+    "view": "api_deleteeditionimage"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/editions/{editionid}/owner/{personid}",
+    "auth": "self",
+    "module": "api_editions",
+    "view": "api_deleteowner"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{editionid}/owner/{personid}",
+    "auth": "public",
+    "module": "api_editions",
+    "view": "api_editionownerperson"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{editionid}/owners",
+    "auth": "public",
+    "module": "api_editions",
+    "view": "api_editionowners"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{editionid}/wishlist",
+    "auth": "public",
+    "module": "api_wishlist",
+    "view": "api_editionwishlist"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/editions/{editionid}/wishlist/{userid}",
+    "auth": "self",
+    "module": "api_wishlist",
+    "view": "api_editionwishlist_remove"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/editions/{editionid}/wishlist/{userid}",
+    "auth": "public",
+    "module": "api_wishlist",
+    "view": "api_editionwishlist_user_status"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/editions/{editionid}/wishlist/{userid}",
+    "auth": "self",
+    "module": "api_wishlist",
+    "view": "api_editionwishlist_add"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/feedback",
+    "auth": "admin",
+    "module": "api_feedback",
+    "view": "api_feedback_list"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/feedback",
+    "auth": "optional",
+    "module": "api_feedback",
+    "view": "api_feedback_create"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/feedback/counts",
+    "auth": "login",
+    "module": "api_feedback",
+    "view": "api_feedback_counts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/feedback/mine",
+    "auth": "login",
+    "module": "api_feedback",
+    "view": "api_feedback_mine"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/feedback/mine/{feedbackid:int}",
+    "auth": "login",
+    "module": "api_feedback",
+    "view": "api_feedback_mine_one"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/feedback/{feedbackid:int}",
+    "auth": "admin",
+    "module": "api_feedback",
+    "view": "api_feedback_delete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/feedback/{feedbackid:int}",
+    "auth": "admin",
+    "module": "api_feedback",
+    "view": "api_feedback_get"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/feedback/{feedbackid:int}",
+    "auth": "admin",
+    "module": "api_feedback",
+    "view": "api_feedback_update"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/feedback/{feedbackid:int}/entries",
+    "auth": "login",
+    "module": "api_feedback",
+    "view": "api_feedback_add_entry"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/feedback/{feedbackid:int}/images",
+    "auth": "optional",
+    "module": "api_feedback",
+    "view": "api_feedback_image_upload"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/feedback/{feedbackid:int}/remove-personal-data",
+    "auth": "admin",
+    "module": "api_feedback",
+    "view": "api_feedback_remove_personal_data"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/alias/{id}",
+    "auth": "public",
+    "module": "api",
+    "view": "api_filteralias"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/bookseries/{pattern}",
+    "auth": "public",
+    "module": "api_bookseries",
+    "view": "api_filterbookseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/countries/{pattern}",
+    "auth": "public",
+    "module": "api_countries",
+    "view": "api_filtercountries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/languages/{pattern}",
+    "auth": "public",
+    "module": "api",
+    "view": "api_filterlanguages"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/linknames/{link_type}",
+    "auth": "public",
+    "module": "api",
+    "view": "api_filterlinknames"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/people/{pattern}",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_filterpeople"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/publishers/{pattern}",
+    "auth": "public",
+    "module": "api_publishers",
+    "view": "api_filterpublishers"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/pubseries/{pattern}",
+    "auth": "public",
+    "module": "api_pubseries",
+    "view": "api_filterpubseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/filter/tags/{pattern}",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_filtertags"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/frontpage/latest",
+    "auth": "public",
+    "module": "api",
+    "view": "frontpage_latest"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/frontpage/random",
+    "auth": "public",
+    "module": "api",
+    "view": "frontpage_random_picks"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/frontpagedata",
+    "auth": "public",
+    "module": "api",
+    "view": "frontpagestats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/genres",
+    "auth": "public",
+    "module": "api",
+    "view": "genres"
+  },
+  {
+    "methods": ["DELETE", "PUT"],
+    "path": "/api/issue/{issueid}/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_tagtoissue"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/issues",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_createupdateissue"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/issues/articles",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_addissuearticles"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/issues/shorts",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_addissueshorts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/issues/sizes",
+    "auth": "public",
+    "module": "api_issues",
+    "view": "api_getissuesizes"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/issues/{issueid}",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_deleteissue"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/issues/{issueid}",
+    "auth": "public",
+    "module": "api_issues",
+    "view": "api_getissueformagazine"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/issues/{issueid}/articles",
+    "auth": "public",
+    "module": "api_issues",
+    "view": "api_getissuearticles"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/issues/{issueid}/contributors",
+    "auth": "public",
+    "module": "api_issues",
+    "view": "api_getissuecontributors"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/issues/{issueid}/contributors",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_updateissuecontributors"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/issues/{issueid}/images",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_uploadissueimage"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/issues/{issueid}/images/{imageid}",
+    "auth": "admin",
+    "module": "api_issues",
+    "view": "api_deleteissueimage"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/issues/{issueid}/shorts",
+    "auth": "public",
+    "module": "api_issues",
+    "view": "api_getissueshorts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/issues/{issueid}/tags",
+    "auth": "public",
+    "module": "api_issues",
+    "view": "api_getissuetags"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/kirjasampo/check",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_kirjasampo_check_status"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/kirjasampo/check",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_kirjasampo_check_start"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/kirjasampo/check/findings/{finding_id:int}/apply",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_kirjasampo_check_apply"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/kirjasampo/check/stop",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_kirjasampo_check_stop"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/kirjasampo/tags",
+    "auth": "public",
+    "module": "api_kirjasampo",
+    "view": "api_kirjasampo_tags"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/latest/covers/{count}",
+    "auth": "public",
+    "module": "api",
+    "view": "api_latestcovers"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/latesteditions",
+    "auth": "optional",
+    "module": "api_changes",
+    "view": "api_latesteditions_paged"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/login",
+    "auth": "optional",
+    "module": "api",
+    "view": "api_login"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/magazines",
+    "auth": "public",
+    "module": "api_magazines",
+    "view": "api_listmagazines"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/magazines",
+    "auth": "admin",
+    "module": "api_magazines",
+    "view": "api_magazinecreateupdate"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/magazines/{magazineid}",
+    "auth": "admin",
+    "module": "api_magazines",
+    "view": "api_deletemagazine"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/magazines/{magazineid}",
+    "auth": "public",
+    "module": "api_magazines",
+    "view": "api_getmagazine"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/magazines/{magazineid}/publisher",
+    "auth": "public",
+    "module": "api_magazines",
+    "view": "api_getmagazinepublisher"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/magazines/{magazineid}/tags",
+    "auth": "public",
+    "module": "api_magazines",
+    "view": "api_getmagazinetags"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/magazinetypes",
+    "auth": "public",
+    "module": "api_magazines",
+    "view": "api_getmagazinetypes"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/me",
+    "auth": "login",
+    "module": "api_users",
+    "view": "api_me"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/p",
+    "auth": "public",
+    "module": "api_pageview",
+    "view": "api_pageview"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/password/forgot",
+    "auth": "public",
+    "module": "api",
+    "view": "api_password_forgot"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/password/reset",
+    "auth": "public",
+    "module": "api",
+    "view": "api_password_reset"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/people",
+    "auth": "admin",
+    "module": "api_people",
+    "view": "api_createupdateperson"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{person_id:int}/awarded",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_get_awards_for_person"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/people/{person_id}",
+    "auth": "admin",
+    "module": "api_people",
+    "view": "api_deleteperson"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{person_id}",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_getperson"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{person_id}/articles",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_personarticles"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{person_id}/awarded",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_personawards"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{person_id}/issue-contributions",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_issue_contributors"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{person_id}/real-names",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_person_real_names"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{personid:int}/adaptations",
+    "auth": "public",
+    "module": "api_adaptations",
+    "view": "api_person_adaptations"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{personid}/chiefeditor",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_chiefeditor"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/people/{personid}/shorts",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_listshorts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/peopleindex",
+    "auth": "public",
+    "module": "api_people",
+    "view": "api_peopleindex"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/person/{personid}/changes",
+    "auth": "public",
+    "module": "api_changes",
+    "view": "api_personchanges"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/person/{personid}/images",
+    "auth": "public",
+    "module": "api_wikimedia",
+    "view": "person_images"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/person/{personid}/images",
+    "auth": "admin",
+    "module": "api_people",
+    "view": "api_person_image_add"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/person/{personid}/links",
+    "auth": "admin",
+    "module": "api_people",
+    "view": "api_person_link_add"
+  },
+  {
+    "methods": ["DELETE", "PUT"],
+    "path": "/api/person/{personid}/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_people",
+    "view": "api_tagtoperson"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/price-sources",
+    "auth": "login",
+    "module": "api_pricing",
+    "view": "api_price_sources_get"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/prices/scrape-url",
+    "auth": "login",
+    "module": "api_pricing",
+    "view": "api_prices_scrape_url"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/publisherindex",
+    "auth": "public",
+    "module": "api_publishers",
+    "view": "api_publisherindex"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/publishers",
+    "auth": "public",
+    "module": "api_publishers",
+    "view": "api_listpublishers"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/publishers",
+    "auth": "admin",
+    "module": "api_publishers",
+    "view": "api_publishercreateupdate"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/publishers/{publisherid}",
+    "auth": "admin",
+    "module": "api_publishers",
+    "view": "api_deletepublisher"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/publishers/{publisherid}",
+    "auth": "public",
+    "module": "api_publishers",
+    "view": "api_getpublisher"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/publishers/{publisherid}/editions",
+    "auth": "optional",
+    "module": "api_publishers",
+    "view": "api_publishereditions"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/publishers/{publisherid}/summary",
+    "auth": "public",
+    "module": "api_publishers",
+    "view": "api_publishersummary"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/pubseries",
+    "auth": "public",
+    "module": "api_pubseries",
+    "view": "api_listpubseries"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/pubseries",
+    "auth": "admin",
+    "module": "api_pubseries",
+    "view": "api_createupdatepubseries"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/pubseries/{pubseriesid}",
+    "auth": "admin",
+    "module": "api_pubseries",
+    "view": "api_deletepubseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/pubseries/{pubseriesid}",
+    "auth": "public",
+    "module": "api_pubseries",
+    "view": "api_getpubseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/pubseries/{pubseriesid}/editions",
+    "auth": "optional",
+    "module": "api_pubseries",
+    "view": "api_pubserieseditions"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/pubseries/{pubseriesid}/summary",
+    "auth": "public",
+    "module": "api_pubseries",
+    "view": "api_pubseriessummary"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/pubseriesindex",
+    "auth": "public",
+    "module": "api_pubseries",
+    "view": "api_pubseriesindex"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/refresh",
+    "auth": "refresh",
+    "module": "api",
+    "view": "api_refresh"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/register",
+    "auth": "public",
+    "module": "api",
+    "view": "api_register"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/roles/",
+    "auth": "public",
+    "module": "api_roles",
+    "view": "api_roles"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/roles/{target}",
+    "auth": "public",
+    "module": "api_roles",
+    "view": "api_role"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/searchhits",
+    "auth": "public",
+    "module": "api",
+    "view": "api_searchhits"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/searchworks",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_searchworks"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shortindex",
+    "auth": "public",
+    "module": "api_shorts",
+    "view": "api_shortindex"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/shorts",
+    "auth": "admin",
+    "module": "api_shorts",
+    "view": "api_shortcreateupdate"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shorts/{short_id:int}/awarded",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_get_awards_for_short"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/shorts/{shortid}",
+    "auth": "admin",
+    "module": "api_shorts",
+    "view": "api_shortdelete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shorts/{shortid}",
+    "auth": "public",
+    "module": "api_shorts",
+    "view": "api_getshort"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shorts/{shortid}/similar",
+    "auth": "public",
+    "module": "api_shorts",
+    "view": "api_get_similar_shorts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shorts/{storyid:int}/adaptations",
+    "auth": "public",
+    "module": "api_adaptations",
+    "view": "api_story_adaptations"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/shorts/{storyid:int}/adaptations",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_story_adaptation_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shorts/{storyid:int}/adaptations/edit",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_story_adaptations_edit"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/shorts/{storyid:int}/adaptations/remove",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_story_adaptation_remove"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/shorts/{storyid:int}/adaptations/wikidata",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_story_adaptation_wikidata"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/shorttypes",
+    "auth": "public",
+    "module": "api_shorts",
+    "view": "api_shorttypes"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/awardcounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_awardcounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/awardlag",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_awardlag"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/bindingsbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_bindingsbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/birthdecades",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_birthdecades"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/bookseries",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_bookseries"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/contributornationalities",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_contributornationalities"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/coverage",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_coverage"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/editionsperwork",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_editionsperwork"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/editiontypes",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_editiontypes"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/filterstories",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_filterstories"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/filterworks",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_filterworks"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/genrecounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_genrecounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/genresbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_genresbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/issuesperyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_issuesperyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/magazinecontents",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_magazinecontents"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/magazinestats",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_magazinestats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/misc",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_misc"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/nationalitiesbydecade",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_nationalitiesbydecade"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/nationalitycounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_nationalitycounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/origworksbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_origworksbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/pagehistogram",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_pagehistogram"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/pagesbyperson",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_pagesbyperson"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/pagesbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_pagesbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/personcounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_personcounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/publishercounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_publishercounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/publishersbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_publishersbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/pubseriescounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_pubseriescounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/retranslations",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_retranslations"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/site/breakdown",
+    "auth": "login",
+    "module": "api_pageview",
+    "view": "api_stats_visitors_breakdown"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/site/daily",
+    "auth": "login",
+    "module": "api_pageview",
+    "view": "api_stats_visitors_daily"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/site/locations",
+    "auth": "login",
+    "module": "api_pageview",
+    "view": "api_stats_visitors_locations"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/site/log",
+    "auth": "login",
+    "module": "api_pageview",
+    "view": "api_stats_visitors_pageviews"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/sizehistogram",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_sizehistogram"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/storiesbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_storiesbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/storychannels",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_storychannels"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/storynationalitycounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_storynationalitycounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/storypersoncounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_storypersoncounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/tagcounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_tagcounts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/tagsbydecade",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_tagsbydecade"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/topawarded",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_topawarded"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/topcontributors",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_topcontributors"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/translationlag",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_translationlag"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/translatorlanguages",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_translatorlanguages"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/worksbyyear",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_worksbyyear"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/stats/worktypecounts",
+    "auth": "public",
+    "module": "api_stats",
+    "view": "api_stats_worktypecounts"
+  },
+  {
+    "methods": ["DELETE", "PUT"],
+    "path": "/api/story/{storyid}/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_shorts",
+    "view": "api_tagtostory"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tagindex",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tagindex"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tags"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagcreate"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/tags",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagupdate"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags/form/{tag_id}",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tagform"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags/import/mappings",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_get_import_mappings"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags/similar",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagsimilar"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags/similar/add",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagsimilaradd"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags/similar/check",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagsimilarcheck"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags/similar/dismiss",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagsimilardismiss"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags/similar/kind",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagsimilarkind"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags/similar/restore",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagsimilarrestore"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags/types",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tagtypes"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/tags/{source_id}/merge/{target_id}",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagmerge"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags/{tag_id}",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tag"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tags/{tag_id}/similar",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tagsimilarto"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_tags",
+    "view": "api_tagdelete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/tagsquick",
+    "auth": "public",
+    "module": "api_tags",
+    "view": "api_tagsquick"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/user/{user_id:int}/collection/stats",
+    "auth": "public",
+    "module": "api_pricing",
+    "view": "api_user_collection_stats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/user/{user_id:int}/work/{work_id:int}/edition-prices",
+    "auth": "public",
+    "module": "api_editions",
+    "view": "api_work_edition_prices"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/user/{user_id:int}/work/{work_id:int}/ownership",
+    "auth": "self",
+    "module": "api_editions",
+    "view": "api_work_ownership"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/user/{userid:int}/read/stats",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_user_read_stats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_listusers"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users/{userid:int}/stats/more",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_user_more_stats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users/{userid:int}/stats/pages",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_user_pages_stats"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users/{userid:int}/stats/read-genres",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_userstatsreadgenres"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users/{userid}",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_getuser"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users/{userid}/books",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_userbooks"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/users/{userid}/stats/genres",
+    "auth": "public",
+    "module": "api_users",
+    "view": "api_userstatsgenres"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/work/{work_id:int}/antikvaari/fetch",
+    "auth": "admin",
+    "module": "api_pricing",
+    "view": "api_work_antikvaari_fetch"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/work/{work_id:int}/antikvaari/prices",
+    "auth": "admin",
+    "module": "api_pricing",
+    "view": "api_work_antikvaari_prices_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/work/{work_id:int}/antikvaari/products",
+    "auth": "admin",
+    "module": "api_pricing",
+    "view": "api_work_antikvaari_products_get"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/work/{work_id:int}/antikvaari/products",
+    "auth": "admin",
+    "module": "api_pricing",
+    "view": "api_work_antikvaari_products_save"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/work/{work_id:int}/antikvaari/products/{product_id}",
+    "auth": "admin",
+    "module": "api_pricing",
+    "view": "api_work_antikvaari_product_delete"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/work/{work_id:int}/kirjasampo/link",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_work_kirjasampo_link_add"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/work/{work_id:int}/tags/import",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_work_import_tags"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/work/{work_id:int}/tags/import/preview",
+    "auth": "admin",
+    "module": "api_kirjasampo",
+    "view": "api_work_import_preview"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/work/{workid}/changes",
+    "auth": "public",
+    "module": "api_changes",
+    "view": "api_workchanges"
+  },
+  {
+    "methods": ["DELETE", "PUT"],
+    "path": "/api/work/{workid}/tags/{tagid}",
+    "auth": "admin",
+    "module": "api_works",
+    "view": "api_tagtowork"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/worklinks/sources",
+    "auth": "admin",
+    "module": "api_worklinks",
+    "view": "api_worklink_sources"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/worklinks/sources/delete",
+    "auth": "admin",
+    "module": "api_worklinks",
+    "view": "api_worklink_source_delete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/worklinks/sources/links",
+    "auth": "admin",
+    "module": "api_worklinks",
+    "view": "api_worklink_source_links"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/worklinks/sources/merge",
+    "auth": "admin",
+    "module": "api_worklinks",
+    "view": "api_worklink_sources_merge"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/works",
+    "auth": "admin",
+    "module": "api_works",
+    "view": "api_workcreateupdate"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/works/omnibus",
+    "auth": "admin",
+    "module": "api_works",
+    "view": "api_create_omnibus"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/works/random/incomplete",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_random_incomplete_work"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/works/read",
+    "auth": "login",
+    "module": "api_works",
+    "view": "api_workreadset"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/read/{userid}",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_workreadlist"
+  },
+  {
+    "methods": ["POST", "PUT"],
+    "path": "/api/works/shorts",
+    "auth": "admin",
+    "module": "api_works",
+    "view": "api_workshorts_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/shorts/{workid}",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_workshorts"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{work_id:int}/awarded",
+    "auth": "public",
+    "module": "api_awards",
+    "view": "api_get_work_awards"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{workid:int}/adaptations",
+    "auth": "public",
+    "module": "api_adaptations",
+    "view": "api_work_adaptations"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/works/{workid:int}/adaptations",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_work_adaptation_save"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{workid:int}/adaptations/edit",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_work_adaptations_edit"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/works/{workid:int}/adaptations/remove",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_work_adaptation_remove"
+  },
+  {
+    "methods": ["POST"],
+    "path": "/api/works/{workid:int}/adaptations/wikidata",
+    "auth": "admin",
+    "module": "api_adaptations",
+    "view": "api_work_adaptation_wikidata"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/works/{workid}",
+    "auth": "admin",
+    "module": "api_works",
+    "view": "api_workdelete"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{workid}",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_getwork"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{workid}/awards",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_workawards"
+  },
+  {
+    "methods": ["PUT"],
+    "path": "/api/works/{workid}/cover",
+    "auth": "admin",
+    "module": "api_works",
+    "view": "api_work_cover"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{workid}/omnibus",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_get_omnibus"
+  },
+  {
+    "methods": ["DELETE"],
+    "path": "/api/works/{workid}/read/{userid}",
+    "auth": "self",
+    "module": "api_works",
+    "view": "api_workreadremove"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/works/{workid}/similar",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_work_similar"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/worksbyauthor/{authorid}",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_searchworksbyauthor"
+  },
+  {
+    "methods": ["GET"],
+    "path": "/api/worktypes",
+    "auth": "public",
+    "module": "api_works",
+    "view": "api_worktypes"
+  }
+]

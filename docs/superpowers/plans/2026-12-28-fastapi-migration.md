@@ -281,6 +281,9 @@ tests/fixtures/contract/      routes.json (the frozen inventory),
     --write`; the diff shows only that route). If its module is
     ported it is copied into the router too; if a ported pattern
     matches its path, its module is ported next.
+  - A ruff finding that came with the merge is fixed in that same
+    follow-up commit. The baseline does not grow, and
+    `lint_baseline.py --write` refuses when a count has risen.
 
   Nothing of the migration reaches `master` before the final merge.
 - **Handlers stay as they are.** Sync `def`, bodies copied verbatim, no
@@ -347,6 +350,10 @@ These are deliberate. Nothing the frontend reads changes.
    and key order may differ (Flask's `jsonify` pretty-prints in debug).
 8. `HEAD` on a GET route keeps working: FastAPI adds it since 0.170.0
    ([release notes][fa-head]); hence the version floor.
+9. Digits of other scripts in an `int` parameter: Werkzeug's `\d+`
+   reads `/api/works/١٢٣` as work 123, Starlette's `[0-9]+` answers
+   404 ([source][st-cv]). The frontend sends ASCII digits only.
+   Found in Task 1.
 
 ## Review Focus
 
@@ -469,7 +476,8 @@ first: these tests define what "the same" means later.
 - Create: `tests/support/__init__.py`, `tests/support/routes.py`
 - Create: `tests/scripts/route_inventory.py` (`--write` regenerates)
 - Create: `tests/fixtures/contract/routes.json`
-- Create: `tests/api/test_route_inventory.py`
+- Create: `tests/api/test_route_inventory.py`,
+  `tests/test_route_support.py`
 - Create: `tests/support/lint.py`, `tests/scripts/lint_baseline.py`
   (`--write` regenerates), `tests/fixtures/contract/ruff_baseline.json`,
   `tests/test_lint_baseline.py`
@@ -487,64 +495,103 @@ first: these tests define what "the same" means later.
   `self`, `owner`, `author`, `inline`: read from the decorators, and
   from `optional_user_id()` (`optional`) or `verify_jwt_in_request()`
   (`inline`: the handler decides, possibly per method) in the body.
-- `frozen_routes()` reads `routes.json`.
+- `frozen_routes()` reads `routes.json`. `fill_path(path, values)`
+  puts values in place of the parameters (1 by default),
+  `parameters(path)` lists them, and `routes_matching(path, routes)`
+  tells which patterns a request path fits.
 - `tests/support/lint.py`: `ruff_counts()` runs `ruff check
   --output-format json` and returns the number of findings per file
   and rule; `new_findings(baseline, now)` lists every file and rule
   whose count rose, and every finding in a file the baseline does
   not have. Counts, not line numbers: moving code does not trip it.
 
-- [ ] **Step 1: Baseline.** Run `pdm run test-cov`, `pdm run ruff
+- [x] **Step 1: Baseline.** Run `pdm run test-cov`, `pdm run ruff
   check . --statistics` and, in suomisf-ui, `npm run test:e2e`. Write
   pass counts, coverage, the ruff total and E2E wall time into the
   table at the end of this task. While E2E runs, sample
   `select count(*) from pg_stat_activity where datname =
   'suomisf_test'` once a second and note the peak.
-- [ ] **Step 2: Write the inventory tools and generate
+- [x] **Step 2: Write the inventory tools and generate
   `routes.json`.** Expect 280 entries and the auth counts under "Where
-  we start"; look into any difference before going on.
-- [ ] **Step 3: Lint baseline.** Write `tests/support/lint.py` and
+  we start"; look into any difference before going on. (Both as
+  expected; the file also equals what the decorators in the source
+  declare.) `tests/test_route_support.py` tests the reading itself
+  on hand-made paths and handlers: `test_neutral_path`,
+  `test_neutral_path_refuses_an_unknown_converter`,
+  `test_parameters_and_fill_path`,
+  `test_routes_matching_reads_int_and_text_parameters`,
+  `test_auth_kind` (15 handlers),
+  `test_auth_kind_refuses_what_it_cannot_read` (an unknown decorator
+  or argument stops the inventory instead of passing for public),
+  `test_method_paths_and_auth_counts`,
+  `test_dump_routes_is_sorted_json_with_short_lines`.
+- [x] **Step 3: Lint baseline.** Write `tests/support/lint.py` and
   generate `ruff_baseline.json`. Expect 638 findings and the rule
   counts under "Where we start". Tests in
   `tests/test_lint_baseline.py`:
   - `test_no_new_ruff_findings`: the tree against the baseline.
+  - `test_ruff_counts_reads_findings_per_file_and_rule`: a temporary
+    tree with two unused imports in one file.
   - `test_a_higher_count_is_reported`, `test_a_lower_count_passes`,
-    `test_a_finding_in_an_unknown_file_is_reported`: `new_findings()`
+    `test_a_finding_in_an_unknown_file_is_reported`,
+    `test_a_rule_new_to_a_known_file_is_reported`: `new_findings()`
     on small hand-made counts.
 
   The baseline only shrinks. Regenerate it when findings were fixed
-  or files deleted, never to let a new finding in.
-- [ ] **Step 4: Tests** in `tests/api/test_route_inventory.py`:
+  or files deleted, never to let a new finding in: `--write` refuses
+  when a count has risen.
+- [x] **Step 4: Tests** in `tests/api/test_route_inventory.py`:
   - `test_served_routes_match_inventory`: served (method, path) pairs
     equal the frozen ones; none missing, none extra.
   - `test_auth_kinds_match_inventory`: no route changed its auth kind.
-  - `test_admin_route_with_user_token_is_403` (one case per admin
-    route, 90): Test User's token gets 403 and
+  - `test_admin_route_with_user_token_is_403` (every method of the 90
+    admin routes, 107 cases): Test User's token gets 403 and
     `Toiminto vaatii ylläpitäjän oikeudet`.
-  - `test_int_parameter_rejects_text` (51 routes): `abc` in place of an
-    `int` parameter gets 404.
-- [ ] **Step 5:** `test_write_route_without_token_is_401` in
+  - `test_int_parameter_rejects_text`: `abc` in place of each of the
+    53 `int` parameters in turn. The 51 paths that then fit no route
+    get 404.
+  - `test_text_in_int_parameter_can_fit_another_route`: the other two
+    fit the pattern of another route, which answers.
+    `GET /api/people/abc/awarded` gets 400 from the awards route of
+    `api_people` (it takes any text), and
+    `POST /api/work/abc/tags/import` gets 405 from the route of one
+    tag of a work. No third such path exists.
+- [x] **Step 5:** `test_write_route_without_token_is_401` in
   `tests/api/test_auth.py` takes its cases from `frozen_routes()`
-  instead of `flask_app.url_map`. The number of cases stays the same.
-- [ ] **Step 6:** `tests/test_code_rules.py` with
+  instead of `flask_app.url_map`. The number of cases stays the same
+  (108, the same list).
+- [x] **Step 6:** `tests/test_code_rules.py` with
   `test_new_code_is_annotated`: by parsing, every function in the
   code this plan adds has a type hint on each parameter and on its
-  return value. The test lists the places: `tests/support/` and the
-  new scripts now; `app/web/`, `app/request_context.py`,
-  `app/auth_tokens.py`, `app/identity.py` and `asgi.py` once they
-  exist. Test files are not on the list.
-- [ ] **Step 7:** G3, G5, G6.
+  return value. The test lists the places in `NEW_CODE`:
+  `tests/support/` and the new scripts now; `app/web/`,
+  `app/request_context.py`, `app/auth_tokens.py`, `app/identity.py`
+  and `asgi.py` are added by the task that creates them
+  (`test_listed_new_code_exists` fails for a place that is not
+  there). Test files are not on the list.
+  `test_missing_annotations_are_found` and
+  `test_annotated_code_has_nothing_missing` test the check itself.
+- [x] **Step 7:** G3 (2,051 passed, 2 skipped; coverage 78.71 %;
+  266 of 280 routes reached), G5, G6. No application code
+  changed, so the dev backend was not reloaded.
 
 **Commit:** `FastAPI migration: route inventory, lint baseline, tests`
 
+Measured 2026-12-29 on `feature/fastapi`, before any change to `app/`:
+
 | Baseline | Value |
 |---|---|
-| pytest passed / skipped | |
-| line coverage | |
-| E2E chromium passed, wall time | |
-| E2E firefox passed, wall time | |
-| peak connections to suomisf_test | |
-| ruff findings (638 on 2026-12-28) | |
+| pytest passed / skipped | 1,850 passed, 2 skipped, 12 min 0 s |
+| line coverage | 80.0 % (13,623 of 17,019 lines) |
+| coverage with branches (floor 67) | 78.67 % |
+| E2E chromium passed, wall time | 559 passed, 3 min 36 s |
+| E2E firefox passed, wall time | 559 passed, 4 min 22 s |
+| peak connections to suomisf_test | 14 (one sample; else <= 10) |
+| ruff findings (638 on 2026-12-28) | 638 in 22 files |
+
+The E2E times include the setup (restore, build, servers: 37 s
+each). Connections were sampled once a second, 461 times; half the
+samples saw none or one.
 
 ### Task 2: HTTP contract tests
 
@@ -2475,6 +2522,8 @@ branch the owner decided otherwise than the review proposed (D12).
 - Starlette test client (httpx2, defaults):
   <https://starlette.dev/testclient/>
 - Starlette routing (convertors): <https://starlette.dev/routing/>
+- Starlette's convertors, source (the patterns of `int` and `str`):
+  <https://github.com/Kludex/starlette/blob/main/starlette/convertors.py>
 - Starlette thread pool: <https://starlette.dev/threadpool/>
 - a2wsgi (`WSGIMiddleware`, `workers`):
   <https://github.com/abersheeran/a2wsgi>
@@ -2511,6 +2560,7 @@ branch the owner decided otherwise than the review proposed (D12).
 [fa-settings]: https://fastapi.tiangolo.com/advanced/settings/
 [fa-ref]: https://fastapi.tiangolo.com/reference/fastapi/
 [st-test]: https://starlette.dev/testclient/
+[st-cv]: https://github.com/Kludex/starlette/blob/main/starlette/convertors.py
 [st-pool]: https://starlette.dev/threadpool/
 [a2wsgi]: https://github.com/abersheeran/a2wsgi
 [gu-asgi]: https://gunicorn.org/asgi/

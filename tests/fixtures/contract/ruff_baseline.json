@@ -1,0 +1,75 @@
+{
+  "app/adaptation_links.py": {
+    "E501": 1
+  },
+  "app/adaptation_sources.py": {
+    "E501": 75
+  },
+  "app/api_adaptations.py": {
+    "E501": 10
+  },
+  "app/api_works.py": {
+    "E501": 1
+  },
+  "app/impl_adaptations.py": {
+    "E501": 157,
+    "E731": 1,
+    "E741": 6
+  },
+  "app/impl_stats.py": {
+    "B905": 2
+  },
+  "app/impl_tagindex.py": {
+    "C420": 1
+  },
+  "app/orm_decl.py": {
+    "E501": 6
+  },
+  "scripts/check_data.py": {
+    "B905": 1
+  },
+  "tests/api/test_adaptations.py": {
+    "E501": 191,
+    "E731": 1,
+    "E741": 16
+  },
+  "tests/api/test_adaptations_owners.py": {
+    "E501": 1
+  },
+  "tests/api/test_bookindex.py": {
+    "C416": 1
+  },
+  "tests/api/test_peopleindex.py": {
+    "B023": 1
+  },
+  "tests/api/test_tagindex.py": {
+    "C416": 1
+  },
+  "tests/api/test_userbooks.py": {
+    "B905": 1,
+    "C416": 1
+  },
+  "tests/api/test_works_extra.py": {
+    "E501": 30
+  },
+  "tests/conftest.py": {
+    "E501": 1
+  },
+  "tests/scripts/setup_e2e_db.py": {
+    "C408": 7,
+    "E501": 11
+  },
+  "tests/test_adaptation_links.py": {
+    "E501": 2
+  },
+  "tests/test_adaptation_sources.py": {
+    "E501": 59
+  },
+  "tests/test_adaptations_refresh.py": {
+    "E501": 16,
+    "E741": 1
+  },
+  "tests/test_convert_wikidata_links.py": {
+    "E501": 36
+  }
+}

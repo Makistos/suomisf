@@ -9,11 +9,9 @@ Tests for:
 Note: Run tests/scripts/setup_test_db.py before running these tests.
 """
 
-import re
-
 import pytest
 
-from app import app as flask_app
+from tests.support.routes import fill_path, frozen_routes
 
 from .base_test import BaseAPITest
 from .test_route_auth import PUBLIC_WRITE_ROUTES
@@ -59,25 +57,24 @@ class TestAuthentication(BaseAPITest):
 def _protected_write_routes():
     """Every write method on every route, except routes public on purpose.
 
-    Built from Flask's own route map, so a new endpoint is covered without
-    editing this file. Path parameters are filled with 1; the auth check
-    runs before the handler reads them.
+    Built from the frozen route inventory, which
+    test_route_inventory.py keeps equal to what the application serves
+    on either framework: a new endpoint is covered without editing this
+    file. Path parameters are filled with 1; the auth check runs before
+    the handler reads them.
     """
     cases = []
-    for rule in flask_app.url_map.iter_rules():
-        if (
-            rule.endpoint in PUBLIC_WRITE_ROUTES
-            or rule.endpoint in AUTH_ROUTES
-        ):
+    for route in frozen_routes():
+        if route.view in PUBLIC_WRITE_ROUTES or route.view in AUTH_ROUTES:
             continue
         for method in sorted(
-            rule.methods & {'POST', 'PUT', 'DELETE', 'PATCH'}
+            set(route.methods) & {'POST', 'PUT', 'DELETE', 'PATCH'}
         ):
             cases.append(
                 pytest.param(
                     method,
-                    re.sub(r'<[^>]+>', '1', rule.rule),
-                    id=f'{method} {rule.rule}',
+                    fill_path(route.path),
+                    id=f'{method} {route.path}',
                 )
             )
     return cases

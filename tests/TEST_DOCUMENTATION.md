@@ -3,7 +3,7 @@
 This document provides detailed descriptions of all API tests, including
 what they test, their parameter values, and expected behaviors.
 
-**Last Updated:** 2026-11-24
+**Last Updated:** 2026-12-29
 
 ---
 
@@ -48,6 +48,10 @@ what they test, their parameter values, and expected behaviors.
 33. [Publisher Page Tests (test_publisherpage.py)](#publisher-page-tests)
 34. [Tag Index Tests (test_tagindex.py)](#tag-index-tests)
 35. [Contributor Saves (test_editor_saves.py)](#contributor-saves-test_editor_savespy)
+36. [Route Inventory Tests (test_route_inventory.py)](#route-inventory-tests)
+    - [Route Support Tests (test_route_support.py)](#route-support-tests)
+37. [Lint Baseline Tests (test_lint_baseline.py)](#lint-baseline-tests)
+38. [Code Rule Tests (test_code_rules.py)](#code-rule-tests)
 
 ---
 
@@ -104,6 +108,10 @@ what they test, their parameter values, and expected behaviors.
 | api/test_search.py | GET /api/searchhits titles-only: a person found by alt_name and other_names | 3 |
 | api/test_suggestions.py | POST /api/searchworks: the facets' total and random suggestions with exclude | 4 |
 | api/test_publisherpage.py | GET /api/publishers/:id/summary and /editions (facts, series, magazines, genres, paging, filters, sorts, own marks and counts, first editions, genre) | 17 |
+| api/test_route_inventory.py | The served routes against the frozen inventory (`fixtures/contract/routes.json`): same routes, same protection, 403 for a user on every admin route, 404 for text where a path wants a number | 161 |
+| test_route_support.py | `tests/support/routes.py` itself: path forms, the auth kind of a handler, matching, the inventory's file format (no database) | 30 |
+| test_lint_baseline.py | ruff findings against the recorded counts (`fixtures/contract/ruff_baseline.json`): no new ones | 6 |
+| test_code_rules.py | Type hints on every function of the code the FastAPI migration adds | 4 |
 
 ---
 
@@ -158,6 +166,29 @@ what they test, their parameter values, and expected behaviors.
   - `assert_response_format()`: Validates API response structure
   - `assert_list_response()`: Validates list responses
   - `assert_dict_response()`: Validates dict responses
+
+- **support/**: helpers of the tests that guard the FastAPI migration
+  (`docs/superpowers/plans/2026-12-28-fastapi-migration.md`)
+  - `routes.py`: `served_routes()` lists what the application serves
+    as `RouteInfo` (`methods`, `path`, `auth`, `module`, `view`). Paths
+    have one form for Flask and FastAPI (`<int:x>` is `{x:int}`, `<x>`
+    is `{x}`); HEAD, OPTIONS and the static route are left out. The
+    auth kind is read from the handler's decorators and body.
+    `frozen_routes()` reads the recorded list, `fill_path()` puts
+    values into a path, `routes_matching()` tells which patterns a
+    path fits.
+  - `lint.py`: `ruff_counts()` (findings per file and rule),
+    `new_findings()` and `fixed_findings()` against a baseline.
+
+- **fixtures/contract/**: what the migration must leave as it is
+  - `routes.json`: the 280 routes with their auth kind. Compare with
+    `pdm run python tests/scripts/route_inventory.py` (exit code 1 on
+    a difference); `--write` records a route that was added or removed,
+    or whose protection changed, on purpose.
+  - `ruff_baseline.json`: ruff findings per file and rule (638). It
+    only shrinks: `pdm run python tests/scripts/lint_baseline.py`
+    compares, `--write` records fewer findings and refuses when a
+    count has risen.
 
 ### Test Credentials
 
@@ -230,6 +261,17 @@ Tests for login endpoint behavior.
 | `test_login_with_invalid_credentials` | POST /api/login | Verifies 401 for wrong credentials |
 | `test_login_missing_fields` | POST /api/login | Verifies error for missing email/password |
 
+### Write routes without a token
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_write_route_without_token_is_401` | every POST, PUT, DELETE and PATCH of every route in `fixtures/contract/routes.json` (108 cases), path parameters filled with 1, no token. Left out: login and `PUBLIC_WRITE_ROUTES` of `test_route_auth.py` | 401 |
+
+The cases come from `frozen_routes()` (`tests/support/routes.py`), not
+from the framework's own route map, so they are the same on Flask and
+on FastAPI. `test_route_inventory.py` keeps that list equal to what is
+served, so a new write route is covered once it is recorded.
+
 ## Registration & Password Reset Tests
 
 **File:** `tests/api/test_password_reset.py`
@@ -271,38 +313,6 @@ One rule for registration and reset: 8 to 128 characters
 | `test_reset_seven_chars_rejected` | POST /api/password/reset | `pw12345` returns 400 with "vähintään 8" |
 | `test_reset_129_chars_rejected` | POST /api/password/reset | 129 chars returns 400 with "enintään 128" |
 | `test_reset_short_password_rejected` | POST /api/password/reset | `123` returns 400 |
-
-### TestWriteOperationsRequireAuth
-
-Tests that all write operations require authentication (returns 401/403).
-
-| Test | Endpoint | Entity |
-|------|----------|--------|
-| `test_create_work_requires_auth` | POST /api/works | Works |
-| `test_update_work_requires_auth` | PUT /api/works | Works |
-| `test_delete_work_requires_auth` | DELETE /api/works/{id} | Works |
-| `test_create_edition_requires_auth` | POST /api/editions | Editions |
-| `test_update_edition_requires_auth` | PUT /api/editions | Editions |
-| `test_delete_edition_requires_auth` | DELETE /api/editions/{id} | Editions |
-| `test_create_person_requires_auth` | POST /api/people | People |
-| `test_update_person_requires_auth` | PUT /api/people | People |
-| `test_delete_person_requires_auth` | DELETE /api/people/{id} | People |
-| `test_create_short_requires_auth` | POST /api/shorts | Shorts |
-| `test_update_short_requires_auth` | PUT /api/shorts | Shorts |
-| `test_delete_short_requires_auth` | DELETE /api/shorts/{id} | Shorts |
-| `test_create_tag_requires_auth` | POST /api/tags | Tags |
-| `test_update_tag_requires_auth` | PUT /api/tags | Tags |
-| `test_delete_tag_requires_auth` | DELETE /api/tags/{id} | Tags |
-| `test_create_publisher_requires_auth` | POST /api/publishers | Publishers |
-| `test_delete_publisher_requires_auth` | DELETE /api/publishers/{id} | Publishers |
-| `test_create_bookseries_requires_auth` | POST /api/bookseries | Book Series |
-| `test_delete_bookseries_requires_auth` | DELETE /api/bookseries/{id} | Book Series |
-| `test_create_pubseries_requires_auth` | POST /api/pubseries | Pub Series |
-| `test_delete_pubseries_requires_auth` | DELETE /api/pubseries/{id} | Pub Series |
-| `test_create_magazine_requires_auth` | POST /api/magazines | Magazines |
-| `test_delete_magazine_requires_auth` | DELETE /api/magazines/{id} | Magazines |
-| `test_create_issue_requires_auth` | POST /api/issues | Issues |
-| `test_delete_issue_requires_auth` | DELETE /api/issues/{id} | Issues |
 
 ### TestCollectionRequiresAuth
 
@@ -3410,3 +3420,82 @@ elokuva with an unread TMDb link). All rows are removed afterwards.
 | `TestSuggestionFacets::test_tag_counts_fit_inside_the_total` | genre SF | tag counts exist and none exceeds the total |
 | `TestRandomSuggestions::test_random_ten_fit_and_exclude` | random, 10, SF; again excluding those | ten SF works; the second ten share none |
 
+---
+
+## Route Inventory Tests
+
+**File:** `tests/api/test_route_inventory.py`
+
+The routes the API serves, against `tests/fixtures/contract/routes.json`.
+The FastAPI migration moves every route to another framework: these fail
+when a route disappears or appears, when its protection changes, or when
+text is accepted where a path wants a number. The fixture `user_headers`
+(module scope) logs `Test User` in once.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_served_routes_match_inventory` | `served_routes()` and `frozen_routes()` as (method, path) pairs | none missing, none extra |
+| `test_auth_kinds_match_inventory` | the same pairs with their auth kind: `public`, `optional`, `login`, `refresh`, `admin`, `self`, `owner`, `author` or `inline` | no pair has another kind than recorded |
+| `test_admin_route_with_user_token_is_403` | every method of the 90 admin routes (107 cases), path parameters filled with 1, Test User's token | 403 and `{"msg": "Toiminto vaatii ylläpitäjän oikeudet"}` |
+| `test_int_parameter_rejects_text` | each of the 53 int parameters in turn replaced by `abc`, the others by 1; the route's first method, no token. The 51 paths that then fit no route | 404 |
+| `test_text_in_int_parameter_can_fit_another_route` | the other two: `GET /api/people/abc/awarded` and `POST /api/work/abc/tags/import` | only these two fit another route's pattern; 400 (the awards route of `api_people` takes any text) and 405 (the route of one tag of a work has no POST) |
+
+---
+
+## Route Support Tests
+
+**File:** `tests/test_route_support.py`
+
+`tests/support/routes.py` itself, on small hand-made paths, handlers
+and routes: the inventory is only as good as its reading of paths and
+of who may call a handler. No request, no database.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_neutral_path` | six Flask rules: no parameter, `<int:x>`, `<x>`, `<string:x>`, two parameters, a trailing slash | `{x:int}` for int, `{x}` for the others, the rest unchanged |
+| `test_neutral_path_refuses_an_unknown_converter` | `/static/<path:filename>` | `ValueError` naming `path` |
+| `test_parameters_and_fill_path` | `/api/work/{workid:int}/tags/{tagid}` | names with kind `int` or empty; filled with 1, with a given value for one parameter, with another default |
+| `test_routes_matching_reads_int_and_text_parameters` | the routes of a work, of one tag of a work, and of the tag import | `/api/work/1/tags/import` fits two patterns, with `abc` only the tag route; a parameter is one segment and the whole path has to fit |
+| `test_auth_kind` | 15 handlers: no decorator, each auth decorator, `jwt_required` with `optional=` and `refresh=`, a decorator behind a module name, `optional_user_id()` and `verify_jwt_in_request()` in the body | `public`, `login`, `optional`, `refresh`, `admin`, `self`, `owner`, `author`, `inline`; verifying in the body wins over `optional_user_id()`, a decorator over the body |
+| `test_auth_kind_refuses_what_it_cannot_read` | an unknown `jwt_...` decorator, `jwt_required(fresh=True)`, a computed `optional=`, two auth decorators | `ValueError` each: a guess would hide a change of protection |
+| `test_method_paths_and_auth_counts` | three routes, one with two methods | one entry per method and path with its kind; counts per kind in the order of `AUTH_KINDS` |
+| `test_dump_routes_is_sorted_json_with_short_lines` | three routes out of order | valid JSON sorted by path and methods, one field per line, no line over 79 characters |
+
+---
+
+## Lint Baseline Tests
+
+**File:** `tests/test_lint_baseline.py`
+
+Lint as "no new findings". `ruff check` reports 638 findings in code
+older than its rules, so the tree is compared with the counts recorded
+in `tests/fixtures/contract/ruff_baseline.json` instead of having to be
+clean. Counts per file and rule, not line numbers: moving code inside a
+file does not trip it.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_no_new_ruff_findings` | `ruff_counts()` of the repo and the baseline | no file has more findings of a rule than recorded; a file the baseline does not know has none |
+| `test_ruff_counts_reads_findings_per_file_and_rule` | a temporary tree with its own `ruff.toml` (rule F), a file with two unused imports and a clean file | `{'pkg/unused.py': {'F401': 2}}`; total 2 |
+| `test_a_higher_count_is_reported` | E501 from 2 to 3, E741 unchanged | `app/a.py: E501 2 -> 3` and nothing else |
+| `test_a_lower_count_passes` | one count lower, one file without findings any more | nothing new; `fixed_findings()` lists both |
+| `test_a_finding_in_an_unknown_file_is_reported` | a file the baseline lacks, with one E501 | `app/new.py: E501 0 -> 1` |
+| `test_a_rule_new_to_a_known_file_is_reported` | a known file with a rule it did not have | `app/a.py: B905 0 -> 1` |
+
+---
+
+## Code Rule Tests
+
+**File:** `tests/test_code_rules.py`
+
+Rules for the code the FastAPI migration adds, checked by parsing.
+`NEW_CODE` lists the places (`tests/support/`,
+`tests/scripts/route_inventory.py`, `tests/scripts/lint_baseline.py`);
+a task that adds code adds its place. Test files are not checked.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_new_code_is_annotated` | every `.py` file under `NEW_CODE` | each function has a type hint on every parameter (`self` and `cls` excepted) and on its return value |
+| `test_listed_new_code_exists` | `NEW_CODE` | every place exists, and there are files to check |
+| `test_missing_annotations_are_found` | a text with unannotated parameters, `*rest`, `**more`, a nested function and a method | every missing hint is listed with its line and function |
+| `test_annotated_code_has_nothing_missing` | an annotated text with a method, a classmethod and a lambda | nothing is listed |
