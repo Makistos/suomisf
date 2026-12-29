@@ -159,22 +159,22 @@ def admin_client(api_client):
 @pytest.fixture
 def existing_person_id(app):
     """Get an existing person ID to use as author."""
-    from app import db
+    from app.route_helpers import new_session
     from app.orm_decl import Person
 
-    with app.app_context():
-        person = db.session.query(Person).first()
+    with new_session() as session:
+        person = session.query(Person).first()
         return person.id if person else 1
 
 
 @pytest.fixture
 def existing_publisher_id(app):
     """Get an existing publisher ID."""
-    from app import db
+    from app.route_helpers import new_session
     from app.orm_decl import Publisher
 
-    with app.app_context():
-        publisher = db.session.query(Publisher).first()
+    with new_session() as session:
+        publisher = session.query(Publisher).first()
         return publisher.id if publisher else 1
 
 

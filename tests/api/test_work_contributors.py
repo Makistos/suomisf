@@ -102,26 +102,22 @@ def admin_client(api_client):
 @pytest.fixture
 def existing_person_id(app):
     """An existing person ID to use as contributor."""
-    with app.app_context():
-        session = new_session()
+    with new_session() as session:
         person = session.query(Person).first()
         pid = person.id if person else 1
-        session.close()
         return pid
 
 
 @pytest.fixture
 def second_person_id(app, existing_person_id):
     """A second existing person ID, different from the first."""
-    with app.app_context():
-        session = new_session()
+    with new_session() as session:
         person = (
             session.query(Person)
             .filter(Person.id != existing_person_id)
             .first()
         )
         pid = person.id if person else existing_person_id + 1
-        session.close()
         return pid
 
 
@@ -448,15 +444,13 @@ class TestAuthorInWorkContributor(BaseAPITest):
         )
         assert resp.status_code == 200
 
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             author_rows = (
                 session.query(WorkContributor)
                 .filter(WorkContributor.work_id == created_work)
                 .filter(WorkContributor.role_id == 1)
                 .count()
             )
-            session.close()
 
         assert author_rows == 1, (
             f'Expected 1 author row in WorkContributor for work '
@@ -483,10 +477,8 @@ class TestWorkMigrationIntegrity(BaseAPITest):
           - workcontributor row count > 0
         Fixtures: app
         """
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             wc_count = session.query(WorkContributor).count()
-            session.close()
 
         assert wc_count > 0, (
             'WorkContributor is empty after migration.'
@@ -536,8 +528,7 @@ class TestWorkContributorRealPerson(BaseAPITest):
             f'{resp.status_code} {resp.json}'
         )
 
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             row = (
                 session.query(WorkContributor)
                 .filter(WorkContributor.work_id == created_work)
@@ -547,7 +538,6 @@ class TestWorkContributorRealPerson(BaseAPITest):
                 .first()
             )
             stored_id = row.real_person_id if row else None
-            session.close()
 
         assert stored_id == second_person_id, (
             f'Expected real_person_id={second_person_id}, '

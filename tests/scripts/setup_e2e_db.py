@@ -41,14 +41,14 @@ TEST_USER_EMAIL = 'test-user-e2e@example.invalid'
 
 
 def ensure_test_user_email():
-    from app import app, db
     from app.orm_decl import User
+    from app.route_helpers import new_session
 
-    with app.app_context():
-        user = db.session.query(User).filter_by(name='Test User').first()
+    with new_session() as session:
+        user = session.query(User).filter_by(name='Test User').first()
         if user and user.email != TEST_USER_EMAIL:
             user.email = TEST_USER_EMAIL  # type: ignore[assignment]
-            db.session.commit()
+            session.commit()
 
 
 # Sovitukset (suomisf-ui tests/anon/adaptations.spec.ts): adaptation links and
@@ -114,38 +114,38 @@ def seed_e2e_adaptations():
     """ Replaces the Sovitukset E2E links, rows and the series and story
     tags (movie/608236 stays unread). """
     import datetime
-    from app import app, db
     from app.orm_decl import (Adaptation, BookseriesLink, BookseriesTag,
                               StoryLink, StoryTag, WorkLink)
-    with app.app_context():
-        db.session.query(WorkLink).filter_by(description=E2E_LINK_NOTE).delete()
-        db.session.query(BookseriesLink).filter_by(
+    from app.route_helpers import new_session
+    with new_session() as session:
+        session.query(WorkLink).filter_by(description=E2E_LINK_NOTE).delete()
+        session.query(BookseriesLink).filter_by(
             description=E2E_LINK_NOTE).delete()
-        db.session.query(BookseriesTag).filter_by(
+        session.query(BookseriesTag).filter_by(
             bookseries_id=E2E_SERIES_ID, tag_id=ELOKUVA_TAG).delete()
-        db.session.query(StoryLink).filter_by(
+        session.query(StoryLink).filter_by(
             description=E2E_LINK_NOTE).delete()
-        db.session.query(StoryTag).filter_by(
+        session.query(StoryTag).filter_by(
             shortstory_id=E2E_STORY_ID, tag_id=ELOKUVA_TAG).delete()
         ids = [a['source_id'] for a in E2E_ADAPTATIONS] + ['movie/608236']
-        db.session.query(Adaptation).filter(
+        session.query(Adaptation).filter(
             Adaptation.source == 'tmdb', Adaptation.source_id.in_(ids)).delete(
                 synchronize_session=False)
         for work_id, url in E2E_LINKS + E2E_SERIES_WORK_LINKS:
-            db.session.add(WorkLink(work_id=work_id, link=url, description=E2E_LINK_NOTE))
+            session.add(WorkLink(work_id=work_id, link=url, description=E2E_LINK_NOTE))
         for url in E2E_SERIES_LINKS:
-            db.session.add(BookseriesLink(bookseries_id=E2E_SERIES_ID,
-                                          link=url, description=E2E_LINK_NOTE))
-        db.session.add(BookseriesTag(bookseries_id=E2E_SERIES_ID,
-                                     tag_id=ELOKUVA_TAG))
+            session.add(BookseriesLink(bookseries_id=E2E_SERIES_ID,
+                                       link=url, description=E2E_LINK_NOTE))
+        session.add(BookseriesTag(bookseries_id=E2E_SERIES_ID,
+                                  tag_id=ELOKUVA_TAG))
         for url in E2E_STORY_LINKS:
-            db.session.add(StoryLink(shortstory_id=E2E_STORY_ID, link=url,
-                                     description=E2E_LINK_NOTE))
-        db.session.add(StoryTag(shortstory_id=E2E_STORY_ID,
-                                tag_id=ELOKUVA_TAG))
+            session.add(StoryLink(shortstory_id=E2E_STORY_ID, link=url,
+                                  description=E2E_LINK_NOTE))
+        session.add(StoryTag(shortstory_id=E2E_STORY_ID,
+                             tag_id=ELOKUVA_TAG))
         for fields in E2E_ADAPTATIONS:
-            db.session.add(Adaptation(source='tmdb', fetched_at=datetime.datetime.now(), **fields))
-        db.session.commit()
+            session.add(Adaptation(source='tmdb', fetched_at=datetime.datetime.now(), **fields))
+        session.commit()
 
 
 if __name__ == '__main__':

@@ -57,6 +57,8 @@ what they test, their parameter values, and expected behaviors.
 41. [Article Tests (test_articles.py)](#article-tests)
 42. [Pricing Route Tests (test_pricing_api.py)](#pricing-route-tests)
 43. [Untested Branch Tests (test_untested_branches.py)](#untested-branch-tests)
+44. [Token Support Tests (test_support_tokens.py)](#token-support-tests)
+45. [Session Fixture Tests (test_db_session.py)](#session-fixture-tests)
 
 ---
 
@@ -124,6 +126,8 @@ what they test, their parameter values, and expected behaviors.
 | api/test_pricing_api.py | The pricing routes over HTTP with the shops' recorded pages: search, fetch, save, count, price sources, scrape-url | 24 |
 | api/test_person_images.py | POST /api/person/{id}/images, and GET (Wikimedia candidates, search stubbed) | 10 |
 | api/test_untested_branches.py | Branches of 36 views that no test ran: text where an id belongs, a filter pattern of one letter, a body that is no JSON, requests that end in an unhandled exception | 78 |
+| test_support_tokens.py | `tests/support/tokens.py`: a token minted with PyJWT is one the application takes for its own | 10 |
+| test_db_session.py | The `db_session` fixture: a plain session on the test database, nothing uncommitted left behind | 2 |
 
 ---
 
@@ -167,7 +171,14 @@ what they test, their parameter values, and expected behaviors.
     compared sorted by id (`snapshot_helpers.sort_tag_lists`): they come
     from an unordered relationship, so their order varies between runs.
     Unit tests: `test_snapshot_compare.py`.
-  - `app`, `client`, `db_session`: Flask app fixtures
+  - `app`, `client`: Flask app fixtures
+  - `db_session`: a plain SQLAlchemy session on the test database
+    (`new_session()`), new for each test and closed after it, so what
+    the test did not commit is rolled back. No application context
+    is involved. Tests that only read open their own with
+    `with new_session() as session:`.
+  - `create_test_users()`: adds Test User and Test Admin through a
+    plain session
   - `pytest_plugins`: loads `tests.support.netguard` (the network
     guard, see **support/** below) and pytest's own `pytester`,
     which `test_netguard.py` uses to run small pytest sessions
@@ -234,6 +245,18 @@ what they test, their parameter values, and expected behaviors.
     whichever exist: for a name a route module binds at import,
     such as `find_person_images`. `test_scrapers.py`,
     `test_pricing_api.py` and `test_person_images.py` use them.
+  - `tokens.py`: tokens made without the web framework.
+    `mint_token(identity, *, kind='access', expires_delta=None,
+    claims=None)` writes with PyJWT what Flask-JWT-Extended writes
+    for the application (`fresh`, `iat`, `jti`, `type`, `sub`, `nbf`,
+    `csrf`, `exp`; HS256), signed with the application's key. The
+    lifetime is the application's (15 minutes, 30 days for
+    `kind='refresh'`) unless `expires_delta` is given; a negative one
+    makes an expired token. `claims` adds claims or replaces those
+    written. `app_claims(name, *, admin=False)` is what `/api/login`
+    adds for a user (`is_administrator`, `role`, `name`). The
+    expired-token tests of `test_bookindex.py`,
+    `test_publisherpage.py` and `test_http_contract.py` use it.
 
 - **fixtures/contract/**: what the migration must leave as it is
   - `routes.json`: the 280 routes with their auth kind. Compare with
@@ -3621,9 +3644,9 @@ differences" allow two answers, a test accepts both (for example
 
 Fixture `user` (module scope): `Test User` logged in once, as a `Login`
 (id, name, role, both tokens; `headers` and `refresh_headers`). The
-expired token is Test User's own token with `exp` ten seconds in the
-past, signed again with the application's key (`_signed_again`); the
-wrong signature is the same token with the first character of its
+expired token has Test User's id and claims and an `exp` ten seconds
+in the past (`mint_token` of `tests/support/tokens.py`); the wrong
+signature is Test User's own token with the first character of its
 signature changed.
 
 ### CORS
@@ -3953,3 +3976,48 @@ that are no text.
 | `test_random_incomplete_with_a_list_for_a_body_is_500` | `POST /api/works/random/incomplete` with the body `[]` | 500, `msg` "Database error occurred" (the implementation catches every exception) |
 | `test_new_pubseries_without_a_name_is_400` | admin: `POST /api/pubseries` with `{"data": {}}` | 400, `msg` "PubseriesCreate: Nimi puuttuu." |
 | `test_issue_contributors_that_could_not_be_saved_are_500` | admin: `POST /api/issues/999999999/contributors` with `[]`, while `update_issue_contributors` is replaced by a stand-in that returns `False` (`patch_in_route_modules`); a hand-made answer, nothing is saved | 500, `msg` "Kontribuuttorien päivitys epäonnistui."; the stand-in was called once, with the id and the list |
+
+---
+
+## Token Support Tests
+
+**File:** `tests/test_support_tokens.py`
+
+`tests/support/tokens.py` (see **support/** under Test
+Infrastructure): a token minted there, without the web framework, is
+one the application takes for its own.
+
+Fixtures: `login_answer` (module scope) is what `/api/login` answers
+Test User: the real tokens to compare with, and the user's id.
+`admin_id` (module scope) is Test Admin's id, read from the database.
+`ADMIN_ROUTE` is `GET /api/feedback`. Client: `client`.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_minted_token_is_accepted` | `mint_token(admin_id, claims=app_claims('Test Admin', admin=True))` on `GET /api/feedback` | 200 |
+| `test_minted_token_of_a_user_is_no_admins` | the same route with `app_claims('Test User')` | 403: it was the claims that let the admin in |
+| `test_minted_token_has_the_apps_claims` (×2) | `kind` access and refresh, with `app_claims('Test User')`, against the token of that kind from `/api/login` | the same header; the same claim names; the same type for each value; the same lifetime (`exp` - `iat`); equal values for everything but `iat`, `nbf`, `exp`, `jti`, `csrf` |
+| `test_without_claims_only_the_librarys_are_written` | `mint_token(7)` | exactly `csrf`, `exp`, `fresh`, `iat`, `jti`, `nbf`, `sub`, `type`; `sub` is the text "7" |
+| `test_claims_reach_the_handler` | `app_claims('Somebody', admin=True)` on `GET /api/me` | 200; `name` "Somebody", `is_admin` true |
+| `test_a_claim_given_replaces_the_one_written` | `claims={'fresh': True, 'more': 'x'}` | `fresh` is true, `more` is "x" |
+| `test_minted_expired_token_is_refused` | `expires_delta` of -10 s on `GET /api/me` | 401, `msg` "Token has expired" |
+| `test_minted_refresh_token_is_taken_by_the_refresh_route` | `kind='refresh'` with Test User's id and claims on `POST /api/refresh` (body `{"username": "Test User"}`) | 200; `id`, `name` and `role` are Test User's |
+| `test_minted_refresh_token_is_no_access_token` | `kind='refresh'` on `GET /api/me` | 422, `msg` "Only non-refresh tokens are allowed" |
+
+---
+
+## Session Fixture Tests
+
+**File:** `tests/test_db_session.py`
+
+The `db_session` fixture of `conftest.py`.
+
+Fixture `nothing_left_behind`: asked for before `db_session`, so it is
+finished after it; once that session has closed it counts, through a
+session of its own, the countries named `MARK` ("db_session test, not
+committed") and expects none.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_it_is_a_plain_session_on_the_test_database` | `db_session` | an SQLAlchemy `Session` (Flask-SQLAlchemy's scoped session is not one); its database is `suomisf_test` |
+| `test_what_it_did_not_commit_is_gone_afterwards` | `nothing_left_behind`, `db_session`: the first country is renamed to `MARK` and flushed, not committed | the session sees the new name, another session does not; after the test no country has it |

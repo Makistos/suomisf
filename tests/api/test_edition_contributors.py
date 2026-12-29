@@ -140,26 +140,22 @@ def admin_client(api_client):
 @pytest.fixture
 def existing_person_id(app):
     """An existing person ID to use as contributor."""
-    with app.app_context():
-        session = new_session()
+    with new_session() as session:
         person = session.query(Person).first()
         pid = person.id if person else 1
-        session.close()
         return pid
 
 
 @pytest.fixture
 def second_person_id(app, existing_person_id):
     """A second existing person ID, different from the first."""
-    with app.app_context():
-        session = new_session()
+    with new_session() as session:
         person = (
             session.query(Person)
             .filter(Person.id != existing_person_id)
             .first()
         )
         pid = person.id if person else existing_person_id + 1
-        session.close()
         return pid
 
 
@@ -183,8 +179,7 @@ def created_work_and_edition(admin_client, existing_person_id, app):
         pubyear=2025,
     )
 
-    with app.app_context():
-        session = new_session()
+    with new_session() as session:
         edition = (
             session.query(EditionModel)
             .filter(
@@ -193,7 +188,6 @@ def created_work_and_edition(admin_client, existing_person_id, app):
             .first()
         )
         edition_id = edition.id if edition else None
-        session.close()
 
     assert edition_id is not None, (
         'Auto-created edition not found for new work'
@@ -578,15 +572,13 @@ class TestAuthorNotInEditionContributor(BaseAPITest):
         """
         _, edition_id = created_work_and_edition
 
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             author_rows = (
                 session.query(EditionContributor)
                 .filter(EditionContributor.edition_id == edition_id)
                 .filter(EditionContributor.role_id == 1)
                 .count()
             )
-            session.close()
 
         assert author_rows == 0, (
             f'Found {author_rows} author rows in EditionContributor '
@@ -614,10 +606,8 @@ class TestMigrationIntegrity(BaseAPITest):
           - editioncontributor row count > 0
         Fixtures: app
         """
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             ec_count = session.query(EditionContributor).count()
-            session.close()
 
         assert ec_count > 0, (
             'EditionContributor is empty after migration.'
@@ -669,8 +659,7 @@ class TestEditionContributorRealPerson(BaseAPITest):
             f'{resp.status_code} {resp.json}'
         )
 
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             row = (
                 session.query(EditionContributor)
                 .filter(
@@ -682,7 +671,6 @@ class TestEditionContributorRealPerson(BaseAPITest):
                 .first()
             )
             stored_id = row.real_person_id if row else None
-            session.close()
 
         assert stored_id == second_person_id, (
             f'Expected real_person_id={second_person_id}, '

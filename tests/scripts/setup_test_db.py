@@ -143,13 +143,13 @@ def create_test_users():
                 if mod_name.startswith('app'):
                     del sys.modules[mod_name]
 
-        from app import app, db
         from app.orm_decl import User
+        from app.route_helpers import new_session
 
-        with app.app_context():
+        with new_session() as session:
             # Create regular test user
             user = (
-                db.session.query(User).filter_by(name=TEST_USER_NAME).first()
+                session.query(User).filter_by(name=TEST_USER_NAME).first()
             )
             if user:
                 print(
@@ -160,13 +160,13 @@ def create_test_users():
                 user.name = TEST_USER_NAME  # type: ignore[assignment]
                 user.is_admin = False  # type: ignore[assignment]
                 user.set_password(TEST_USER_PASSWORD)
-                db.session.add(user)
-                db.session.commit()
+                session.add(user)
+                session.commit()
                 print(f"   Created user '{TEST_USER_NAME}' (id={user.id})")
 
             # Create admin test user
             admin = (
-                db.session.query(User).filter_by(name=TEST_ADMIN_NAME).first()
+                session.query(User).filter_by(name=TEST_ADMIN_NAME).first()
             )
             if admin:
                 print(
@@ -178,8 +178,8 @@ def create_test_users():
                 admin.name = TEST_ADMIN_NAME  # type: ignore[assignment]
                 admin.is_admin = True  # type: ignore[assignment]
                 admin.set_password(TEST_ADMIN_PASSWORD)
-                db.session.add(admin)
-                db.session.commit()
+                session.add(admin)
+                session.commit()
                 print(f"   Created admin '{TEST_ADMIN_NAME}' (id={admin.id})")
 
         return True

@@ -146,14 +146,12 @@ class TestEditionWorkIdColumn(BaseAPITest):
           - The value is an integer (not None) for every edition
         Fixtures: app
         """
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             edition = (
                 session.query(Edition)
                 .filter(Edition.id == KNOWN_EDITION_ID)
                 .first()
             )
-            session.close()
 
         assert edition is not None, (
             f'Edition {KNOWN_EDITION_ID} not found in test DB'
@@ -177,8 +175,7 @@ class TestEditionWorkIdColumn(BaseAPITest):
           - The known good edition (KNOWN_EDITION_ID) has work_id set
         Fixtures: app
         """
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             null_count = (
                 session.query(Edition)
                 .filter(Edition.work_id.is_(None))
@@ -190,7 +187,6 @@ class TestEditionWorkIdColumn(BaseAPITest):
                 .filter(Edition.id == KNOWN_EDITION_ID)
                 .first()
             )
-            session.close()
 
         assert null_count <= 8, (
             f'{null_count} editions have NULL work_id; expected at '
@@ -239,15 +235,13 @@ class TestEditionWorkApiShape(BaseAPITest):
           - API response work.id == DB edition.work_id
         Fixtures: app, api_client
         """
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             edition = (
                 session.query(Edition)
                 .filter(Edition.id == KNOWN_EDITION_ID)
                 .first()
             )
             db_work_id = edition.work_id
-            session.close()
 
         resp = api_client.get(f'/api/editions/{KNOWN_EDITION_ID}')
         resp.assert_success()
@@ -298,15 +292,13 @@ class TestEditionWorkLinkMutations(BaseAPITest):
         """
         edition_id = create_test_edition(admin_client, created_work)
         try:
-            with app.app_context():
-                session = new_session()
+            with new_session() as session:
                 edition = (
                     session.query(Edition)
                     .filter(Edition.id == edition_id)
                     .first()
                 )
                 db_work_id = edition.work_id if edition else None
-                session.close()
 
             assert db_work_id == created_work, (
                 f'Edition.work_id={db_work_id} != created_work={created_work}'
@@ -336,8 +328,7 @@ class TestEditionWorkLinkMutations(BaseAPITest):
             )
             copied_id = int(resp.json)
             try:
-                with app.app_context():
-                    session = new_session()
+                with new_session() as session:
                     copied = (
                         session.query(Edition)
                         .filter(Edition.id == copied_id)
@@ -346,7 +337,6 @@ class TestEditionWorkLinkMutations(BaseAPITest):
                     copied_work_id = (
                         copied.work_id if copied else None
                     )
-                    session.close()
 
                 assert copied_work_id == created_work, (
                     f'Copied edition.work_id={copied_work_id} '
@@ -379,14 +369,12 @@ class TestEditionWorkLinkMutations(BaseAPITest):
         assert resp.status_code == 200, (
             f'work_delete failed: {resp.status_code} {resp.json}'
         )
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             remaining = (
                 session.query(Edition)
                 .filter(Edition.work_id == work_id)
                 .count()
             )
-            session.close()
 
         assert remaining == 0, (
             f'{remaining} editions remain after deleting work {work_id}'
@@ -418,15 +406,13 @@ class TestWorkEditionsRelationship(BaseAPITest):
         resp.assert_success()
         edition_ids = [e['id'] for e in resp.data.get('editions', [])]
 
-        with app.app_context():
-            session = new_session()
+        with new_session() as session:
             wrong = (
                 session.query(Edition)
                 .filter(Edition.id.in_(edition_ids))
                 .filter(Edition.work_id != KNOWN_WORK_ID)
                 .count()
             )
-            session.close()
 
         assert wrong == 0, (
             f'{wrong} editions for work {KNOWN_WORK_ID} have '

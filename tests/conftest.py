@@ -672,17 +672,17 @@ def create_test_users():
     """Create test users in the test database."""
     print("[setup] Creating test users...")
 
-    from app import app as flask_app, db
     from app.orm_decl import User
+    from app.route_helpers import new_session
 
     test_users = [
         ('Test User', 'testpassword123', False),
         ('Test Admin', 'testadminpass123', True),
     ]
 
-    with flask_app.app_context():
+    with new_session() as session:
         for name, password, is_admin in test_users:
-            user = db.session.query(User).filter_by(
+            user = session.query(User).filter_by(
                 name=name
             ).first()
             if user:
@@ -693,8 +693,8 @@ def create_test_users():
                 user.name = name  # type: ignore
                 user.is_admin = is_admin  # type: ignore
                 user.set_password(password)
-                db.session.add(user)
-                db.session.commit()
+                session.add(user)
+                session.commit()
                 print(f"[setup]   Created {name} "
                       f"(id={user.id})")
 
@@ -818,14 +818,14 @@ def client(app):
     return app.test_client()
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture
 def db_session(app):
-    """Create a database session for testing."""
-    from app import db
+    """A plain SQLAlchemy session on the test database, new for each
+    test. What it has not committed is rolled back when it closes."""
+    from app.route_helpers import new_session
 
-    with app.app_context():
-        yield db.session
-        db.session.rollback()
+    with new_session() as session:
+        yield session
 
 
 # ---------------------------------------------------------------------------

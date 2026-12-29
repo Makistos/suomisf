@@ -11,8 +11,8 @@ answers, a test accepts both.
 """
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +21,7 @@ import pytest
 
 from tests.support.rawpath import get_raw
 from tests.support.routes import AUTH_KINDS, frozen_routes, routes_matching
+from tests.support.tokens import app_claims, mint_token
 
 if TYPE_CHECKING:
     from flask.testing import FlaskClient
@@ -101,19 +102,6 @@ def _with_other_signature(token: str) -> str:
     # The first character: all six of its bits belong to the signature.
     first = 'A' if signature[0] != 'A' else 'B'
     return '.'.join([head, payload, first + signature[1:]])
-
-
-def _signed_again(token: str, **claims: Any) -> str:
-    """The token with some claims replaced, signed with the app's own
-    key: only the claims make it differ from a real one."""
-    # Where the key lives moves with the migration; mint_token (Task 5
-    # of the plan) takes this over.
-    from app import app as flask_app
-
-    payload = _claims(token)
-    payload.update(claims)
-    return jwt.encode(
-        payload, flask_app.config['JWT_SECRET_KEY'], algorithm='HS256')
 
 
 def _list(header: str | None) -> set[str]:
@@ -209,8 +197,10 @@ def test_jwt_error_answers(
             access=user.access_token,
             refresh=user.refresh_token,
             wrong_signature=_with_other_signature(user.access_token),
-            expired=_signed_again(
-                user.access_token, exp=int(time.time()) - 10),
+            # Test User's token in everything but its time.
+            expired=mint_token(
+                user.id, expires_delta=timedelta(seconds=-10),
+                claims=app_claims(user.name)),
         )
 
     response = _send(client, method, path, headers=headers)

@@ -9,11 +9,10 @@ page.
 
 from datetime import timedelta
 
-from flask_jwt_extended import create_access_token
 from sqlalchemy import text
 
-from app import app
 from app.route_helpers import new_session
+from tests.support.tokens import mint_token
 
 LE_GUIN_WORK = 3984  # Pimeyden vasen käsi: 3 printings, first WSOY 1976
 LE_GUIN_FIRST = 4573  # its first printing
@@ -194,9 +193,7 @@ class TestBookIndexOwnMarks:
         has expired", as every other endpoint does, so the frontend renews
         it and asks again; answering as a visitor hid the user's marks.
         """
-        with app.app_context():
-            token = create_access_token(
-                identity='1', expires_delta=timedelta(seconds=-10))
+        token = mint_token('1', expires_delta=timedelta(seconds=-10))
         response = api_client.get(
             '/api/bookindex?author=Le+Guin',
             headers={'Authorization': f'Bearer {token}'})

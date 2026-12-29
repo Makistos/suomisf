@@ -115,22 +115,22 @@ def admin_client(api_client):
 @pytest.fixture
 def existing_person_id(app):
     """Get an existing person ID to use as author."""
-    from app import db
+    from app.route_helpers import new_session
     from app.orm_decl import Person
 
-    with app.app_context():
-        person = db.session.query(Person).first()
+    with new_session() as session:
+        person = session.query(Person).first()
         return person.id if person else 1
 
 
 @pytest.fixture
 def existing_genre_id(app):
     """Get an existing genre ID."""
-    from app import db
+    from app.route_helpers import new_session
     from app.orm_decl import Genre
 
-    with app.app_context():
-        genre = db.session.query(Genre).first()
+    with new_session() as session:
+        genre = session.query(Genre).first()
         return genre.id if genre else 1
 
 
@@ -144,11 +144,11 @@ class TestWorksCRUD(BaseAPITest):
     @pytest.fixture
     def work_count(self, app):
         """Get the current count of works in the database."""
-        from app import db
+        from app.route_helpers import new_session
         from app.orm_decl import Work
 
-        with app.app_context():
-            count = db.session.query(Work).count()
+        with new_session() as session:
+            count = session.query(Work).count()
         return count
 
     def test_work_crud_lifecycle(self, admin_client, work_count,
@@ -166,7 +166,7 @@ class TestWorksCRUD(BaseAPITest):
         6. Deletes the work
         7. Verifies the work count is back to the original
         """
-        from app import db
+        from app.route_helpers import new_session
         from app.orm_decl import Work
 
         initial_count = work_count
@@ -196,8 +196,8 @@ class TestWorksCRUD(BaseAPITest):
         assert work_data['pubyear'] == 2025
 
         # Verify work count increased
-        with app.app_context():
-            new_count = db.session.query(Work).count()
+        with new_session() as session:
+            new_count = session.query(Work).count()
         assert new_count == initial_count + 1, (
             f"Work count should have increased by 1. "
             f"Was {initial_count}, now {new_count}"
@@ -265,8 +265,8 @@ class TestWorksCRUD(BaseAPITest):
         )
 
         # Verify work count is back to original
-        with app.app_context():
-            final_count = db.session.query(Work).count()
+        with new_session() as session:
+            final_count = session.query(Work).count()
         assert final_count == initial_count, (
             f"Work count should be back to {initial_count}, "
             f"but is {final_count}"
@@ -283,10 +283,10 @@ class TestWorksCRUD(BaseAPITest):
         # would block the Work delete.
         # -----------------------------------------------------------
         from app.orm_decl import WorkGenre, WorkContributor
-        with app.app_context():
-            orphaned_genres = db.session.query(WorkGenre)\
+        with new_session() as session:
+            orphaned_genres = session.query(WorkGenre)\
                 .filter(WorkGenre.work_id == created_work_id).count()
-            orphaned_contributors = db.session.query(WorkContributor)\
+            orphaned_contributors = session.query(WorkContributor)\
                 .filter(WorkContributor.work_id == created_work_id).count()
         assert orphaned_genres == 0, (
             f"WorkGenre rows for deleted work {created_work_id} "

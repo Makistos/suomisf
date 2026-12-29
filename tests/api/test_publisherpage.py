@@ -11,11 +11,10 @@ Expected values come from SQL on the test database.
 
 from datetime import timedelta
 
-from flask_jwt_extended import create_access_token
 from sqlalchemy import text
 
-from app import app
 from app.route_helpers import new_session
+from tests.support.tokens import mint_token
 
 WSOY = 387
 HSFS = 85  # Helsingin Science Fiction Seura ry: publishes Tähtivaeltaja
@@ -305,9 +304,7 @@ class TestPublisherEditions:
             session.close()
 
     def test_an_expired_token_asks_for_a_new_one(self, api_client):
-        with app.app_context():
-            token = create_access_token(
-                identity='1', expires_delta=timedelta(seconds=-10))
+        token = mint_token('1', expires_delta=timedelta(seconds=-10))
         response = api_client.get(
             f'/api/publishers/{WSOY}/editions',
             headers={'Authorization': f'Bearer {token}'})

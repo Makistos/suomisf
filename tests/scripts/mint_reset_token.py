@@ -44,8 +44,7 @@ from app.impl_users import _reset_serializer, _password_fingerprint  # noqa: E40
 
 username = sys.argv[1]
 
-with app.app_context():
-    session = new_session()
+with new_session() as session:
     user = session.query(User).filter(User.name == username).first()
     if not user:
         sys.exit(

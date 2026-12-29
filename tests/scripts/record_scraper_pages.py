@@ -59,7 +59,6 @@ def recording_get(url, *args, params=None, **kwargs):
     return resp
 
 requests.get = recording_get
-from app import app  # noqa: E402
 import app.impl_pricing as pricing  # noqa: E402
 import app.impl_award_import as awards  # noqa: E402
 pricing.requests.get = recording_get
@@ -67,45 +66,44 @@ awards.requests.get = recording_get
 
 QUERY = 'Asimov Säätiö'
 first_urls = {}
-with app.app_context():
-    for name, fn in [('antikvaari', pricing.antikvaari_search),
-                     ('antikvariaatti', pricing.antikvariaatti_search),
-                     ('lukuhetki', pricing.lukuhetki_search),
-                     ('kampinkirjakauppa', pricing.kampinkirjakauppa_search),
-                     ('antikka', getattr(pricing, 'antikka_search', None))]:
-        if fn is None:
-            continue
-        print(name)
-        rows = []
-        for q in (QUERY, 'Asimov'):
-            result = fn(q)
-            rows = result.response if isinstance(result.response, list) else []
-            if rows:
-                break
-        print(f'  -> {result.status}, {len(rows)} results')
-        url = next(
-            (
-                r.get('url')
-                for r in rows
-                if isinstance(r, dict) and r.get('url')
-            ),
-            None,
-        )
-        if url:
-            first_urls[name] = url
-    for name, url in first_urls.items():
-        print('scrape', name, url)
-        r = pricing.scrape_price_from_url(url)
-        print('  ->', r.status, str(r.response)[:150])
-    for award_id in (11, 1, 13):
-        print('award', award_id)
-        r = awards.preview_import(award_id)
-        n = (
-            len(r.response.get('entries', []))
-            if isinstance(r.response, dict)
-            else r.response
-        )
-        print('  ->', r.status, n)
+for name, fn in [('antikvaari', pricing.antikvaari_search),
+                 ('antikvariaatti', pricing.antikvariaatti_search),
+                 ('lukuhetki', pricing.lukuhetki_search),
+                 ('kampinkirjakauppa', pricing.kampinkirjakauppa_search),
+                 ('antikka', getattr(pricing, 'antikka_search', None))]:
+    if fn is None:
+        continue
+    print(name)
+    rows = []
+    for q in (QUERY, 'Asimov'):
+        result = fn(q)
+        rows = result.response if isinstance(result.response, list) else []
+        if rows:
+            break
+    print(f'  -> {result.status}, {len(rows)} results')
+    url = next(
+        (
+            r.get('url')
+            for r in rows
+            if isinstance(r, dict) and r.get('url')
+        ),
+        None,
+    )
+    if url:
+        first_urls[name] = url
+for name, url in first_urls.items():
+    print('scrape', name, url)
+    r = pricing.scrape_price_from_url(url)
+    print('  ->', r.status, str(r.response)[:150])
+for award_id in (11, 1, 13):
+    print('award', award_id)
+    r = awards.preview_import(award_id)
+    n = (
+        len(r.response.get('entries', []))
+        if isinstance(r.response, dict)
+        else r.response
+    )
+    print('  ->', r.status, n)
 
 with open(os.path.join(OUT, 'index.json'), 'w') as fh:
     json.dump({'query': QUERY, 'product_urls': first_urls, 'pages': INDEX}, fh,

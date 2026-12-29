@@ -932,42 +932,85 @@ api_works      DELETE /api/works/<workid>
 So that the suite does not depend on which stack answers.
 
 **Files:**
-- Create: `tests/support/tokens.py`, `tests/test_support_tokens.py`
+- Create: `tests/support/tokens.py`, `tests/test_support_tokens.py`,
+  `tests/test_db_session.py`
 - Modify: `tests/conftest.py` (`db_session`, `create_test_users`)
 - Modify: the tests with `app.app_context()` blocks:
   `test_edition_work_link.py` (7), `test_works.py` (6),
   `test_edition_contributors.py` (6), `test_work_contributors.py` (5),
   `test_editions.py` (2), `test_publisherpage.py`, `test_bookindex.py`,
-  `test_award_import_preview.py`
+  `test_award_import_preview.py`; and `test_http_contract.py`
 - Modify: `tests/scripts/setup_e2e_db.py`, `setup_test_db.py`,
   `mint_reset_token.py`, `record_scraper_pages.py`
-- Modify: `pyproject.toml` (PyJWT as a direct dependency; 2.13.0 is
-  already installed through Flask-JWT-Extended)
+- Modify: `pyproject.toml`, `pdm.lock` (PyJWT as a direct dependency;
+  2.13.0 is already installed through Flask-JWT-Extended)
 
 **Interfaces:**
-- `db_session`: a plain SQLAlchemy session on the test database, rolled
-  back at the end; no Flask-SQLAlchemy.
+- `db_session`: a plain SQLAlchemy session on the test database, new
+  for each test and closed after it, so what was not committed is
+  rolled back; no Flask-SQLAlchemy.
 - `mint_token(identity, *, kind='access', expires_delta=None,
   claims=None) -> str` with PyJWT and the app's `JWT_SECRET_KEY`; the
-  same claims Flask-JWT-Extended writes.
+  same claims Flask-JWT-Extended writes. Without `claims` those are
+  the library's eight, as with `create_access_token(identity=...)`.
+- `app_claims(name, *, admin=False) -> dict`: the three claims
+  `/api/login` adds, to pass as `claims`.
 
-- [ ] **Step 1:** Replace every `with app.app_context():` and
+- [x] **Step 1:** Replace every `with app.app_context():` and
   `db.session` in tests and test scripts with the plain session.
-- [ ] **Step 2:** The two expired-token tests (`test_publisherpage.py`,
+  The plain session is `with new_session() as session:`: the
+  function the application itself uses, in both stacks; it needs no
+  application context, and the `with` closes it. Each block has
+  its own session, as it had (Flask-SQLAlchemy's was new for every
+  context). The fixtures keep their `app` argument: that fixture
+  sets the address `new_session()` connects to.
+  `test_award_import_preview.py` was more than a block: its
+  `award_id` fixture held an application context open for the whole
+  test, so every request of the test shared one `g`. Now each
+  request has its own.
+  `record_scraper_pages.py` only lost its context; the functions it
+  calls are those `test_scrapers.py` calls without one.
+- [x] **Step 2:** The two expired-token tests (`test_publisherpage.py`,
   `test_bookindex.py`) use `mint_token(..., expires_delta=-10 s)`; they
   still get 401 `Token has expired`. So does the expired case of
   `tests/api/test_http_contract.py`: `mint_token` replaces its
   `_signed_again()`, the one place there that asks Flask for the key.
-- [ ] **Step 3: New tests** in `tests/test_support_tokens.py`:
-  - `test_minted_token_is_accepted`: an admin route answers 200.
-  - `test_minted_token_has_the_apps_claims`: same claim names as a
-    token from `/api/login`.
+- [x] **Step 3: New tests** in `tests/test_support_tokens.py` (10
+  cases):
+  - `test_minted_token_is_accepted`: an admin route answers 200;
+    `test_minted_token_of_a_user_is_no_admins`: 403 there.
+  - `test_minted_token_has_the_apps_claims` (access and refresh):
+    header, claim names, value types, lifetime and every value that
+    does not vary are those of a token from `/api/login`.
+  - `test_without_claims_only_the_librarys_are_written`,
+    `test_a_claim_given_replaces_the_one_written`,
+    `test_claims_reach_the_handler`
   - `test_minted_expired_token_is_refused`
-- [ ] **Step 4:** `rg "app_context|flask_jwt_extended|db\.session"
-  tests` finds nothing outside `tests/conftest.py`'s `app` fixture.
-- [ ] **Step 5:** G3 (same pass count as the baseline plus the new
-  tests). G4 with the full chromium run: `setup_e2e_db.py` seeds the
-  E2E database and it changed. G5, G6.
+  - `test_minted_refresh_token_is_taken_by_the_refresh_route`,
+    `test_minted_refresh_token_is_no_access_token`
+
+  And `tests/test_db_session.py` (2 cases): the fixture gives a
+  `Session` on `suomisf_test`, and what a test did not commit is gone
+  afterwards. Checked by making the fixture commit: the second test
+  then fails.
+- [x] **Step 4:** `rg "app_context|flask_jwt_extended|db\.session"
+  tests` finds nothing outside `tests/conftest.py`'s `app` fixture:
+  one line, a comment there. The fixture and
+  `tests/scripts/update_snapshots.py` still set Flask-SQLAlchemy's
+  engine (`db._app_engines`), which nothing reads any more and the
+  pattern does not see. Those lines go with `db` itself (Task 40).
+- [x] **Step 5:** G3: 2,279 passed (2,267 and the 12 new), none
+  skipped, the 2 `network` tests left out; coverage 80.58 %, as
+  before; no snapshot file differs. G4: the full chromium run, 559
+  passed, and the `password-reset` project, 1 passed (it runs
+  `mint_reset_token.py`). The scripts were also run by hand against
+  `suomisf_test`: `setup_e2e_db.py` (the rows it seeds counted),
+  `setup_test_db.py --users-only` with the users there and without
+  them, `mint_reset_token.py` for Test User and for nobody.
+  `record_scraper_pages.py` was not run: it asks the live shops.
+  `pdm lock --refresh` changed one line of `pdm.lock`, the content
+  hash; nothing was installed. G5, G6. No application code changed,
+  so the dev backend was not reloaded.
 
 **Commit:** `Tests: plain SQLAlchemy sessions and PyJWT tokens`
 
@@ -2233,7 +2276,8 @@ are only dumped.
   the `--freeze` option: no Flask file is left to follow
 - Create: `tests/test_no_flask.py`
 - Modify: `tests/conftest.py`, `tests/test_startup_secrets.py`,
-  `tests/test_server_smoke.py`
+  `tests/test_server_smoke.py`, `tests/scripts/update_snapshots.py`
+  (the last and the `app` fixture set `db._app_engines`; `db` goes)
 - Not changed, but they import the `app` package and must keep
   working: `scripts/adaptations_refresh.py` (the daily job),
   `compare_award_sources.py`, `convert_wikidata_adaptation_links.py`,
@@ -2632,6 +2676,11 @@ Fill in while working; fix in separate commits.
 - `POST /api/issues/<id>/contributors` (`PUT` is the same view)
   answers 200 "Kontribuuttorien päivitys onnistui." for an issue that
   does not exist, when the body is `[]` or `{}`.
+- `tests/scripts/mint_reset_token.py` ends, for a user that does not
+  exist, with a message that holds `SQLALCHEMY_DATABASE_URI` as it
+  is: the test database's address with its password. For the owner
+  (`app/__init__.py` hides the password when it prints the same
+  address).
 
 ## Review of 2026-12-28
 

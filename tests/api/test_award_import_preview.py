@@ -23,10 +23,10 @@ CATEGORY = "Paras kaunokirjallinen teos"
 
 
 def _run(sql, **params):
-    session = new_session()
-    result = session.execute(text(sql), params)
-    rows = result.all() if result.returns_rows else []
-    session.commit()
+    with new_session() as session:
+        result = session.execute(text(sql), params)
+        rows = result.all() if result.returns_rows else []
+        session.commit()
     return rows
 
 
@@ -35,17 +35,16 @@ def award_id(app):
     """The award as the migration adds it; run twice, as it may be."""
     with open(MIGRATION, encoding="utf-8") as fh:
         sql = fh.read()
-    with app.app_context():
-        for _ in range(2):
-            _run(sql)
-        [(aid,)] = _run("SELECT id FROM suomisf.award WHERE name = :n",
-                        n=NAME)
-        yield aid
-        for table in ("awarded", "awardlink", "awardcategories"):
-            _run(f"DELETE FROM suomisf.{table} WHERE award_id = :a", a=aid)
-        _run("DELETE FROM suomisf.award WHERE id = :a", a=aid)
-        _run("DELETE FROM suomisf.awardcategory WHERE name = :n",
-             n=CATEGORY)
+    for _ in range(2):
+        _run(sql)
+    [(aid,)] = _run("SELECT id FROM suomisf.award WHERE name = :n",
+                    n=NAME)
+    yield aid
+    for table in ("awarded", "awardlink", "awardcategories"):
+        _run(f"DELETE FROM suomisf.{table} WHERE award_id = :a", a=aid)
+    _run("DELETE FROM suomisf.award WHERE id = :a", a=aid)
+    _run("DELETE FROM suomisf.awardcategory WHERE name = :n",
+         n=CATEGORY)
 
 
 @pytest.fixture
