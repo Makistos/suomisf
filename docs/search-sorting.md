@@ -2,7 +2,8 @@
 
 Reference for how the site search (`GET /api/searchhits`: the menu-bar
 search box and the results page) ranks and orders its results. The
-implementation lives in `search_with_fts()` in `app/api.py`.
+implementation lives in `search_with_fts()` in
+`app/impl_searchhits.py`.
 
 ## Overview
 

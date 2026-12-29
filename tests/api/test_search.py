@@ -1,6 +1,6 @@
 """
 Tests for the site search's titles-only ('Vain nimet') mode, served by
-GET /api/searchhits (search_with_fts in app/api.py).
+GET /api/searchhits (search_with_fts in app/impl_searchhits.py).
 
 Covers its handling of Person's alt_name and other_names fields
 ("Vaihtoehtoinen nimi" / "Muut nimet"): these hold real names of

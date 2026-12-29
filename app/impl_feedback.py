@@ -16,7 +16,6 @@ import secrets
 from typing import Any, Dict, Optional
 
 import bleach
-from flask import request
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -49,14 +48,6 @@ _EMAIL = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 def _bad(msg: str) -> ResponseType:
     return ResponseType(msg, HttpResponseCode.BAD_REQUEST.value)
-
-
-def client_ip() -> str:
-    """The sender's address: nginx's X-Real-IP ($remote_addr), else the
-    socket's. X-Forwarded-For is client-controlled and not used (S2)."""
-    return (
-        request.headers.get('X-Real-IP') or request.remote_addr or ''
-    ).strip()
 
 
 def ip_hash(ip: str) -> str:

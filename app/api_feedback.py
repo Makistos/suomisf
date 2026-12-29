@@ -16,7 +16,6 @@ from flask_jwt_extended import (
 )
 
 from app.impl_feedback import (
-    client_ip,
     feedback_add_entry,
     feedback_counts,
     feedback_create,
@@ -30,6 +29,14 @@ from app.impl_feedback import (
     feedback_update,
 )
 from app.impl import ResponseType
+
+
+def client_ip() -> str:
+    """The sender's address: nginx's X-Real-IP ($remote_addr), else the
+    socket's. X-Forwarded-For is client-controlled and not used (S2)."""
+    return (
+        request.headers.get('X-Real-IP') or request.remote_addr or ''
+    ).strip()
 
 
 @app.route('/api/feedback', methods=['post'])

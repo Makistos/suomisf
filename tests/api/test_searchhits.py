@@ -8,8 +8,7 @@ from types import SimpleNamespace
 
 from sqlalchemy import text
 
-from app.api import search_with_fts
-from app.impl_searchhits import issue_title
+from app.impl_searchhits import issue_title, search_with_fts
 from app.route_helpers import new_session
 
 

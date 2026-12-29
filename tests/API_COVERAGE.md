@@ -4,7 +4,7 @@
 
 **Generated:** 2026-12-29  
 **Routes:** 280, reached by tests: 280 (100%)  
-**Line coverage of app/:** 80.6% (13989 of 17019 statements, branch coverage included)
+**Line coverage of app/:** 80.6% (13994 of 17024 statements, branch coverage included)
 
 A route counts as reached when at least one test executed its view function. "View lines" is the share of the view function body that ran; it does not include the `impl_*` code the view calls, so a reached route can still have large untested paths. See the HTML coverage report for line-level detail.
 
@@ -205,7 +205,7 @@ None.
 | ✅ | GET | `/api/magazines/<magazineid>/tags` | `api_getmagazinetags` | 100% |
 | ✅ | GET | `/api/magazinetypes` | `api_getmagazinetypes` | 100% |
 
-### `app/api_pageview.py` — file 89% covered
+### `app/api_pageview.py` — file 95% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|

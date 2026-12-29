@@ -8,6 +8,7 @@ addresses come from 203.0.113.0/24 (reserved for documentation).
 
 import pytest
 
+from app.impl_feedback import ip_hash
 from app.orm_decl import Feedback, FeedbackEntry, FeedbackImage, User
 from app.route_helpers import new_session
 
@@ -109,13 +110,16 @@ def test_deleting_a_user_keeps_their_messages():
 
 IP = '203.0.113.21'
 OTHER_IP = '203.0.113.22'
+# Where the test client's own connection comes from.
+SOCKET_IP = '127.0.0.1'
 
 
 def _send(client, body=None, ip=IP, headers=None, **fields):
+    """ip=None sends no X-Real-IP: the backend reached past nginx."""
     data = {'kind': 'data', 'text': 'WSOY:n 1976 painoksen kansi on väärä.'}
     data.update(body or {})
     data.update(fields)
-    h = {'X-Real-IP': ip}
+    h = {} if ip is None else {'X-Real-IP': ip}
     h.update(headers or {})
     return client.post('/api/feedback', json=data, headers=h)
 
@@ -240,6 +244,25 @@ def test_the_send_limit(client):
         == 429
     )
     assert _send(client, ip=OTHER_IP).status_code == 201
+
+
+def test_limit_uses_x_real_ip_before_socket_address(client):
+    # Behind nginx every request comes from nginx's own address, so
+    # the header is what tells senders apart. The socket's address
+    # counts only for a request that names no address in the header.
+    for _ in range(5):
+        direct = _send(client, ip=None)
+        assert direct.status_code == 201
+    assert _send(client, ip=None).status_code == 429
+    assert _send(client, ip='').status_code == 429
+
+    behind_nginx = _send(client)
+
+    assert behind_nginx.status_code == 201
+    assert ip_hash(IP) != ip_hash(SOCKET_IP)
+    stored = _feedback(behind_nginx.get_json()['id']).ip_hash
+    assert stored == ip_hash(IP)
+    assert _feedback(direct.get_json()['id']).ip_hash == ip_hash(SOCKET_IP)
 
 
 def test_creating_logs_neither_email_nor_text(client, caplog):

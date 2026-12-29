@@ -559,7 +559,8 @@ def test_publisher_links_only_change_is_logged(admin_client, watch):
         _delete_by(Publisher, name=NAME)
 
 
-def test_change_delete_leaves_trace(admin_client, watch, caplog):
+def test_change_delete_leaves_trace(admin_client, watch, admin_id,
+                                    caplog):
     work_id = _new_work(admin_client)
     try:
         log = watch()
@@ -581,6 +582,7 @@ def test_change_delete_leaves_trace(admin_client, watch, caplog):
         trace = [r.getMessage() for r in caplog.records
                  if 'Change log row deleted' in r.getMessage()]
         assert len(trace) == 1
+        assert f'deleted by user {admin_id}: ' in trace[0]
         assert f'id={change_id} ' in trace[0]
         assert f'table_id={work_id} ' in trace[0]
         assert 'field=Muuta' in trace[0]

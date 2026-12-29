@@ -9,7 +9,7 @@ they create is deleted afterwards.
 import pytest
 from sqlalchemy import text
 
-import app.api_pageview as pageview
+import app.impl_pageview as pageview
 from app.route_helpers import new_session
 
 TEST_ADMIN_NAME = 'Test Admin'

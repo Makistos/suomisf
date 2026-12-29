@@ -1,9 +1,9 @@
 """ Module for changes-related functions. """
-from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import or_, and_
 from sqlalchemy.exc import SQLAlchemyError
 from marshmallow import exceptions
 
+from app.identity import current_user_id
 from app.model import LogSchema
 from app.impl import ResponseType
 from app.impl_change_history import add_new_values
@@ -104,7 +104,7 @@ def change_delete(changeid: int) -> ResponseType:
         # The row itself is gone after this, so leave a trace in the
         # server log: who deleted it and what it said.
         app.logger.warning(
-            f'Change log row deleted by user {get_jwt_identity()}: '
+            f'Change log row deleted by user {current_user_id()}: '
             f'id={item.id} table={item.table_name} '
             f'table_id={item.table_id} object={item.object_name!r} '
             f'action={item.action} field={item.field_name} '

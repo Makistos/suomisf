@@ -448,8 +448,10 @@ leaves the tests marked `network` out by itself; before that, add
   backend through `asgi:app`; before that G4 applies only where a task
   says so.
 - **G5 Docs:** `tests/TEST_DOCUMENTATION.md`, the regenerated
-  `tests/API_COVERAGE.md`, `python generate_api_docs.py` when route
-  files changed, this file's checkboxes.
+  `tests/API_COVERAGE.md`, this file's checkboxes. From Task 11 on
+  also `python generate_api_docs.py` when route files changed; until
+  then its two output files are left as they are ("Found on the
+  way").
 - **G6 Commit:** stage the task's files by path, then one commit with
   the message the task gives. No scan here (D10). Reload the dev
   backend (`kill -HUP $(cat /tmp/gunicorn.pid)`) and `curl` one route
@@ -1043,26 +1045,78 @@ deletes those modules. Behaviour stays.
   stub of `pageview._requests.post` works as before.
   `tests/api/test_search.py`: its docstring names the old place.
 - Modify: `tests/test_code_rules.py`
-- Test: `tests/api/test_feedback.py`, `tests/api/test_change_log.py`
+- Test: `tests/api/test_feedback.py`, `tests/api/test_change_log.py`,
+  `tests/test_identity.py` (new)
+- Modify: `docs/search-sorting.md` (it names the function's place)
 
-- [ ] **Step 1: Failing test first.** In `tests/test_code_rules.py`,
+- [x] **Step 1: Failing test first.** In `tests/test_code_rules.py`,
   `test_only_the_app_imports_route_modules`: by parsing every `.py`
   under `app/`, `scripts/` and `tests/`, no file but
-  `app/__init__.py` imports one of the 26 route modules. It fails
-  now and names `app/impl_searchhits.py`, `test_searchhits.py` and
-  `test_pageview.py`.
-- [ ] **Step 2:** Make the changes. The moves are cut and paste: no
-  line inside a moved function changes.
-- [ ] **Step 3: New tests**
+  `app/__init__.py` imports one of the 26 route modules. It failed
+  and named `app/impl_searchhits.py:152 api`,
+  `tests/api/test_pageview.py:12 api_pageview` and
+  `tests/api/test_searchhits.py:11 api`, nothing else. The 26
+  modules are read from the frozen inventory, and
+  `test_the_app_imports_every_route_module` holds them to what
+  `app/__init__.py` imports. Three more tests are for the parser
+  itself, `route_module_imports()`: the forms of import it finds
+  (also inside a function), relative imports resolved from the
+  file's package, and imports that are none of its business.
+- [x] **Step 2:** Made. The moved text is the same to the byte,
+  compared with `diff` against the commit before: `search_with_fts`
+  is lines 321-583 of the old `app/api.py`, the pageview block its
+  file's lines 18-34 and 48-140. `app/api.py` no longer imports
+  `SearchResult`; `app/api_pageview.py` no longer imports `re`,
+  `Optional`, `requests` and `Session`. `client_ip()` is in
+  `app/api_feedback.py`, unchanged. In `app/impl_logs.py` the
+  `try`/`except RuntimeError` around `get_jwt_identity()` is now
+  inside `current_user_id()`.
+- [x] **Step 3: New tests**
   - `test_limit_uses_x_real_ip_before_socket_address` in
-    `test_feedback.py`, if no test pins it yet.
-  - `test_change_is_logged_under_the_callers_id` in
-    `test_change_log.py`, if no test pins it yet.
-- [ ] **Step 4:** `rg "^from flask|^import flask" app/impl*.py` shows
-  only `impl_users.py` (Task 37 handles it).
-- [ ] **Step 5:** G1 on `test_code_rules`, `test_searchhits`,
-  `test_search`, `test_pageview`, `test_feedback` and
-  `test_change_log`; then G3, G5, G6.
+    `test_feedback.py`. The existing `test_the_send_limit` pinned
+    that another `X-Real-IP` is counted by itself. Not pinned: with
+    no header, or an empty one, the socket's address counts; and the
+    hash stored is the header address's. `_send(..., ip=None)` sends
+    no header.
+  - `test_change_is_logged_under_the_callers_id` was not needed:
+    `LogWatch.find()` in `test_change_log.py` compares the user id
+    of every row it finds with the admin's. What was not pinned is
+    who the server log names when a change is deleted, the line
+    that changed in `app/impl_changes.py`:
+    `test_change_delete_leaves_trace` now reads
+    `deleted by user <admin id>: ` there.
+  - `tests/test_identity.py`: `test_nobody_outside_a_request`. It
+    builds no request, so it imports no web framework and Task 5's
+    `rg` still finds nothing; Task 9 adds the test with a request
+    in each stack.
+
+  Checked by breaking the code twice. `current_user_id()` answering
+  another user's id: 24 tests of `test_change_log.py` fail, the
+  trace assertion among them. `client_ip()` with the socket's
+  address as the default of `headers.get()` instead of `or`: only
+  the new feedback test fails. Then `client_ip()` reading the
+  socket alone, and `current_user_id()` not catching
+  `RuntimeError`: both limit tests and the identity test fail.
+- [x] **Step 4:** `rg "^from flask|^import flask" app/impl*.py` shows
+  only `impl_users.py` (Task 37 handles it): three lines.
+- [x] **Step 5:** G1: 132 passed in the seven test files and
+  `test_lint_baseline.py`. G3: 2,286 passed (2,279 and the 7 new:
+  5 in `test_code_rules.py`, 1 in `test_feedback.py`, 1 in
+  `test_identity.py`), none skipped, the 2 `network` tests left
+  out; coverage 80.58 % (13,994 of 17,024 statements), 280 of 280
+  routes reached; no snapshot file differs; ruff 638 findings in 22
+  files, as the baseline. G4, as this is the end of the phase and
+  the first task that changes application code: chromium 559
+  passed, `password-reset` 1 passed; firefox 558 passed and 1
+  failed, `shortindex-new.spec.ts:72`, a page this task does not
+  touch. That spec then passed 5 times out of 5 and a second full
+  firefox run passed all 559 ("Found on the way"). G5:
+  `generate_api_docs.py` was not run into the commit (see G5 and
+  "Found on the way"). G6: the dev backend was reloaded and
+  answered `GET /api/searchhits?q=asimov` (200, 39 hits),
+  `POST /api/feedback` with an unknown `kind` (400 "Valitse
+  aihe.", nothing saved), `POST /api/p` from curl (204, a bot:
+  nothing saved) and `GET /api/countries` (200).
 
 **Commit:** `impl layer: no flask.request, no imports from route modules`
 
@@ -1498,7 +1552,11 @@ a2wsgi, Flask. This is the acceptance test of the host.
 - [ ] **Step 3:** `endpoint_coverage.py` lists what
   `served_routes()` serves; `generate_api_docs.py` reads
   `@router.<method>(...)` and `@router.api_route(...)` as well as
-  `@app.route(...)` and lists a ported route once.
+  `@app.route(...)` and lists a ported route once. Its output
+  (`API_ROUTES_GENERATED.md`, `api_routes_summary.json`) dates from
+  2025-07-01: regenerate both in this commit and check the count
+  against the inventory (280), so that later tasks change a few
+  lines of them and not thousands.
 - [ ] **Step 4:** G2, G3, G5, G6.
 
 **Commit:** `Parity test between the stacks; tools read both`
@@ -2681,6 +2739,23 @@ Fill in while working; fix in separate commits.
   is: the test database's address with its password. For the owner
   (`app/__init__.py` hides the password when it prints the same
   address).
+- `API_ROUTES_GENERATED.md` and `api_routes_summary.json` were last
+  generated on 2025-07-01. Run on 2026-12-29, `generate_api_docs.py`
+  rewrites them with 5,957 lines added and 631 removed, and finds
+  261 routes where the inventory has 280. Task 6 moved code out of
+  three route files and changed no route, so it left the two files
+  alone; Task 11 corrects the generator and regenerates them.
+- `tests/TEST_DOCUMENTATION.md` has no section for
+  `tests/api/test_pageview.py` (13 tests), describes two of the 61
+  tests of `tests/api/test_feedback.py` (since Task 6) and about half
+  of `tests/api/test_change_log.py`.
+- suomisf-ui, `tests/admin/shortindex-new.spec.ts:72` ("Kansallisuus"
+  keeps the stories...) failed once on firefox on 2026-12-29: after
+  typing "Asimov" and pressing Hae the 50 rows of the search before
+  were still there. Its own comment says the search rebuilds the
+  form and loses a name typed before that. 5 repeats of the spec
+  and a second full firefox run passed. A race in the test or in
+  the form; for the owner.
 
 ## Review of 2026-12-28
 

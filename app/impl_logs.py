@@ -4,12 +4,12 @@
 """
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
-from flask_jwt_extended import get_jwt_identity
 from sqlalchemy import or_, and_
 from sqlalchemy.exc import SQLAlchemyError
 from marshmallow import exceptions
 
 from app import app
+from app.identity import current_user_id
 from app.impl import ResponseType
 from app.route_helpers import new_session
 from app.model import LogSchema
@@ -156,11 +156,8 @@ def log_changes(session: Any, obj: Any, name_field: str = "name",
         session.flush()
 
     if user_id is None:
-        try:
-            jwt_id = get_jwt_identity()
-        except RuntimeError:
-            # Called outside a request, e.g. from a script: no user to log.
-            jwt_id = None
+        # None outside a request, e.g. from a script: no user to log.
+        jwt_id = current_user_id()
 
         if jwt_id is None:
             app.logger.warning('No JWT token or missing identity.')

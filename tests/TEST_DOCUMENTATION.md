@@ -59,6 +59,8 @@ what they test, their parameter values, and expected behaviors.
 43. [Untested Branch Tests (test_untested_branches.py)](#untested-branch-tests)
 44. [Token Support Tests (test_support_tokens.py)](#token-support-tests)
 45. [Session Fixture Tests (test_db_session.py)](#session-fixture-tests)
+46. [Identity Tests (test_identity.py)](#identity-tests)
+47. [Feedback Sender Address Tests (test_feedback.py)](#feedback-sender-address-tests)
 
 ---
 
@@ -120,7 +122,7 @@ what they test, their parameter values, and expected behaviors.
 | test_rawpath.py | `tests/support/rawpath.py`: a path reaches the application as it is written (no database) | 5 |
 | test_route_support.py | `tests/support/routes.py` itself: path forms, the auth kind of a handler, matching, the inventory's file format (no database) | 30 |
 | test_lint_baseline.py | ruff findings against the recorded counts (`fixtures/contract/ruff_baseline.json`): no new ones | 6 |
-| test_code_rules.py | Type hints on every function of the code the FastAPI migration adds | 4 |
+| test_code_rules.py | Type hints on every function of the code the FastAPI migration adds; nothing but `app/__init__.py` imports a route module | 9 |
 | test_netguard.py | `tests/support/netguard.py` and `stubs.py`: nothing but this machine is reached, a test that tries fails (no database) | 33 |
 | api/test_articles.py | GET /api/articles/{id} and its tags, PUT and DELETE of a tag | 13 |
 | api/test_pricing_api.py | The pricing routes over HTTP with the shops' recorded pages: search, fetch, save, count, price sources, scrape-url | 24 |
@@ -128,6 +130,9 @@ what they test, their parameter values, and expected behaviors.
 | api/test_untested_branches.py | Branches of 36 views that no test ran: text where an id belongs, a filter pattern of one letter, a body that is no JSON, requests that end in an unhandled exception | 78 |
 | test_support_tokens.py | `tests/support/tokens.py`: a token minted with PyJWT is one the application takes for its own | 10 |
 | test_db_session.py | The `db_session` fixture: a plain session on the test database, nothing uncommitted left behind | 2 |
+| test_identity.py | `app/identity.py`: nobody is making the request when there is no request | 1 |
+| api/test_feedback.py | Palaute, messages to the admins: sending, the send limit and the sender's address, pictures, replies, the admin routes, Discord (only the sender's address is described below so far) | 61 |
+| api/test_change_log.py | Every change leaves a row in the change log saying who changed what and when; deleting a change; the work change history | 30 |
 
 ---
 
@@ -2618,9 +2623,18 @@ Each test makes a change through the API and checks the change log
 with a first edition); `new_tags` — deletes tags named `Lokitesti a/b`;
 `_history(client, work_id, field)` — history rows with that `field`.
 
-This section documents the change history tests; the file's earlier
-logging tests (publishers, series, people, tags, works, deletes) are not
-yet listed here.
+This section documents the delete trace and the change history tests;
+the file's earlier logging tests (publishers, series, people, tags,
+works) are not yet listed here. Each of them finds its rows with
+`find()`, so each also pins that a change is logged under the id of
+the user who made it (`admin_id`: Test Admin's id, read from the
+database).
+
+### Deleting a change (1 test)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_change_delete_leaves_trace` | a new work's `misc` is changed (a "Muuta" log row), then `DELETE /api/changes/<id>` of that row as Test Admin, twice; fixtures `admin_client`, `watch`, `admin_id`, `caplog` | 200; exactly one warning "Change log row deleted" in the server log, and it names the deleter (`deleted by user <admin_id>: `), the row (`id=`), the work (`table_id=`) and `field=Muuta`; the second delete answers 404 |
 
 ### Unchanged saves and change history (5 tests)
 
@@ -3618,10 +3632,26 @@ file does not trip it.
 
 **File:** `tests/test_code_rules.py`
 
-Rules for the code the FastAPI migration adds, checked by parsing.
-`NEW_CODE` lists the places (`tests/support/`,
+Rules of the FastAPI migration, checked by parsing.
+
+**Type hints.** `NEW_CODE` lists the places the migration has added
+(`app/identity.py`, `tests/support/`,
 `tests/scripts/route_inventory.py`, `tests/scripts/lint_baseline.py`);
-a task that adds code adds its place. Test files are not checked.
+a task that adds code adds its place. Test files are not checked, and
+neither is older code that only moved (`app/impl_pageview.py`).
+
+**Route modules.** The route modules are the 26 modules of `app` that
+the frozen inventory (`fixtures/contract/routes.json`) names as the
+home of a route, `route_modules()`. Importing them is how their routes
+get registered, and `REGISTRAR` (`app/__init__.py`) is the only file
+that may do it: they are deleted at the end of the migration, so what
+other code needs from one is moved to the impl layer first.
+`route_module_imports(source, package, modules)` lists the imports of
+a source text as "line module"; `package` is the package of the file,
+which a relative import is resolved against. The files checked are
+every `.py` under `IMPORTING_FOLDERS` (`app`, `scripts`, `tests`). A
+module named in a string (`patch('app.api_works.x')`) is not an import
+and is not found.
 
 | Test | Input | Assertions |
 |------|-------|------------|
@@ -3629,6 +3659,11 @@ a task that adds code adds its place. Test files are not checked.
 | `test_listed_new_code_exists` | `NEW_CODE` | every place exists, and there are files to check |
 | `test_missing_annotations_are_found` | a text with unannotated parameters, `*rest`, `**more`, a nested function and a method | every missing hint is listed with its line and function |
 | `test_annotated_code_has_nothing_missing` | an annotated text with a method, a classmethod and a lambda | nothing is listed |
+| `test_only_the_app_imports_route_modules` | every `.py` file under `app/`, `scripts/` and `tests/` except `app/__init__.py` | none imports a route module; a failure lists each as "file:line module" |
+| `test_the_app_imports_every_route_module` | `app/__init__.py` and the inventory's modules | there are 26 route modules, and the application imports exactly those: the rule above checks the modules that are really loaded |
+| `test_route_module_imports_are_found` | a text of package `app` with `import app.api_works as works` (after `os`), `from app.api import x`, `from app import app, api_tags`, `from . import api_people`, `from .api_tags import x`, and an import inside a function | each is listed with its line: 1 `api_works`, 2 `api`, 3 `api_tags`, 4 `api_people`, 5 `api_tags`, 7 `api_works` |
+| `test_relative_imports_are_resolved_from_the_files_package` | `from .. import api_works`, `from ..api_tags import x`, `from . import api_people`, read as a file of `app.web` and as one of `app.web.routers` | for `app.web` the first two are found (`..` is `app`); for `app.web.routers` none (`..` is `app.web`) |
+| `test_other_imports_are_no_route_module_imports` | `import app`, `import api_works`, `from app import app, db_url`, imports from `app.api_helpers`, `app.api_jwt`, `app.impl_works` (a name `api_works`), `tests.api`, `from . import impl_tags`, `from .impl import api` | nothing is listed |
 
 ---
 
@@ -4021,3 +4056,51 @@ committed") and expects none.
 |------|-------|------------|
 | `test_it_is_a_plain_session_on_the_test_database` | `db_session` | an SQLAlchemy `Session` (Flask-SQLAlchemy's scoped session is not one); its database is `suomisf_test` |
 | `test_what_it_did_not_commit_is_gone_afterwards` | `nothing_left_behind`, `db_session`: the first country is renamed to `MARK` and flushed, not committed | the session sees the new name, another session does not; after the test no country has it |
+
+---
+
+## Identity Tests
+
+**File:** `tests/test_identity.py`
+
+`app/identity.py`: `current_user_id()` tells the code below the API
+layer (`impl_logs.py`, `impl_changes.py`) who is making the request,
+so that it need not import the web framework. For now the answer comes
+from Flask-JWT-Extended.
+
+Inside a request it is pinned from the outside, whichever framework
+answers: the change log tests find each row under the id of the user
+who made the change, and `test_change_delete_leaves_trace` reads the
+deleter's id in the server log (see **Change Log Tests**). Task 9 of
+the migration plan adds `test_current_user_id_in_both_stacks`, which
+builds a request in each framework. No fixtures.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_nobody_outside_a_request` | `current_user_id()` with no request, as in a script that saves through the impl layer | `None`, and no exception |
+
+---
+
+## Feedback Sender Address Tests
+
+**File:** `tests/api/test_feedback.py`
+
+`POST /api/feedback` counts its send limit (5 messages an hour, 20 a
+day) by the sender's address and stores only a hash of it
+(`Feedback.ip_hash`, `ip_hash()` of `app/impl_feedback.py`). The
+address is read in the API layer, `client_ip()` of
+`app/api_feedback.py`: nginx's `X-Real-IP`, else the socket's address.
+The file's other tests are not listed here yet.
+
+**Fixtures / helpers:** `client`; `clean` (autouse) empties the
+feedback tables before and after each test; `_send(client, body=None,
+ip=IP, headers=None, **fields)` posts a message with `X-Real-IP: ip`,
+and with `ip=None` sends no such header; `_feedback(id)` reads the
+stored row. `IP` is 203.0.113.21, `OTHER_IP` 203.0.113.22 (reserved
+for documentation), `SOCKET_IP` 127.0.0.1 (where the test client's own
+connection comes from).
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_the_send_limit` | six messages from `IP`; a seventh with a forged `X-Forwarded-For: 198.51.100.9`; one from `OTHER_IP` | the first five 201, the sixth 429 with the Finnish message; the forged header does not help (429); the other address is counted by itself (201) |
+| `test_limit_uses_x_real_ip_before_socket_address` | six messages without `X-Real-IP`; one with an empty `X-Real-IP`; one from `IP` | without the header the first five are 201 and the sixth 429: they are counted under the socket's address, and so is the one with the empty header (429); the message from `IP` is not counted with them (201); the stored hash is `ip_hash(IP)` for it and `ip_hash(SOCKET_IP)` for a message without the header |
