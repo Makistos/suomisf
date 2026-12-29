@@ -47,8 +47,8 @@ Frontend commits: Task 13 (E2E launcher), Task 14 (optional), Task 43
 (docs and the FAQ text). Nothing in `src/` has to change for the
 migration itself.
 
-Timing: Phase 0 needs no new package and can start now. Task 7 waits
-until about 2027-01-04 (D13).
+Timing: Phase 0 needed no new package. Task 7 takes the newest
+FastAPI at once and waits only for the owner's intake scan (D13).
 
 ## Decisions
 
@@ -116,9 +116,11 @@ wanted:
   before installing (Task 7) and the ship scan before the deploy stay.
 - **D11 Lint.** `ruff check .` reports 638 findings on `master`. The
   gate is "no new ones", not "none" (G3).
-- **D13 Timing.** Task 7 not before about 2027-01-04: FastAPI
-  0.170.0, which the plan needs, came out on 2026-12-28
-  ([release notes][fa-head]).
+- **D13 Timing.** No waiting period: Task 7 takes the newest FastAPI
+  at once (the owner, 2026-12-29). Until then this plan let 0.170.0,
+  which came out on 2026-12-28 ([release notes][fa-head]), age a
+  week first, to about 2027-01-04, as the review proposed. The
+  intake scan before installing stays (D10).
 
 ## Where we start (measured 2026-12-28)
 
@@ -1132,22 +1134,56 @@ request still reaches Flask, through the new entrypoint.
 **Files:**
 - Modify: `pyproject.toml`, `pdm.lock`
 
-Add `fastapi>=0.170.0`, `a2wsgi`, `python-multipart` (FastAPI needs it
+Add `fastapi>=0.170.1`, `a2wsgi`, `python-multipart` (FastAPI needs it
 for uploads, [request files][fa-files]); dev: `httpx2` (Starlette's
 test client is built on it, [test client][st-test]).
 
-Not before about 2027-01-04 (D13). FastAPI 0.170.0 is the first
-version that answers `HEAD` on a GET route, and it came out on
-2026-12-28 ([release notes][fa-head]). When the week is over, read
-the releases page: if a 0.170.x with fixes exists, take the newest
-one and scan that. Phase 0 does not wait for this.
+The newest release, at once (D13). FastAPI 0.170.0 is the first
+version that answers `HEAD` on a GET route
+([release notes][fa-head]). The newest on 2026-12-29 is 0.170.1,
+out on 2026-12-28 like 0.170.0; it corrects the `Content-Length` of
+a 205 answer ([releases][fa-rel]). Read the releases page again on
+the day of the download and take what is newest then.
 
-- [ ] **Step 1:** Download the wheels and everything the resolver adds
+- [x] **Step 1:** Download the wheels and everything the resolver adds
   (Starlette, Pydantic and so on) into a new empty folder; do not
-  install yet.
+  install yet. Done on 2026-12-29, into
+  `~/Downloads/suomisf-fastapi-intake-2026-12-29/`: 13 wheels, 3.3 MB,
+  their SHA-256 sums in the file of the same name with
+  `.SHA256SUMS` beside the folder. `pdm add --dry-run` named them and
+  changed nothing; no package already locked changes version.
+
+  | Package | Version | Asked for by |
+  |---|---|---|
+  | fastapi | 0.170.1 | this plan |
+  | starlette | 1.11.2 | fastapi |
+  | pydantic | 2.14.4 | fastapi |
+  | pydantic-core | 2.50.5 | pydantic |
+  | annotated-types | 0.9.0 | pydantic |
+  | typing-inspection | 0.4.5 | fastapi, pydantic |
+  | annotated-doc | 0.0.7 | fastapi |
+  | opentelemetry-api | 1.46.2 | fastapi |
+  | a2wsgi | 1.10.11 | this plan |
+  | python-multipart | 0.0.37 | this plan |
+  | httpx2 | 2.18.4 | this plan (dev) |
+  | httpcore2 | 2.18.4 | httpx2 |
+  | truststore | 0.10.5 | httpx2, httpcore2 |
+
+  Read from the wheels' metadata, nothing run: everything else they
+  ask for is locked already (anyio, typing-extensions, idna, h11).
+  `opentelemetry-api` is FastAPI's own requirement (`>=1.44.0`).
+  `httpx2-jsfetch` is asked for on emscripten only and was not
+  downloaded. `pydantic-core` is the one compiled package: the
+  wheel is this machine's, Linux x86_64 for Python 3.12; a server
+  of another kind would install another file.
 - [ ] **Step 2:** The owner types `/security-pipeline intake
-  <folder>` and decides on what it finds.
-- [ ] **Step 3:** `pdm add` the four, with the versions scanned.
+  ~/Downloads/suomisf-fastapi-intake-2026-12-29` and decides on what
+  it finds.
+- [ ] **Step 3:** `pdm add` the four. Then check that the lock
+  gained these 13 packages at these versions and nothing else, and
+  that the lock's hash for each scanned file is the file's own. If
+  the resolver chose anything else (a release that came out in
+  between), stop before installing: it has not been scanned.
 - [ ] **Step 4:** G3: nothing uses the packages yet, so the result
   equals Task 6's.
 - [ ] **Step 5:** G6.
@@ -2749,6 +2785,10 @@ Fill in while working; fix in separate commits.
   `tests/api/test_pageview.py` (13 tests), describes two of the 61
   tests of `tests/api/test_feedback.py` (since Task 6) and about half
   of `tests/api/test_change_log.py`.
+- The build scan before the first push (2026-12-29) passed the
+  branch's own changes and ended "fix first" for three findings that
+  are older than the branch. They are in the owner's security
+  report, not here. The push waits for the owner's decisions.
 - suomisf-ui, `tests/admin/shortindex-new.spec.ts:72` ("Kansallisuus"
   keeps the stories...) failed once on firefox on 2026-12-29: after
   typing "Asimov" and pressing Hae the 50 rows of the search before
@@ -2796,12 +2836,15 @@ More of the same kinds, found while correcting those:
   fetch. It stubs nothing; `test_scrapers.py` does.
 
 The review's process points are decisions D10, D11 and D13. On the
-branch the owner decided otherwise than the review proposed (D12).
+branch the owner decided otherwise than the review proposed (D12),
+and on 2026-12-29 the owner dropped the waiting week of D13.
 
 ## Sources
 
 - FastAPI 0.170.0, automatic `HEAD` for `GET` routes:
   <https://github.com/fastapi/fastapi/releases/tag/0.170.0>
+- FastAPI releases (0.170.1 the newest on 2026-12-29):
+  <https://github.com/fastapi/fastapi/releases>
 - FastAPI, including a WSGI app (a2wsgi):
   <https://fastapi.tiangolo.com/advanced/wsgi/>
 - FastAPI, `def` endpoints run in a thread pool:
@@ -2856,6 +2899,7 @@ branch the owner decided otherwise than the review proposed (D12).
   and `typescript.md`
 
 [fa-head]: https://github.com/fastapi/fastapi/releases/tag/0.170.0
+[fa-rel]: https://github.com/fastapi/fastapi/releases
 [fa-async]: https://fastapi.tiangolo.com/async/
 [fa-path]: https://fastapi.tiangolo.com/tutorial/path-params/
 [fa-resp]: https://fastapi.tiangolo.com/advanced/response-directly/
