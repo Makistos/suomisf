@@ -4,7 +4,7 @@
 
 **Generated:** 2026-12-29  
 **Routes:** 280, reached by tests: 280 (100%)  
-**Line coverage of app/:** 79.8% (13834 of 17019 statements, branch coverage included)
+**Line coverage of app/:** 80.6% (13989 of 17019 statements, branch coverage included)
 
 A route counts as reached when at least one test executed its view function. "View lines" is the share of the view function body that ran; it does not include the `impl_*` code the view calls, so a reached route can still have large untested paths. See the HTML coverage report for line-level detail.
 
@@ -22,20 +22,20 @@ None.
 
 ## All routes by module
 
-### `app/api.py` — file 83% covered
+### `app/api.py` — file 91% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/bindings` | `api_bindings` | 100% |
-| ✅ | GET | `/api/editions/<edition_id>/work` | `api_edition_work` | 50% |
-| ✅ | GET | `/api/filter/alias/<id>` | `api_filteralias` | 43% |
-| ✅ | GET | `/api/filter/languages/<pattern>` | `api_filterlanguages` | 57% |
+| ✅ | GET | `/api/editions/<edition_id>/work` | `api_edition_work` | 100% |
+| ✅ | GET | `/api/filter/alias/<id>` | `api_filteralias` | 100% |
+| ✅ | GET | `/api/filter/languages/<pattern>` | `api_filterlanguages` | 100% |
 | ✅ | GET | `/api/filter/linknames/<link_type>` | `api_filterlinknames` | 100% |
 | ✅ | GET | `/api/frontpage/latest` | `frontpage_latest` | 100% |
 | ✅ | GET | `/api/frontpage/random` | `frontpage_random_picks` | 100% |
 | ✅ | GET | `/api/frontpagedata` | `frontpagestats` | 100% |
 | ✅ | GET | `/api/genres` | `genres` | 100% |
-| ✅ | GET | `/api/latest/covers/<count>` | `api_latestcovers` | 43% |
+| ✅ | GET | `/api/latest/covers/<count>` | `api_latestcovers` | 100% |
 | ✅ | POST | `/api/login` | `api_login` | 100% |
 | ✅ | POST | `/api/password/forgot` | `api_password_forgot` | 60% |
 | ✅ | POST | `/api/password/reset` | `api_password_reset` | 60% |
@@ -106,33 +106,33 @@ None.
 | ✅ | GET | `/api/bookseriesindex` | `api_bookseriesindex` | 100% |
 | ✅ | GET | `/api/filter/bookseries/<pattern>` | `api_filterbookseries` | 100% |
 
-### `app/api_changes.py` — file 78% covered
+### `app/api_changes.py` — file 97% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/changefeed` | `api_changefeed` | 100% |
 | ✅ | GET | `/api/changes` | `api_changes` | 92% |
-| ✅ | DELETE | `/api/changes/<changeid>` | `api_change_delete` | 50% |
+| ✅ | DELETE | `/api/changes/<changeid>` | `api_change_delete` | 100% |
 | ✅ | GET | `/api/latesteditions` | `api_latesteditions_paged` | 100% |
-| ✅ | GET | `/api/person/<personid>/changes` | `api_personchanges` | 43% |
-| ✅ | GET | `/api/work/<workid>/changes` | `api_workchanges` | 43% |
+| ✅ | GET | `/api/person/<personid>/changes` | `api_personchanges` | 100% |
+| ✅ | GET | `/api/work/<workid>/changes` | `api_workchanges` | 100% |
 
-### `app/api_countries.py` — file 80% covered
+### `app/api_countries.py` — file 100% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/countries` | `countries` | 100% |
-| ✅ | GET | `/api/filter/countries/<pattern>` | `api_filtercountries` | 57% |
+| ✅ | GET | `/api/filter/countries/<pattern>` | `api_filtercountries` | 100% |
 
-### `app/api_editions.py` — file 77% covered
+### `app/api_editions.py` — file 81% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | POST, PUT | `/api/editions` | `api_editioncreateupdate` | 70% |
 | ✅ | GET | `/api/editions/<edition_id>/changes` | `api_editionchanges` | 100% |
 | ✅ | DELETE | `/api/editions/<editionid>` | `api_editiondelete` | 100% |
-| ✅ | GET | `/api/editions/<editionid>` | `api_getedition` | 43% |
-| ✅ | POST | `/api/editions/<editionid>/copy` | `api_copyedition` | 43% |
+| ✅ | GET | `/api/editions/<editionid>` | `api_getedition` | 100% |
+| ✅ | POST | `/api/editions/<editionid>/copy` | `api_copyedition` | 100% |
 | ✅ | POST | `/api/editions/<editionid>/images` | `api_uploadeditionimage` | 100% |
 | ✅ | DELETE | `/api/editions/<editionid>/images/<imageid>` | `api_deleteeditionimage` | 100% |
 | ✅ | DELETE | `/api/editions/<editionid>/owner/<personid>` | `api_deleteowner` | 62% |
@@ -160,17 +160,17 @@ None.
 | ✅ | GET | `/api/feedback/mine` | `api_feedback_mine` | 100% |
 | ✅ | GET | `/api/feedback/mine/<int:feedbackid>` | `api_feedback_mine_one` | 100% |
 
-### `app/api_issues.py` — file 85% covered
+### `app/api_issues.py` — file 95% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | DELETE, PUT | `/api/issue/<issueid>/tags/<tagid>` | `api_tagtoissue` | 82% |
 | ✅ | POST, PUT | `/api/issues` | `api_createupdateissue` | 60% |
-| ✅ | DELETE | `/api/issues/<issueid>` | `api_deleteissue` | 43% |
+| ✅ | DELETE | `/api/issues/<issueid>` | `api_deleteissue` | 100% |
 | ✅ | GET | `/api/issues/<issueid>` | `api_getissueformagazine` | 100% |
 | ✅ | GET | `/api/issues/<issueid>/articles` | `api_getissuearticles` | 100% |
 | ✅ | GET | `/api/issues/<issueid>/contributors` | `api_getissuecontributors` | 100% |
-| ✅ | POST, PUT | `/api/issues/<issueid>/contributors` | `api_updateissuecontributors` | 59% |
+| ✅ | POST, PUT | `/api/issues/<issueid>/contributors` | `api_updateissuecontributors` | 100% |
 | ✅ | POST | `/api/issues/<issueid>/images` | `api_uploadissueimage` | 100% |
 | ✅ | DELETE | `/api/issues/<issueid>/images/<imageid>` | `api_deleteissueimage` | 100% |
 | ✅ | GET | `/api/issues/<issueid>/shorts` | `api_getissueshorts` | 100% |
@@ -193,13 +193,13 @@ None.
 | ✅ | POST | `/api/work/<int:work_id>/tags/import` | `api_work_import_tags` | 100% |
 | ✅ | GET | `/api/work/<int:work_id>/tags/import/preview` | `api_work_import_preview` | 100% |
 
-### `app/api_magazines.py` — file 86% covered
+### `app/api_magazines.py` — file 92% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/magazines` | `api_listmagazines` | 100% |
 | ✅ | POST, PUT | `/api/magazines` | `api_magazinecreateupdate` | 67% |
-| ✅ | DELETE | `/api/magazines/<magazineid>` | `api_deletemagazine` | 43% |
+| ✅ | DELETE | `/api/magazines/<magazineid>` | `api_deletemagazine` | 100% |
 | ✅ | GET | `/api/magazines/<magazineid>` | `api_getmagazine` | 100% |
 | ✅ | GET | `/api/magazines/<magazineid>/publisher` | `api_getmagazinepublisher` | 100% |
 | ✅ | GET | `/api/magazines/<magazineid>/tags` | `api_getmagazinetags` | 100% |
@@ -215,20 +215,20 @@ None.
 | ✅ | GET | `/api/stats/site/locations` | `api_stats_visitors_locations` | 100% |
 | ✅ | GET | `/api/stats/site/log` | `api_stats_visitors_pageviews` | 100% |
 
-### `app/api_people.py` — file 82% covered
+### `app/api_people.py` — file 94% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/filter/people/<pattern>` | `api_filterpeople` | 100% |
 | ✅ | POST, PUT | `/api/people` | `api_createupdateperson` | 70% |
-| ✅ | DELETE | `/api/people/<person_id>` | `api_deleteperson` | 43% |
+| ✅ | DELETE | `/api/people/<person_id>` | `api_deleteperson` | 100% |
 | ✅ | GET | `/api/people/<person_id>` | `api_getperson` | 100% |
-| ✅ | GET | `/api/people/<person_id>/articles` | `api_personarticles` | 43% |
+| ✅ | GET | `/api/people/<person_id>/articles` | `api_personarticles` | 100% |
 | ✅ | GET | `/api/people/<person_id>/awarded` | `api_personawards` | 86% |
-| ✅ | GET | `/api/people/<person_id>/issue-contributions` | `api_issue_contributors` | 43% |
+| ✅ | GET | `/api/people/<person_id>/issue-contributions` | `api_issue_contributors` | 100% |
 | ✅ | GET | `/api/people/<person_id>/real-names` | `api_person_real_names` | 100% |
-| ✅ | GET | `/api/people/<personid>/chiefeditor` | `api_chiefeditor` | 43% |
-| ✅ | GET | `/api/people/<personid>/shorts` | `api_listshorts` | 43% |
+| ✅ | GET | `/api/people/<personid>/chiefeditor` | `api_chiefeditor` | 100% |
+| ✅ | GET | `/api/people/<personid>/shorts` | `api_listshorts` | 100% |
 | ✅ | GET | `/api/peopleindex` | `api_peopleindex` | 100% |
 | ✅ | POST | `/api/person/<personid>/images` | `api_person_image_add` | 100% |
 | ✅ | POST | `/api/person/<personid>/links` | `api_person_link_add` | 67% |
@@ -254,7 +254,7 @@ None.
 | ✅ | POST | `/api/work/<int:work_id>/antikvaari/products` | `api_work_antikvaari_products_save` | 100% |
 | ✅ | DELETE | `/api/work/<int:work_id>/antikvaari/products/<product_id>` | `api_work_antikvaari_product_delete` | 100% |
 
-### `app/api_publishers.py` — file 93% covered
+### `app/api_publishers.py` — file 99% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
@@ -262,19 +262,19 @@ None.
 | ✅ | GET | `/api/publisherindex` | `api_publisherindex` | 100% |
 | ✅ | GET | `/api/publishers` | `api_listpublishers` | 100% |
 | ✅ | POST, PUT | `/api/publishers` | `api_publishercreateupdate` | 100% |
-| ✅ | DELETE | `/api/publishers/<publisherid>` | `api_deletepublisher` | 43% |
+| ✅ | DELETE | `/api/publishers/<publisherid>` | `api_deletepublisher` | 100% |
 | ✅ | GET | `/api/publishers/<publisherid>` | `api_getpublisher` | 100% |
 | ✅ | GET | `/api/publishers/<publisherid>/editions` | `api_publishereditions` | 100% |
 | ✅ | GET | `/api/publishers/<publisherid>/summary` | `api_publishersummary` | 100% |
 
-### `app/api_pubseries.py` — file 85% covered
+### `app/api_pubseries.py` — file 100% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/filter/pubseries/<pattern>` | `api_filterpubseries` | 100% |
 | ✅ | GET | `/api/pubseries` | `api_listpubseries` | 100% |
-| ✅ | POST, PUT | `/api/pubseries` | `api_createupdatepubseries` | 50% |
-| ✅ | DELETE | `/api/pubseries/<pubseriesid>` | `api_deletepubseries` | 50% |
+| ✅ | POST, PUT | `/api/pubseries` | `api_createupdatepubseries` | 100% |
+| ✅ | DELETE | `/api/pubseries/<pubseriesid>` | `api_deletepubseries` | 100% |
 | ✅ | GET | `/api/pubseries/<pubseriesid>` | `api_getpubseries` | 100% |
 | ✅ | GET | `/api/pubseries/<pubseriesid>/editions` | `api_pubserieseditions` | 100% |
 | ✅ | GET | `/api/pubseries/<pubseriesid>/summary` | `api_pubseriessummary` | 100% |
@@ -287,14 +287,14 @@ None.
 | ✅ | GET | `/api/roles/` | `api_roles` | 100% |
 | ✅ | GET | `/api/roles/<target>` | `api_role` | 100% |
 
-### `app/api_shorts.py` — file 83% covered
+### `app/api_shorts.py` — file 92% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
 | ✅ | GET | `/api/shortindex` | `api_shortindex` | 100% |
 | ✅ | POST, PUT | `/api/shorts` | `api_shortcreateupdate` | 82% |
-| ✅ | DELETE | `/api/shorts/<shortid>` | `api_shortdelete` | 50% |
-| ✅ | GET | `/api/shorts/<shortid>` | `api_getshort` | 43% |
+| ✅ | DELETE | `/api/shorts/<shortid>` | `api_shortdelete` | 100% |
+| ✅ | GET | `/api/shorts/<shortid>` | `api_getshort` | 100% |
 | ✅ | GET | `/api/shorts/<shortid>/similar` | `api_get_similar_shorts` | 100% |
 | ✅ | GET | `/api/shorttypes` | `api_shorttypes` | 100% |
 | ✅ | DELETE, PUT | `/api/story/<storyid>/tags/<tagid>` | `api_tagtostory` | 84% |
@@ -345,19 +345,19 @@ None.
 | ✅ | GET | `/api/stats/worksbyyear` | `api_stats_worksbyyear` | 100% |
 | ✅ | GET | `/api/stats/worktypecounts` | `api_stats_worktypecounts` | 100% |
 
-### `app/api_tags.py` — file 92% covered
+### `app/api_tags.py` — file 99% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
-| ✅ | GET | `/api/filter/tags/<pattern>` | `api_filtertags` | 57% |
+| ✅ | GET | `/api/filter/tags/<pattern>` | `api_filtertags` | 100% |
 | ✅ | GET | `/api/tagindex` | `api_tagindex` | 100% |
 | ✅ | GET | `/api/tags` | `api_tags` | 100% |
 | ✅ | POST | `/api/tags` | `api_tagcreate` | 100% |
-| ✅ | PUT | `/api/tags` | `api_tagupdate` | 50% |
+| ✅ | PUT | `/api/tags` | `api_tagupdate` | 100% |
 | ✅ | POST | `/api/tags/<source_id>/merge/<target_id>` | `api_tagmerge` | 100% |
 | ✅ | GET | `/api/tags/<tag_id>` | `api_tag` | 100% |
 | ✅ | GET | `/api/tags/<tag_id>/similar` | `api_tagsimilarto` | 100% |
-| ✅ | DELETE | `/api/tags/<tagid>` | `api_tagdelete` | 56% |
+| ✅ | DELETE | `/api/tags/<tagid>` | `api_tagdelete` | 100% |
 | ✅ | GET | `/api/tags/form/<tag_id>` | `api_tagform` | 100% |
 | ✅ | GET | `/api/tags/similar` | `api_tagsimilar` | 100% |
 | ✅ | POST | `/api/tags/similar/add` | `api_tagsimilaradd` | 100% |
@@ -407,7 +407,7 @@ None.
 | ✅ | GET | `/api/worklinks/sources/links` | `api_worklink_source_links` | 100% |
 | ✅ | POST | `/api/worklinks/sources/merge` | `api_worklink_sources_merge` | 75% |
 
-### `app/api_works.py` — file 76% covered
+### `app/api_works.py` — file 92% covered
 
 | | Methods | Route | View | View lines |
 |---|---|---|---|---|
@@ -416,18 +416,18 @@ None.
 | ✅ | POST | `/api/searchworks` | `api_searchworks` | 75% |
 | ✅ | DELETE, PUT | `/api/work/<workid>/tags/<tagid>` | `api_tagtowork` | 84% |
 | ✅ | POST, PUT | `/api/works` | `api_workcreateupdate` | 68% |
-| ✅ | DELETE | `/api/works/<workid>` | `api_workdelete` | 50% |
-| ✅ | GET | `/api/works/<workid>` | `api_getwork` | 43% |
-| ✅ | GET | `/api/works/<workid>/awards` | `api_workawards` | 43% |
+| ✅ | DELETE | `/api/works/<workid>` | `api_workdelete` | 100% |
+| ✅ | GET | `/api/works/<workid>` | `api_getwork` | 100% |
+| ✅ | GET | `/api/works/<workid>/awards` | `api_workawards` | 100% |
 | ✅ | PUT | `/api/works/<workid>/cover` | `api_work_cover` | 100% |
 | ✅ | GET | `/api/works/<workid>/omnibus` | `api_get_omnibus` | 100% |
-| ✅ | DELETE | `/api/works/<workid>/read/<userid>` | `api_workreadremove` | 50% |
+| ✅ | DELETE | `/api/works/<workid>/read/<userid>` | `api_workreadremove` | 83% |
 | ✅ | GET | `/api/works/<workid>/similar` | `api_work_similar` | 100% |
-| ✅ | POST | `/api/works/omnibus` | `api_create_omnibus` | 50% |
-| ✅ | POST | `/api/works/random/incomplete` | `api_random_incomplete_work` | 56% |
-| ✅ | POST, PUT | `/api/works/read` | `api_workreadset` | 56% |
-| ✅ | GET | `/api/works/read/<userid>` | `api_workreadlist` | 50% |
+| ✅ | POST | `/api/works/omnibus` | `api_create_omnibus` | 100% |
+| ✅ | POST | `/api/works/random/incomplete` | `api_random_incomplete_work` | 100% |
+| ✅ | POST, PUT | `/api/works/read` | `api_workreadset` | 100% |
+| ✅ | GET | `/api/works/read/<userid>` | `api_workreadlist` | 75% |
 | ✅ | POST, PUT | `/api/works/shorts` | `api_workshorts_save` | 100% |
-| ✅ | GET | `/api/works/shorts/<workid>` | `api_workshorts` | 43% |
-| ✅ | GET | `/api/worksbyauthor/<authorid>` | `api_searchworksbyauthor` | 50% |
+| ✅ | GET | `/api/works/shorts/<workid>` | `api_workshorts` | 100% |
+| ✅ | GET | `/api/worksbyauthor/<authorid>` | `api_searchworksbyauthor` | 100% |
 | ✅ | GET | `/api/worktypes` | `api_worktypes` | 100% |

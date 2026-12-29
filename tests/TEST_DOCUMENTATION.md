@@ -56,6 +56,7 @@ what they test, their parameter values, and expected behaviors.
 40. [Network Guard Tests (test_netguard.py)](#network-guard-tests)
 41. [Article Tests (test_articles.py)](#article-tests)
 42. [Pricing Route Tests (test_pricing_api.py)](#pricing-route-tests)
+43. [Untested Branch Tests (test_untested_branches.py)](#untested-branch-tests)
 
 ---
 
@@ -122,6 +123,7 @@ what they test, their parameter values, and expected behaviors.
 | api/test_articles.py | GET /api/articles/{id} and its tags, PUT and DELETE of a tag | 13 |
 | api/test_pricing_api.py | The pricing routes over HTTP with the shops' recorded pages: search, fetch, save, count, price sources, scrape-url | 24 |
 | api/test_person_images.py | POST /api/person/{id}/images, and GET (Wikimedia candidates, search stubbed) | 10 |
+| api/test_untested_branches.py | Branches of 36 views that no test ran: text where an id belongs, a filter pattern of one letter, a body that is no JSON, requests that end in an unhandled exception | 78 |
 
 ---
 
@@ -3825,3 +3827,129 @@ Client: `client`.
 | `test_scrape_url_returns_the_parsed_page` (×5) | Test User; the recorded product address of antikka, antikvaari, antikvariaatti, kampinkirjakauppa, lukuhetki | 200; `last_updated` is set; the rest equals `SCRAPED` of that shop |
 | `test_scrape_url_without_an_address_is_400` (×2) | `{}`; `url` of two spaces | 400, `msg` "url required" |
 | `test_scrape_url_of_an_unknown_shop_is_400` | `https://example.invalid/kirja/1` | 400, `msg` "Tunnistamaton lähde" |
+
+---
+
+## Untested Branch Tests
+
+**File:** `tests/api/test_untested_branches.py`
+
+The branches of 36 views that no test ran before the FastAPI migration
+(Task 4 of the plan): text where an id belongs, a filter pattern of one
+letter, a body that is no JSON, and requests that end in an exception
+nothing catches. Each case pins the status and the `msg` of today. The
+views read the path and the body themselves, so a port has to keep
+these answers; a framework that checked the request first would say
+404 or 422.
+
+Fixtures and helpers: `logins` (module scope) logs in Test Admin and
+Test User and holds their `Authorization` headers and Test User's id
+(`Logins`). A case is a `Refused` (method, path, the expected `msg`,
+whose token, the raw body) or an `Unhandled` (the same, with the type
+of the exception instead of a `msg`). A body is sent as it is, with
+`Content-Type: application/json`. `_msg()` checks the status (400
+unless said), the content type `application/json` and that the body has
+`msg` and nothing else. `NOWHERE` is 999999999, `BROKEN_JSON` is
+`{"data": `, `NOT_UTF8` is the byte `0xFF`, `SUPERSCRIPT_TWO` is
+`%C2%B2` (`²`). Client: `client`.
+
+### Text where an id belongs
+
+`test_text_where_an_id_belongs_is_400` (×29): each request is answered
+400 with the `msg` of its row.
+
+| Request | Token | `msg` |
+|---------|-------|-------|
+| `GET /api/editions/abc/work` | | "Virheellinen painos tunniste: abc." |
+| `GET /api/filter/alias/abc` | | "Virheellinen tunniste: abc." |
+| `GET /api/latest/covers/abc` | | "api_latestcovers: Virheellinen maara abc." |
+| `GET /api/person/abc/changes` | | "Virheellinen tunniste: abc." |
+| `GET /api/work/abc/changes` | | "Virheellinen tunniste: abc." |
+| `DELETE /api/changes/abc` | admin | "Virheellinen tunniste: abc." |
+| `GET /api/editions/abc` | | "api_getedition: Virheellinen tunniste abc." |
+| `POST /api/editions/abc/copy` | admin | "Virheellinen tunniste abc." |
+| `DELETE /api/issues/abc` | admin | "api_deleteissue: Virheellinen tunniste abc." |
+| `POST /api/issues/abc/contributors` | admin | "api_updateissuecontributors: Virheellinen tunniste abc." |
+| `PUT /api/issues/abc/contributors` | admin | the same |
+| `DELETE /api/magazines/abc` | admin | "Virheellinen tunniste abc." |
+| `DELETE /api/people/abc` | admin | "Virheellinen tunniste abc." |
+| `GET /api/people/abc/articles` | | "Virheellinen tunniste abc." |
+| `GET /api/people/abc/issue-contributions` | | "Virheellinen tunniste abc." |
+| `GET /api/people/abc/chiefeditor` | | "Virheellinen tunniste abc." |
+| `GET /api/people/abc/shorts` | | "Virheellinen tunniste abc." |
+| `DELETE /api/publishers/abc` | admin | "Virheellinen tunniste abc." |
+| `DELETE /api/pubseries/abc` | admin | "Virheellinen tunniste abc." |
+| `GET /api/shorts/abc` | | "api_GetShort: Virheellinen tunniste abc." |
+| `DELETE /api/shorts/abc` | admin | "Virheellinen tunniste" |
+| `DELETE /api/tags/abc` | admin | "Virheellinen tunniste" |
+| `GET /api/works/abc` | | "Virheellinen tunniste: abc." |
+| `DELETE /api/works/abc` | admin | "Virheellinen tunniste: abc." |
+| `GET /api/works/abc/awards` | | "Virheellinen tunniste: abc." |
+| `GET /api/works/shorts/abc` | | "Virheellinen tunniste: abc." |
+| `GET /api/worksbyauthor/abc` | | "Virheellinen tunniste: abc." |
+| `GET /api/works/read/abc` | | "api_deleteowner: Virheellinen kayttajatunnus abc." |
+| `GET /api/works/read/0` | | "api_deleteowner: Virheellinen kayttajatunnus 0." |
+
+The last two name another route in their message: it comes from the
+helper that checks the id (`validate_positive_integer_id`).
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_unread_with_a_bad_work_id_is_400` (×2) | Test User: `DELETE /api/works/{abc, 0}/read/{own id}` | 400, `msg` "api_deleteowner: Virheellinen teosid abc." (or "... teosid 0.") |
+| `test_unread_with_a_bad_user_id_is_400` | admin: `DELETE /api/works/999999999/read/abc` (anybody else gets 403 first: the user id of the path has to be their own) | 400, `msg` "api_deleteowner: Virheellinen kayttajatunnus abc." |
+
+### A filter pattern of one letter
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_filter_pattern_of_one_letter_is_400` (×3) | `GET /api/filter/{languages, countries, tags}/s` | 400, `msg` "Liian lyhyt hakuehto" |
+
+### A body that is no JSON
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_body_that_is_no_json_is_400` (×15) | admin; each of `BROKEN_JSON`, an empty body and `NOT_UTF8` to: `POST` and `PUT /api/issues/999999999/contributors`, `POST` and `PUT /api/pubseries`, `PUT /api/tags` | 400; `msg` "Virheelliset parametrit.", for the tag "Virheellinen JSON" |
+| `test_body_that_is_no_json_is_400_with_the_parsers_words` (×7) | `BROKEN_JSON` and an empty body to `POST /api/works/omnibus` (admin), `POST /api/works/read` and `PUT /api/works/read` (Test User); `BROKEN_JSON` to `POST /api/works/random/incomplete` (no token; without a body it answers 200) | 400; `msg` begins "Virheellinen JSON: " and goes on with the JSON parser's own words, which are not pinned |
+
+### Requests that end in an exception nothing catches
+
+A client gets a 500 for each. Flask in testing mode hands the
+exception to the test, so its type is what is pinned (the exact type,
+not a subclass), not its words. None is fixed here; they are listed in
+the plan under "Found on the way".
+
+`test_request_ends_in_an_exception_nothing_catches` (×18):
+
+| Request | Token | Body | Exception |
+|---------|-------|------|-----------|
+| `GET /api/works/read/%C2%B2` | | | `ValueError` |
+| `DELETE /api/works/%C2%B2/read/999999999` | admin | | `ValueError` |
+| `DELETE /api/works/999999999/read/%C2%B2` | admin | | `ValueError` |
+| `POST /api/issues/999999999/contributors` | admin | `null` | `TypeError` |
+| `PUT /api/issues/999999999/contributors` | admin | `null` | `TypeError` |
+| `POST /api/pubseries` | admin | `[]` | `TypeError` |
+| `POST /api/pubseries` | admin | `{}` | `KeyError` |
+| `PUT /api/pubseries` | admin | `[]` | `TypeError` |
+| `PUT /api/pubseries` | admin | `{}` | `KeyError` |
+| `PUT /api/tags` | admin | `[]` | `TypeError` |
+| `PUT /api/tags` | admin | `{}` | `KeyError` |
+| `POST /api/works/omnibus` | admin | `null` | `TypeError` |
+| `POST /api/works/read` | Test User | `[]` | `AttributeError` |
+| `PUT /api/works/read` | Test User | `[]` | `AttributeError` |
+| `POST /api/works/omnibus` | admin | `NOT_UTF8` | `UnicodeDecodeError` |
+| `POST /api/works/random/incomplete` | | `NOT_UTF8` | `UnicodeDecodeError` |
+| `POST /api/works/read` | Test User | `NOT_UTF8` | `UnicodeDecodeError` |
+| `PUT /api/works/read` | Test User | `NOT_UTF8` | `UnicodeDecodeError` |
+
+The first three: `str.isdigit()` accepts `²`, `int()` does not. The
+next eleven: the body is JSON, but not of the shape the view goes on
+to read. The last four: these views catch broken JSON only, not bytes
+that are no text.
+
+### The rest
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_random_incomplete_with_a_list_for_a_body_is_500` | `POST /api/works/random/incomplete` with the body `[]` | 500, `msg` "Database error occurred" (the implementation catches every exception) |
+| `test_new_pubseries_without_a_name_is_400` | admin: `POST /api/pubseries` with `{"data": {}}` | 400, `msg` "PubseriesCreate: Nimi puuttuu." |
+| `test_issue_contributors_that_could_not_be_saved_are_500` | admin: `POST /api/issues/999999999/contributors` with `[]`, while `update_issue_contributors` is replaced by a stand-in that returns `False` (`patch_in_route_modules`); a hand-made answer, nothing is saved | 500, `msg` "Kontribuuttorien päivitys epäonnistui."; the stand-in was called once, with the id and the list |

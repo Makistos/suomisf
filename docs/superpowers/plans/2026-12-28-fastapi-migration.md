@@ -851,8 +851,8 @@ network use: lookup www.antikvaari.fi"). The changes were reverted.
 ### Task 4: Tests for untested branches of 36 views
 
 Views whose body is under 60 % covered, mostly the bad-id and bad-body
-branches. Regenerate `tests/API_COVERAGE.md` first; the list is from
-the report of 2026-12-22.
+branches. The list is from the report of 2026-12-22; the report
+regenerated in Task 3 (2026-12-29) names the same 36.
 
 **Files:**
 - Create: `tests/api/test_untested_branches.py`
@@ -896,13 +896,34 @@ api_works      DELETE /api/works/<workid>
                GET /api/worksbyauthor/<authorid>
 ```
 
-- [ ] **Step 1:** Read each view; write one test per branch no test
+- [x] **Step 1:** Read each view; write one test per branch no test
   runs. Typical: `abc` as id, a short filter pattern, broken JSON, an
-  empty body. Pin status and `msg`.
-- [ ] **Step 2:** If a branch answers with an unhandled exception,
+  empty body. Pin status and `msg`. Done, 59 cases: text (or `0`)
+  as the id in 32 requests, a filter pattern of one letter in 3,
+  a body that is no JSON in 22 (broken JSON, no body, and a byte
+  that is not UTF-8 where the view takes that for broken JSON), a
+  new pubseries without a name, and the 500 of a contributor update
+  that failed (the update is replaced by a stand-in: a database
+  error cannot be ordered).
+  Where the message carries the JSON parser's own words, only its
+  beginning is pinned.
+- [x] **Step 2:** If a branch answers with an unhandled exception,
   pin that (`pytest.raises`) and add a line to "Found on the way".
-  Do not fix it here.
-- [ ] **Step 3:** G3 (each listed view now above 60 %), G5, G6.
+  Do not fix it here. No branch of the 36 does. Their neighbourhood
+  does, found by sending each view the next odd thing: JSON of
+  another shape, bytes that are not UTF-8, `²` as an id. 18 such
+  requests are pinned by the exact type of the exception, and one
+  that is caught and answered 500 "Database error occurred". They
+  hold a port to the same failures; Task 10 keeps the test client
+  handing exceptions on.
+- [x] **Step 3:** G3: 2,267 passed, none skipped, the 2 `network`
+  tests left out; coverage 80.58 %. Every listed view is above
+  60 %: 34 at 100 %, `api_workreadremove` at 83 % and
+  `api_workreadlist` at 75 %, each with a branch that cannot run
+  ("Found on the way"). No view is under 60 % any more; three sit
+  at 60 % (`POST /api/password/forgot`, `POST /api/password/reset`,
+  `POST, PUT /api/issues`). No snapshot file differs. G5, G6. No
+  application code changed, so the dev backend was not reloaded.
 
 **Commit:** `Tests for untested branches of 36 API views`
 
@@ -1330,6 +1351,12 @@ a2wsgi, Flask. This is the acceptance test of the host.
   `head`, which `tests/api/test_http_contract.py` uses (Task 2).
   `get_raw()` of `tests/support/rawpath.py` gets a second way in for
   the adapter, and `tests/test_rawpath.py` a case for it.
+- An exception nothing catches reaches the test, with its own type,
+  as it does through Flask's client in testing mode:
+  `raise_server_exceptions` stays `True`, Starlette's default.
+  `tests/api/test_untested_branches.py` pins 18 such requests with
+  `pytest.raises` (Task 4). The 500 answer itself is tested in
+  `tests/test_web_errors.py` with a client that has it off (Task 8).
 
 - [ ] **Step 1: `tests/test_http_client_adapter.py`**
   - `test_json_body`, `test_text_and_bytes_body`, `test_form_body`
@@ -2580,6 +2607,31 @@ Fill in while working; fix in separate commits.
   `testadmin` and `testuser`, users the test database does not
   have. No test uses any of the three (Task 5 rewrites
   `db_session`).
+- `api_workreadlist` and `api_workreadremove` (`app/api_works.py`)
+  each have a branch that cannot run: `validate_positive_integer_id`
+  returns a number or an error, never neither. Its messages begin
+  `api_deleteowner:` whichever route asked.
+- `validate_positive_integer_id` checks with `str.isdigit()`, which
+  says yes to `²`; `int()` then raises. `GET /api/works/read/²`
+  answers 500 (seen on the dev server too). Other places in `app/`
+  pair `isdigit()` with `int()` the same way; not gone through.
+- JSON of another shape than the view reads ends in an exception
+  nothing catches, a 500: `POST, PUT /api/pubseries` and
+  `PUT /api/tags` for anything but a complete object,
+  `POST, PUT /api/works/read` for anything but an object,
+  `POST /api/works/omnibus` for `null` or a number,
+  `POST, PUT /api/issues/<id>/contributors` for `null`, a number or
+  text. So do bytes that are not UTF-8 in the three views of
+  `app/api_works.py` that read a body (`omnibus`,
+  `random/incomplete`, `read`); the pubseries, tag and issue views
+  above answer 400 for those. Pinned as they are in
+  `tests/api/test_untested_branches.py` (Task 4).
+- `POST /api/works/random/incomplete` answers 500 "Database error
+  occurred" for a JSON list: the implementation catches every
+  exception and calls it a database error.
+- `POST /api/issues/<id>/contributors` (`PUT` is the same view)
+  answers 200 "Kontribuuttorien päivitys onnistui." for an issue that
+  does not exist, when the body is `[]` or `{}`.
 
 ## Review of 2026-12-28
 
