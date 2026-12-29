@@ -706,8 +706,14 @@ stubbed.
   (`addopts` gains `-m "not network"`)
 - Create: `tests/api/test_articles.py`, `tests/api/test_pricing_api.py`
 - Modify: `tests/api/test_magazines_issues.py`,
-  `tests/api/test_persons.py`, `tests/api/test_person_images.py`,
-  `tests/api/test_users.py`
+  `tests/api/test_person_images.py`, `tests/api/test_users.py`
+- Modify: `tests/api/test_scrapers.py`. Its replay of recorded pages
+  moved to `tests/support/stubs.py`, so that the route tests here
+  and the parity cases of Task 33 use the same one. Its tests are
+  unchanged.
+- Not changed after all: `tests/api/test_persons.py`. The text-id
+  copy of `/api/people/<person_id>/awarded` got its test in Task 2
+  (`test_person_awards_numeric_and_text_id`).
 
 **Interfaces:**
 - The guard is installed once per session and replaces
@@ -721,8 +727,11 @@ stubbed.
 - `SUOMISF_NETGUARD=record` records without failing and prints the
   list at the end of the run. It is for Step 2 here and for finding
   `NETWORK_ROUTES` in Task 11.
-- With `-m "not network"` in `addopts`, plain `pytest` leaves the
-  marked tests out; `pytest -m network` runs them.
+- With `-m "not network"` in `addopts`, `pytest` on any path under
+  `tests/` leaves the marked tests out; `pytest -m network` runs
+  them. A bare `pytest` in the repo root reads `pyproject.toml`,
+  not `tests/pytest.ini`, so the guard also skips a marked test
+  itself unless `-m` names the marker.
 - `patch_in_route_modules(monkeypatch, module, name, value)` in
   `tests/support/stubs.py` sets `name` in `app.api_<module>` and in
   `app.web.routers.<module>`, whichever exist. It is for a name that
@@ -730,6 +739,11 @@ stubbed.
   stub in the impl module would miss it, and a stub in the Flask
   module alone stops working the day the module is ported.
   Everything else is stubbed in the impl module.
+- `replay_recorded_pages(monkeypatch)`, also in `stubs.py`, makes
+  `requests.get` of `app.impl_pricing` and `app.impl_award_import`
+  answer from `tests/fixtures/html`. A request that was not recorded
+  fails the test. `recorded_index()` is the index of those pages
+  (`pages`, `query`, `product_urls`).
 
 ```
 GET          /api/articles/<articleid>
@@ -748,35 +762,89 @@ POST         /api/prices/scrape-url
 POST         /api/work/<int:work_id>/antikvaari/fetch
 ```
 
-- [ ] **Step 1: `tests/test_netguard.py`**
+- [x] **Step 1: `tests/test_netguard.py`** (33 cases)
   - `test_outside_address_is_refused_and_recorded` (`192.0.2.1`, an
     address reserved for documentation)
   - `test_name_lookup_is_refused_and_recorded` (`example.invalid`)
   - `test_loopback_and_unix_sockets_pass`
+  - `test_is_local` (14 names and addresses)
+  - `test_an_inactive_guard_lets_everything_pass`,
+    `test_unreported_hands_each_attempt_out_once`,
+    `test_describe_groups_attempts_by_target`,
+    `test_this_session_runs_behind_the_guard`
   - `test_recorded_attempt_fails_a_test_that_caught_the_error`
+  - `test_attempt_of_a_wider_fixture_fails_its_first_test`
   - `test_network_marker_turns_the_guard_off`
+  - `test_marked_tests_are_skipped_unless_asked_for`,
+    `test_marker_expression_decides_about_marked_tests` (3)
+  - `test_record_mode_lists_attempts_and_fails_no_test`
   - `test_addopts_leave_network_tests_out`
-  - `test_patch_in_route_modules_sets_every_copy`
-- [ ] **Step 2: What reaches out today.** Run `pdm run test-cov` with
-  `SUOMISF_NETGUARD=record` and write the list here. Stub each call
-  in the impl module, as `tests/api/test_scrapers.py` does
-  (`monkeypatch.setattr(pricing.requests, 'get', fake_get)`), or
-  mark the test `network` if it is live on purpose. More than a
-  handful: stop and tell the owner; that clean-up then gets a commit
-  of its own before this one.
-- [ ] **Step 3:** For each of the 14 routes one test of the normal
+  - `test_patch_in_route_modules_sets_every_copy`,
+    `..._with_one_copy`, `..._refuses_what_is_not_there`
+
+  The guard as a plugin is tried in small pytest sessions of their
+  own (pytest's `pytester`, a new process each). Where a call has to
+  pass, a stand-in takes the place of the real lookup: these tests
+  do not use the network either.
+- [x] **Step 2: What reaches out today.** `SUOMISF_NETGUARD=record
+  pdm run test-cov` on 2026-12-29: 2,139 passed, and the list of
+  attempts is empty. No test of the suite tries to leave the
+  machine, so there was nothing to stub or to mark. The two tests
+  that are live on purpose carry the `network` marker already and
+  were left out, as before.
+- [x] **Step 3:** For each of the 14 routes one test of the normal
   answer and one of its main error answer (missing record, bad id or
-  bad body). Ids come from the test database through `db_session`,
-  not hard-coded. A stub answers with a small captured page where
-  `tests/fixtures/` has one (`html`, `kirjasampo`, `awards`,
-  `adaptations`); a hand-made answer says so in its docstring.
-- [ ] **Step 4:** `test_person_images_from_wikimedia`: stub
+  bad body). Ids come from the test database, not hard-coded. They
+  are read through `new_session()`, not `db_session`: that fixture
+  pushes an application context which stays for the rest of the
+  session, and Flask then uses it for every request (one shared
+  `g`, no teardown between requests). No test uses it; Task 5 makes
+  it a plain session. A stub answers with a captured page where
+  `tests/fixtures/` has one; a hand-made answer says so in its
+  docstring.
+  - `tests/api/test_articles.py` (13 cases): the article and its
+    tags, a missing article, a text id; a tag added and removed
+    again by an admin; text ids, a missing article and a tag the
+    article lacks.
+  - `tests/api/test_pricing_api.py` (24 cases), with the shops'
+    recorded pages: search by default and by `source`, without `q`,
+    with a source that cannot search; fetch of one address, without
+    addresses, from a source that cannot fetch, for a missing work;
+    fetched rows saved once and skipped the second time, saved by
+    the edition's owner, a body that is no list, a missing edition;
+    the count; the price sources; scrape-url for the five shops,
+    without an address, for an unknown shop.
+  - `test_magazines_issues.py`: `TestMagazineStubs` (4 cases) in
+    place of the two skipped tests.
+  - `test_users.py`: `TestUserStatsReadGenres` (2 cases).
+
+  Pinned as it is today, although it looks odd: a missing article
+  is 200 with `{}` and its tags 200 with `[]`; the two magazine
+  stubs answer status 0 without a body, whatever the id (Task 21);
+  `read-genres` of an unknown user is 200 with `[]`; the price count
+  of a missing edition is `{"count": 0}`. The Antikvaari fetch asks
+  for a page of each copy, and those were not recorded: fetch is
+  tested with `source` Antikka, where a product page is one copy.
+- [x] **Step 4:** `test_person_images_from_wikimedia`: stub
   `find_person_images` with a coroutine through
   `patch_in_route_modules`; check the answer and that `limit` is
-  passed on.
-- [ ] **Step 5:** G3, with the guard refusing. "Not reached by any
-  test" in `tests/API_COVERAGE.md` is now empty (280 of 280).
-- [ ] **Step 6:** G5, G6.
+  passed on. Two more cases: `limit` is 20 when it is not given,
+  and when it is no number (the route's only error branch: logged,
+  not answered).
+- [x] **Step 5:** G3, with the guard refusing: 2,189 passed, none
+  skipped (the two skipped stub tests are gone), the 2 `network`
+  tests left out; coverage 79.82 %. "Not reached by any test" in
+  `tests/API_COVERAGE.md` is now empty (280 of 280). No snapshot
+  file differs.
+- [x] **Step 6:** G5, G6. No application code changed, so the dev
+  backend was not reloaded.
+
+Checked by changing ten things in `app/` at once (two statuses, two
+messages, the default limit, a flag, the saved user id, the count, a
+filter, the chosen source) and running the new tests: every change
+failed its test. With the source change a search went out unstubbed;
+the guard refused it and failed that test at teardown ("refused
+network use: lookup www.antikvaari.fi"). The changes were reverted.
 
 **Commit:** `Tests: network guard; the 14 API routes no test reached`
 
@@ -1691,7 +1759,13 @@ its parity cases without writing anything.
 - **Routers:** `magazines.py`, `articles.py`. **Routes:** 7 + 3
   (3 admin).
 - **Watch:** `api_getmagazinepublisher` and `api_getmagazinetags`
-  return `(text, status)` tuples: use `make_response`.
+  return `(text, status)` tuples: use `make_response`. Both are
+  stubs that return `("", 0)`; `TestMagazineStubs` pins status 0 and
+  an empty body (Task 3). Behind gunicorn no client can read that
+  answer, and the frontend calls neither route. Ask the owner before
+  this task: delete the two routes on `master`, or answer 501. The
+  test and the inventory change with the decision; a port that can
+  only answer something else than 0 is not "the same".
 - **Fast loop:** `test_magazines_issues`, `test_articles`,
   `test_entities`
 - **New tests:** body tests (magazines, 1 route with two methods).
@@ -2481,6 +2555,31 @@ Fill in while working; fix in separate commits.
 - `ConstraintType` and `FilterType` in `app/api.py` (lines 23-24) are
   used nowhere; they go with the file in Task 38.
 - 638 ruff findings, 597 of them long lines (D11).
+- `PUT /api/articles/<id>/tags/<tagid>` answers 500 when the article
+  already has the tag, and when the tag does not exist: the
+  database's refusal is reported as a server error. Its messages and
+  those of `DELETE` carry runs of spaces, from string literals
+  continued with a backslash.
+- `GET /api/articles/<id>` answers 200 and `{}` for an article that
+  does not exist.
+- `GET /api/person/<id>/images` answers 500 for a person that does
+  not exist (`AttributeError`) and for an id that is no number
+  (`DataError`); neither is handled.
+- `GET /api/magazines/<id>/publisher` and `/tags` are stubs that
+  return `("", 0)`. Behind gunicorn a client cannot read the answer
+  (curl: "Unsupported HTTP/1 subversion in response"). The frontend
+  calls neither. For the owner: delete them on `master`, or answer
+  501 (Task 21).
+- `POST /api/edition/<id>/antikvaari/prices` says in its docstring
+  that only rows whose `edition_id` matches the path are saved. The
+  code does not look at a row's `edition_id`: every row with a book
+  id is saved for the edition of the path.
+- `tests/conftest.py`: `db_session` pushes an application context
+  that stays for the rest of the session, so every later request
+  would share one `g`. `auth_headers` and `user_headers` log in as
+  `testadmin` and `testuser`, users the test database does not
+  have. No test uses any of the three (Task 5 rewrites
+  `db_session`).
 
 ## Review of 2026-12-28
 

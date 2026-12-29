@@ -1,18 +1,30 @@
 """
 SuomiSF API Person Image Tests
 
-Tests for POST /api/person/<personid>/images endpoint.
+Tests for POST /api/person/<personid>/images (store an image) and
+GET /api/person/<personid>/images (candidates from Wikimedia Commons;
+the search itself is stubbed, so nothing leaves the machine).
 
 Note: Run tests/scripts/setup_test_db.py before running these tests.
 """
 
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
 import pytest
 
+from app.impl_wikimedia import WikiImageInfo
 from app.orm_decl import PersonImage
 from app.route_helpers import new_session
+from tests.support.stubs import patch_in_route_modules
 
 from .base_test import BaseAPITest
 from .test_works import TEST_ADMIN_NAME, TEST_ADMIN_PASSWORD
+
+if TYPE_CHECKING:
+    from flask.testing import FlaskClient
 
 
 # -------------------------------------------------------------------
@@ -143,3 +155,85 @@ class TestPersonImageAdd(BaseAPITest):
             data={'src': IMAGE_SRC}
         )
         response.assert_status(400)
+
+
+# -------------------------------------------------------------------
+# GET /api/person/<personid>/images (Wikimedia Commons)
+# -------------------------------------------------------------------
+
+# What the route answers for the image of the stub below.
+WIKIMEDIA_IMAGE = {
+    'url': 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Person.jpg',
+    'description_url': 'https://commons.wikimedia.org/wiki/File:Person.jpg',
+    'credit': 'A Photographer',
+    'license': 'CC BY-SA 4.0',
+    'score': 14,
+    'dimensions': {'width': 800, 'height': 1200},
+    'scoring': {'name': 10, 'portrait': 2, 'size': 2},
+}
+
+
+@dataclass
+class ImageSearch:
+    """Stands in for find_person_images of app/impl_wikimedia.py: a
+    coroutine with a hand-made answer, which remembers what it was
+    asked."""
+    images: list[WikiImageInfo]
+    asked: list[tuple[str, int]] = field(default_factory=list)
+
+    async def find(self, personid: object, limit: int) -> list[WikiImageInfo]:
+        self.asked.append((str(personid), limit))
+        return self.images[0:limit]
+
+
+@pytest.fixture
+def image_search(monkeypatch: pytest.MonkeyPatch) -> ImageSearch:
+    """Wikimedia is not asked: the route gets one hand-made image."""
+    image = WikiImageInfo(
+        url=WIKIMEDIA_IMAGE['url'],
+        description_url=WIKIMEDIA_IMAGE['description_url'],
+        credit=WIKIMEDIA_IMAGE['credit'],
+        license=WIKIMEDIA_IMAGE['license'],
+        dimensions=dict(WIKIMEDIA_IMAGE['dimensions']),
+    )
+    image.score = WIKIMEDIA_IMAGE['score']
+    image.scoring = dict(WIKIMEDIA_IMAGE['scoring'])
+    search = ImageSearch(images=[image])
+    # The route module binds the name at import; see stubs.py.
+    patch_in_route_modules(
+        monkeypatch, 'wikimedia', 'find_person_images', search.find)
+    return search
+
+
+class TestPersonImagesFromWikimedia:
+    """Tests for GET /api/person/<personid>/images."""
+
+    URL = f'/api/person/{EXISTING_PERSON_ID}/images'
+
+    def test_person_images_from_wikimedia(
+        self, client: FlaskClient, image_search: ImageSearch
+    ) -> None:
+        response = client.get(self.URL + '?limit=5')
+
+        assert response.status_code == 200, response.get_data(as_text=True)
+        assert response.get_json() == [WIKIMEDIA_IMAGE]
+        assert image_search.asked == [(str(EXISTING_PERSON_ID), 5)]
+
+    def test_limit_is_20_when_not_given(
+        self, client: FlaskClient, image_search: ImageSearch
+    ) -> None:
+        response = client.get(self.URL)
+
+        assert response.status_code == 200, response.get_data(as_text=True)
+        assert response.get_json() == [WIKIMEDIA_IMAGE]
+        assert image_search.asked == [(str(EXISTING_PERSON_ID), 20)]
+
+    def test_limit_that_is_no_number_is_ignored(
+        self, client: FlaskClient, image_search: ImageSearch
+    ) -> None:
+        # The main error of the route: it is logged, not answered.
+        response = client.get(self.URL + '?limit=abc')
+
+        assert response.status_code == 200, response.get_data(as_text=True)
+        assert response.get_json() == [WIKIMEDIA_IMAGE]
+        assert image_search.asked == [(str(EXISTING_PERSON_ID), 20)]

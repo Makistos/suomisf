@@ -27,6 +27,10 @@ import pytest
 
 from tests.snapshot_helpers import sort_tag_lists
 
+# netguard: no test reaches the network (tests/support/netguard.py).
+# pytester: lets tests/test_netguard.py run small pytest sessions.
+pytest_plugins = ['tests.support.netguard', 'pytester']
+
 
 # -------------------------------------------------------------------
 # Database configuration

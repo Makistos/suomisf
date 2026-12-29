@@ -53,6 +53,9 @@ what they test, their parameter values, and expected behaviors.
 37. [Lint Baseline Tests (test_lint_baseline.py)](#lint-baseline-tests)
 38. [Code Rule Tests (test_code_rules.py)](#code-rule-tests)
 39. [HTTP Contract Tests (test_http_contract.py)](#http-contract-tests)
+40. [Network Guard Tests (test_netguard.py)](#network-guard-tests)
+41. [Article Tests (test_articles.py)](#article-tests)
+42. [Pricing Route Tests (test_pricing_api.py)](#pricing-route-tests)
 
 ---
 
@@ -80,12 +83,12 @@ what they test, their parameter values, and expected behaviors.
 | test_tags.py | Tag endpoints (quick, types, form, merge) | 16 |
 | test_works_extra.py | Work endpoints (omnibus, tags, incomplete, shorts save) | 32 |
 | test_editions_extra.py | Edition endpoints (changes, owners, wishlist, images) | 34 |
-| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours, issue delete) | 38 |
+| test_magazines_issues.py | Magazine & Issue endpoints (CRUD, tags, contributors, current editor, named neighbours, issue delete, the two stub routes) | 40 |
 | api/test_issue_fields.py | Each plain field of an issue: created, changed, emptied, wrong value, change log | 21 |
 | api/test_person_fields.py | Each plain field of a person: created, changed, emptied, wrong value, change log | 24 |
 | test_impl_helpers.py | `apply_fields`, the shared setter of plain fields: new object, changed fields, empty text, zero | 5 |
 | test_series_publishers.py | Publisher, PubSeries, BookSeries endpoints | 27 |
-| test_users.py | User endpoints (list, get, stats/genres) | 12 |
+| test_users.py | User endpoints (list, get, stats/genres, stats/read-genres) | 14 |
 | api/test_auth_user_data.py | Admin-only writes, users' own data, no email addresses in public answers | 34 |
 | test_startup_secrets.py | Production does not start without its secret keys | 7 |
 | test_edition_contributors.py | EditionContributor CRUD, migration integrity | 10 |
@@ -115,6 +118,10 @@ what they test, their parameter values, and expected behaviors.
 | test_route_support.py | `tests/support/routes.py` itself: path forms, the auth kind of a handler, matching, the inventory's file format (no database) | 30 |
 | test_lint_baseline.py | ruff findings against the recorded counts (`fixtures/contract/ruff_baseline.json`): no new ones | 6 |
 | test_code_rules.py | Type hints on every function of the code the FastAPI migration adds | 4 |
+| test_netguard.py | `tests/support/netguard.py` and `stubs.py`: nothing but this machine is reached, a test that tries fails (no database) | 33 |
+| api/test_articles.py | GET /api/articles/{id} and its tags, PUT and DELETE of a tag | 13 |
+| api/test_pricing_api.py | The pricing routes over HTTP with the shops' recorded pages: search, fetch, save, count, price sources, scrape-url | 24 |
+| api/test_person_images.py | POST /api/person/{id}/images, and GET (Wikimedia candidates, search stubbed) | 10 |
 
 ---
 
@@ -159,6 +166,15 @@ what they test, their parameter values, and expected behaviors.
     from an unordered relationship, so their order varies between runs.
     Unit tests: `test_snapshot_compare.py`.
   - `app`, `client`, `db_session`: Flask app fixtures
+  - `pytest_plugins`: loads `tests.support.netguard` (the network
+    guard, see **support/** below) and pytest's own `pytester`,
+    which `test_netguard.py` uses to run small pytest sessions
+
+- **pytest.ini**: `addopts` has `-m "not network"`: a plain run
+  leaves the tests marked `network` out; `-m network` on the
+  command line runs them. pytest reads this file for any path
+  under `tests/`. A bare `pytest` in the repo root reads
+  `pyproject.toml` instead; there the guard skips the marked tests
 
 - **test_parameters.json**: Parameterized test data
   - Contains entity IDs from the database
@@ -186,6 +202,36 @@ what they test, their parameter values, and expected behaviors.
     as it is written. A test client reads `//static/x` as a host
     called `static` and tidies `/static/../x` away; a server passes
     both on.
+  - `netguard.py`: a pytest plugin (`pytest_plugins` in conftest.py
+    loads it) that keeps the suite on this machine. It stands in
+    front of `socket.socket.connect`, `connect_ex` and
+    `socket.getaddrinfo`: loopback addresses, `localhost` and unix
+    sockets pass, anything else is refused with `NetworkRefused` (an
+    `OSError`) and recorded. The autouse fixture `_no_network` then
+    fails the test during which it happened ("refused network
+    use: ...", reported as an error at teardown), because handlers
+    catch exceptions. For a test marked `network` the guard is off;
+    such a test runs only when `-m` names the marker, and is skipped
+    otherwise (`pytest_collection_modifyitems`), also when pytest
+    reads another config file than `tests/pytest.ini`.
+    `SUOMISF_NETGUARD=record` refuses and records but fails no test,
+    and lists the attempts at the end of the run. The database
+    driver connects below Python's socket module and is not
+    affected.
+  - `stubs.py`: stubs for calls that leave the machine, usable
+    whichever framework serves the route.
+    `replay_recorded_pages(monkeypatch)` makes `requests.get` of
+    `app.impl_pricing` and `app.impl_award_import` answer from the
+    pages in `fixtures/html` (recorded by
+    `scripts/record_scraper_pages.py`); a request that was not
+    recorded fails the test, and the returned dict maps a URL to
+    bytes that replace its page. `recorded_index()` is the
+    `index.json` of those pages (`pages`, `query`, `product_urls`).
+    `patch_in_route_modules(monkeypatch, module, name, value)` sets
+    a name in `app.api_<module>` and in `app.web.routers.<module>`,
+    whichever exist: for a name a route module binds at import,
+    such as `find_person_images`. `test_scrapers.py`,
+    `test_pricing_api.py` and `test_person_images.py` use them.
 
 - **fixtures/contract/**: what the migration must leave as it is
   - `routes.json`: the 280 routes with their auth kind. Compare with
@@ -1604,6 +1650,18 @@ tags, contributors, covers, and sizes.
 | `test_update_magazine_with_auth` | PUT with auth processes request |
 | `test_update_magazine_missing_data` | Missing data returns error (xfail) |
 
+### TestMagazineStubs
+
+`GET /api/magazines/{id}/publisher` and `GET /api/magazines/{id}/tags`
+are stubs that return `("", 0)`. The frontend calls neither. They are
+pinned as they are, so that the FastAPI migration has to decide about
+them. Fixture: `client`.
+
+| Test | Parameters | Assertions |
+|------|-----------|------------|
+| `test_stub_answers_status_0_without_a_body` (×2) | `publisher`, `tags`; magazine 12 | status 0, empty body |
+| `test_stub_does_not_look_at_the_id` (×2) | `publisher`, `tags`; id `abc` | status 0, empty body |
+
 ### TestIssueGet
 
 | Test | Description |
@@ -1856,7 +1914,17 @@ pdm run pytest tests/api/test_works.py::TestWorksCRUD -v
 
 # Run with coverage
 pdm run pytest tests/api/ --cov=app --cov-report=html
+
+# Run the tests that need the network (left out otherwise)
+pdm run pytest -m network
 ```
+
+**Network:** the suite runs without it. `pytest.ini` has
+`-m "not network"` in `addopts`, so the tests marked `network` are
+left out unless `-m network` is given (the guard skips them where
+that file is not read), and the guard of
+`tests/support/netguard.py` fails any other test that tries to reach
+another machine. Stub the call (`tests/support/stubs.py`) instead.
 
 **Note:** The test runner automatically restores the test database
 from the golden dump (`~/.local/share/suomisf/golden.dump`, see
@@ -1869,10 +1937,10 @@ test users before running tests. It never reads the main database.
 
 ## User Tests
 
-### File: `test_users.py` (13 tests)
+### File: `test_users.py` (14 tests)
 
 Tests for user-related endpoints: listing, retrieval,
-and stats/genres.
+stats/genres and stats/read-genres.
 
 #### Fixtures
 
@@ -1880,6 +1948,7 @@ and stats/genres.
 |---------|-------|-------------|
 | `admin_client` | function | Logged-in admin API client |
 | `valid_user_id` | function | First user ID from GET /api/users |
+| `unread_work` | function | An `UnreadWork`: Test User's id, the first work with a genre that the user has not marked read, and its genres (`id`, `abbr`, `name`). `mark_read()` adds the `userwork` row; the fixture removes it afterwards |
 
 #### TestUserList (3 tests)
 
@@ -1913,6 +1982,18 @@ Returns genre counts for books owned by the user.
 | `test_user_genres_count_is_positive` | valid_user_id | count is int, count > 0 |
 | `test_user_genres_nonexistent_user` | id=999999999 | Status 200, empty list |
 | `test_user_genres_invalid_id` | id="invalid" | Status 500 |
+
+#### TestUserStatsReadGenres (2 tests)
+
+Tests for `GET /api/users/{id}/stats/read-genres`: genre counts of
+the works the user has marked read, owned or not. `_read_genres()`
+checks status 200 and that every entry has exactly `id`, `abbr`,
+`name` and `count`.
+
+| Test | Parameters | Assertions |
+|------|------------|------------|
+| `test_read_work_is_counted_in_each_of_its_genres` | `unread_work`; the route before and after `mark_read()` | each genre of the work is listed with its `id`, `abbr`, `name` and a count one higher than before; the other genres are unchanged |
+| `test_unknown_user_has_an_empty_list` | id=999999999 | Status 200, `[]` |
 
 #### TestGetMe (5 tests)
 
@@ -2285,7 +2366,8 @@ the real people behind a pseudonym/alias person.
 **File:** `tests/api/test_person_images.py`
 
 Tests for adding images to persons via
-`POST /api/person/<personid>/images`.
+`POST /api/person/<personid>/images`, and for the candidates from
+Wikimedia Commons, `GET /api/person/<personid>/images`.
 
 **Fixtures:** `admin_client` (logged-in admin), `api_client`
 (unauthenticated)
@@ -2309,6 +2391,22 @@ Tests for adding images to persons via
 | `test_add_image_nonexistent_person_returns_400` | person_id=999999999, src | status 400 |
 | `test_add_image_invalid_person_id_returns_400` | person_id='notanid', src | status 400 |
 | `test_add_image_requires_auth` | unauthenticated, person_id=1, src | status 401 or 403 |
+
+### TestPersonImagesFromWikimedia (3 tests)
+
+Wikimedia is not asked. Fixture `image_search` puts an `ImageSearch`
+in place of `find_person_images` through `patch_in_route_modules`
+(`tests/support/stubs.py`): a coroutine that answers with one
+hand-made image and remembers the person id and limit it was asked
+with (`asked`). `WIKIMEDIA_IMAGE` is what the route answers for that
+image: `url`, `description_url`, `credit`, `license`, `score`,
+`dimensions`, `scoring`. Client: `client`.
+
+| Test | Parameters | Assertions |
+|------|-----------|------------|
+| `test_person_images_from_wikimedia` | person_id=1, `?limit=5` | status 200; body `[WIKIMEDIA_IMAGE]`; the search was asked once, for person 1 with limit 5 |
+| `test_limit_is_20_when_not_given` | person_id=1, no `limit` | status 200; asked with limit 20 |
+| `test_limit_that_is_no_number_is_ignored` | person_id=1, `?limit=abc` | status 200 and the same body; asked with limit 20 (the error is logged, not answered) |
 
 ---
 
@@ -3594,3 +3692,136 @@ signature changed.
 |------|-------|------------|
 | `test_get_raw_sends_the_path_as_written` | `//static/css/x.css`, `/static/../x`, `/api//x`, `/api/x` through `get_raw()` to a WSGI application that answers with its `PATH_INFO` | the path comes back unchanged |
 | `test_a_client_reads_two_leading_slashes_as_a_host` | the same application, `client.get('//static/css/x.css')` | `/css/x.css`: why `get_raw()` exists |
+
+---
+
+## Network Guard Tests
+
+**File:** `tests/test_netguard.py`
+
+`tests/support/netguard.py` and `tests/support/stubs.py` themselves.
+Nothing here uses the network: a refused call never leaves, and where
+a call has to pass, a stand-in is put in place of the real function.
+`OUTSIDE` is `192.0.2.1`, an address reserved for documentation;
+`NO_SUCH_NAME` is `example.invalid`. No database.
+
+Fixture `inner`: a pytest project in a temporary folder that loads the
+guard as this suite does (`pytest_plugins`), run in a process of its
+own with `runpytest_subprocess()`. `_module()` puts a hand-made module
+with a name `fetch` into `sys.modules`.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_outside_address_is_refused_and_recorded` | `check_connect` to `192.0.2.1:80` during `tests/x.py::test_x` | `NetworkRefused` saying "stub the call"; one `Attempt` with the target and the test; `NetworkRefused` is an `OSError` |
+| `test_name_lookup_is_refused_and_recorded` | `check_lookup('example.invalid')`, `check_connect` to that name | both refused; a `lookup` and a `connect` attempt recorded |
+| `test_loopback_and_unix_sockets_pass` | `127.0.0.1`, `localhost`, `::1`, a unix socket; lookups of `localhost`, `None`, `127.0.0.1` and of an outside address written out | nothing refused or recorded |
+| `test_is_local` (×14) | names and addresses: `localhost` in three spellings, `127.0.0.1`, `127.8.9.10`, `::1`, `::ffff:127.0.0.1`; `192.0.2.1`, its IPv6-mapped form, `0.0.0.0`, `10.0.0.1`, `example.invalid`, `localhost.example.invalid`, `None` | True for the first seven, False for the rest |
+| `test_an_inactive_guard_lets_everything_pass` | `NetGuard(active=False)`, an outside connect and lookup | nothing recorded |
+| `test_unreported_hands_each_attempt_out_once` | one refused lookup, `unreported()` twice | the attempt the first time, nothing the second; it stays in `attempts` |
+| `test_describe_groups_attempts_by_target` | four attempts on two targets, one outside a test | one line per target with its count and the sorted tests, "(outside a test)" for the one without |
+| `test_this_session_runs_behind_the_guard` | this pytest session | `connect`, `connect_ex` and `getaddrinfo` are no longer the originals |
+| `test_recorded_attempt_fails_a_test_that_caught_the_error` | inner project: a test that catches the `OSError` of an outside connection, and one that does nothing | 2 passed, 1 error; "refused network use:" names the target and the test |
+| `test_attempt_of_a_wider_fixture_fails_its_first_test` | inner project: a module fixture looks a name up, two tests use it | 2 passed, 1 error at teardown of the first test |
+| `test_network_marker_turns_the_guard_off` | inner project with a stand-in for the real lookup: a test marked `network` and one not marked, run with `-m "network or not network"` | the marked one reaches the stand-in; the other is refused and gets the error |
+| `test_marked_tests_are_skipped_unless_asked_for` | inner project without `addopts`: a marked test and one not marked, no `-m` | 1 passed, 1 skipped with the reason "ask for it with -m network" |
+| `test_marker_expression_decides_about_marked_tests` (×3) | the same project with `-m network`, `-m "not network"`, `-m "network or not network"` | 1 passed and 1 deselected for the first two; 2 passed for the third |
+| `test_record_mode_lists_attempts_and_fails_no_test` | the first inner project with `SUOMISF_NETGUARD=record` | 2 passed; the section "network attempts (refused)" lists the attempt |
+| `test_addopts_leave_network_tests_out` | `tests/pytest.ini` | `addopts` has `-m "not network"`; the marker `network` is declared |
+| `test_patch_in_route_modules_sets_every_copy` | hand-made `app.api_zzstub` and `app.web.routers.zzstub` | both get the stub; both have the real one back when the patch is undone |
+| `test_patch_in_route_modules_with_one_copy` | only `app.api_zzstub` | it gets the stub |
+| `test_patch_in_route_modules_refuses_what_is_not_there` | a module name no route module has; a name the module lacks | `LookupError`; `AttributeError` |
+
+---
+
+## Article Tests
+
+**File:** `tests/api/test_articles.py`
+
+The routes of `app/api_articles.py`, which no test reached before the
+FastAPI migration. The answers are today's, also the odd ones.
+
+Fixtures: `admin` (module scope) is Test Admin's `Authorization`
+header. `tagged` (module scope) is the first row of `articletag`: an
+article with a tag, as (article id, tag id). `spare_tag` is the first
+tag that article lacks; the link is deleted after the test, whatever
+it did. `NOWHERE` is 999999999. Client: `client`.
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_article_is_returned` | `GET /api/articles/{id}` of `tagged` | 200; exactly the keys `id`, `title`, `person`, `excerpt`, `author_rel`, `tags`, `issue`; `id` and `title` as in the database; the tag is among `tags` |
+| `test_missing_article_is_an_empty_object` | `GET /api/articles/999999999` | 200 and `{}` |
+| `test_article_with_a_text_id_is_400` | `GET /api/articles/abc` | 400, `msg` "api_getarticle: Virheellinen tunniste abc." |
+| `test_article_tags_are_listed` | `GET /api/articles/{id}/tags` of `tagged` | 200; the ids are those of the article's `articletag` rows; each tag has exactly `id`, `name`, `description`, `type`, `works`, `articles`, `stories` |
+| `test_tags_of_a_missing_article_are_an_empty_list` | `GET /api/articles/999999999/tags` | 200 and `[]` |
+| `test_article_tags_with_a_text_id_is_400` | `GET /api/articles/abc/tags` | 400, `msg` "api_getarticletags: Virheellinen tunniste abc." |
+| `test_tag_is_added_to_an_article_and_removed` | admin: `PUT` then `DELETE /api/articles/{id}/tags/{spare_tag}` | both 200 with body `""`; the tag is listed after the PUT and not after the DELETE |
+| `test_tagging_with_a_text_id_is_400` (×4) | admin: PUT and DELETE with `abc` as the article id, and as the tag id | 400, `msg` "Virheellinen tunniste" |
+| `test_tag_is_not_added_to_a_missing_article` | admin: `PUT /api/articles/999999999/tags/{tag}` | 400, `msg` "Artikkelia ei löydy" |
+| `test_removing_a_tag_the_article_lacks_is_400` | admin: `DELETE` of `spare_tag` | 400, `msg` begins "Tagia ei löydy" |
+
+---
+
+## Pricing Route Tests
+
+**File:** `tests/api/test_pricing_api.py`
+
+The pricing routes that no test reached before the FastAPI migration,
+over HTTP. No shop is asked: `requests.get` answers from the pages
+recorded in `tests/fixtures/html` (`replay_recorded_pages` of
+`tests/support/stubs.py`), the ones `test_scrapers.py` parses, whose
+expected values (`SCRAPED`) are used here too. The recording was made
+with the query `Asimov Säätiö` (`QUERY`) and one product address per
+shop (`PRODUCT_URLS`).
+
+Fixtures: `admin` and `user` (module scope) are the `Authorization`
+headers of Test Admin and Test User. `recorded_web` turns the replay
+on. `work` is the work called "Säätiö" with the ids of its editions
+(`WorkOnSale`). `fetched_rows` is what the fetch route answers for the
+recorded Antikka page of that work. `unpriced_edition` is the first
+edition without stored prices; the rows a test stores for it are
+deleted afterwards. `owner_id` makes Test User own that edition for
+the length of a test and is the user's id. `NOWHERE` is 999999999.
+Client: `client`.
+
+### GET /api/antikvaari/search (admin)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_search_asks_antikvaari_by_default` | `q=Asimov Säätiö` | 200; Antikvaari's recorded product address is among the `url`s; every row has exactly `product_id`, `title`, `author`, `year`, `binding`, `url`, `image`, `available_count` |
+| `test_search_asks_the_named_source` | the same with `source=Antikka` | 200; Antikka's recorded address is among the `url`s; every row has those keys and `price` |
+| `test_search_without_a_query_is_400` (×2) | no `q`; `q` of one space | 400, `msg` "Pakollinen parametri 'q' puuttuu." |
+| `test_search_of_a_source_that_cannot_search_is_400` | `source=Huuto.net` | 400, `msg` "Lähde ei tue hakua" |
+
+### POST /api/work/{work_id}/antikvaari/fetch (admin)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_fetch_returns_a_row_for_each_address` | `fetched_rows`: `product_urls` with Antikka's recorded address, `source` "Antikka" | one row with exactly the 28 keys of `FETCHED_KEYS`; `edition_id` is an edition of the work; book id, year, version, binding, title, condition, price, seller and source as `SCRAPED['antikka']` |
+| `test_fetch_without_addresses_is_400` | `product_urls: []` | 400, `msg` "Virheellinen pyyntö: 'product_urls' must be a non-empty list" |
+| `test_fetch_from_a_source_that_cannot_fetch_is_400` | `source` "Huuto.net" | 400, `msg` "Lähde ei tue hintojen hakua" |
+| `test_fetch_for_a_missing_work_is_404` | work 999999999 | 404, `msg` "Work not found" |
+
+### POST /api/edition/{edition_id}/antikvaari/prices (admin or owner) and GET .../prices/count
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_fetched_rows_are_saved_once` | admin posts `fetched_rows` for `unpriced_edition`, twice | first: 200 with exactly `saved`, `skipped`, `rows`; 1 saved, the row's `status` "saved"; count 0 before and 1 after. Second: 0 saved, 1 skipped with `reason` "unchanged"; count still 1 |
+| `test_owner_of_the_edition_saves_rows` | Test User, who owns the edition (`owner_id`), posts `fetched_rows` | 200, 1 saved; the stored row has the user's id, and the book id, price, condition, source and address of the recorded page |
+| `test_saving_something_else_than_a_list_is_400` | admin posts `{"rows": []}` | 400, `msg` "Virheellinen pyyntö: body must be a JSON array"; count stays 0 |
+| `test_saving_for_a_missing_edition_is_404` | admin posts `fetched_rows` for edition 999999999 | 404, `msg` "Edition not found" |
+| `test_count_is_the_number_of_stored_rows` | the first edition that has stored prices | 200 and `{"count": N}` with the number of its rows in `antikvaari_price` |
+| `test_count_for_a_missing_edition_is_zero` | edition 999999999 | 200 and `{"count": 0}` |
+
+### GET /api/price-sources (login)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_price_sources_say_what_each_can_do` | Test User | 200; the rows of `price_source` in id order; each with exactly `id`, `name`, `has_search`, `has_fetch`; Antikvaari can do both, Huuto.net neither |
+
+### POST /api/prices/scrape-url (login)
+
+| Test | Input | Assertions |
+|------|-------|------------|
+| `test_scrape_url_returns_the_parsed_page` (×5) | Test User; the recorded product address of antikka, antikvaari, antikvariaatti, kampinkirjakauppa, lukuhetki | 200; `last_updated` is set; the rest equals `SCRAPED` of that shop |
+| `test_scrape_url_without_an_address_is_400` (×2) | `{}`; `url` of two spaces | 400, `msg` "url required" |
+| `test_scrape_url_of_an_unknown_shop_is_400` | `https://example.invalid/kirja/1` | 400, `msg` "Tunnistamaton lähde" |

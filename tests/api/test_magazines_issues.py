@@ -7,12 +7,19 @@ Includes CRUD operations, tags, contributors, covers, and sizes.
 Note: Run tests/scripts/setup_test_db.py before running these tests.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pytest
 from sqlalchemy import text
 
 from app.route_helpers import new_session
 from .base_test import BaseAPITest
 from .test_works import TEST_ADMIN_NAME, TEST_ADMIN_PASSWORD
+
+if TYPE_CHECKING:
+    from flask.testing import FlaskClient
 
 
 # -------------------------------------------------------------------
@@ -213,32 +220,32 @@ class TestMagazineUpdatePublisher(BaseAPITest):
         assert response.status_code == 200, response.data
 
 
-class TestMagazinePublisher(BaseAPITest):
-    """Tests for GET /api/magazines/{id}/publisher endpoint.
+class TestMagazineStubs(BaseAPITest):
+    """GET /api/magazines/{id}/publisher and /api/magazines/{id}/tags.
 
-    Note: This endpoint is a stub that returns ("", 0) which is not valid.
+    Both handlers are stubs that return ("", 0): an answer with status 0
+    and no body, which no HTTP client can read. The frontend calls
+    neither. Pinned as they are so that the FastAPI migration has to
+    decide about them instead of changing them unseen.
     """
 
-    @pytest.mark.skip(reason="Stub endpoint returns invalid response")
-    def test_magazine_publisher_processes_request(self, api_client):
-        """GET /api/magazines/{id}/publisher processes request."""
-        url = f'/api/magazines/{BASIC_MAGAZINE_ID}/publisher'
-        response = api_client.get(url)
-        response.assert_success()
+    @pytest.mark.parametrize('what', ['publisher', 'tags'])
+    def test_stub_answers_status_0_without_a_body(
+        self, client: FlaskClient, what: str
+    ) -> None:
+        response = client.get(f'/api/magazines/{BASIC_MAGAZINE_ID}/{what}')
 
+        assert response.status_code == 0
+        assert response.get_data() == b''
 
-class TestMagazineTags(BaseAPITest):
-    """Tests for GET /api/magazines/{id}/tags endpoint.
+    @pytest.mark.parametrize('what', ['publisher', 'tags'])
+    def test_stub_does_not_look_at_the_id(
+        self, client: FlaskClient, what: str
+    ) -> None:
+        response = client.get(f'/api/magazines/abc/{what}')
 
-    Note: This endpoint is a stub that returns ("", 0) which is not valid.
-    """
-
-    @pytest.mark.skip(reason="Stub endpoint returns invalid response")
-    def test_magazine_tags_processes_request(self, api_client):
-        """GET /api/magazines/{id}/tags processes request."""
-        url = f'/api/magazines/{BASIC_MAGAZINE_ID}/tags'
-        response = api_client.get(url)
-        response.assert_success()
+        assert response.status_code == 0
+        assert response.get_data() == b''
 
 
 # -------------------------------------------------------------------

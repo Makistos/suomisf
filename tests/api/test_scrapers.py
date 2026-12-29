@@ -10,81 +10,26 @@ its layout, re-record, and the pinned values below show exactly which
 fields the change broke.
 """
 import gzip
-import json
 import os
 
 import pytest
-import requests
 
 import app.impl_award_import as award_import
 import app.impl_pricing as pricing
 from app.orm_decl import Awarded
 from app.route_helpers import new_session
+from tests.support.stubs import recorded_index, replay_recorded_pages
 
 FIXTURES = os.path.join(os.path.dirname(__file__), '..', 'fixtures', 'html')
-INDEX = json.load(open(os.path.join(FIXTURES, 'index.json'), encoding='utf-8'))
+INDEX = recorded_index()
 QUERY = INDEX['query']
 PRODUCT_URLS = INDEX['product_urls']
-
-
-def _key(url, params=None):
-    if not params:
-        return url
-    return (
-        url
-        + '?'
-        + json.dumps(
-            params,
-            sort_keys=True,
-            ensure_ascii=False,
-            default=lambda v: (
-                v.decode('latin-1') if isinstance(v, bytes) else str(v)
-            ),
-        )
-    )
-
-
-class RecordedResponse:
-    """The parts of requests.Response the scrapers use."""
-
-    def __init__(self, entry, content=None):
-        if content is None:
-            with gzip.open(os.path.join(FIXTURES, entry['file'])) as fh:
-                content = fh.read()
-        self.content = content
-        self.status_code = entry['status']
-        self.url = entry['url']
-        self.encoding = entry.get('encoding') or 'utf-8'
-        self.headers = {'Content-Type': entry.get('content_type', '')}
-        self.ok = self.status_code < 400
-
-    @property
-    def text(self):
-        return self.content.decode(self.encoding, errors='replace')
-
-    def json(self):
-        return json.loads(self.content)
-
-    def raise_for_status(self):
-        if not self.ok:
-            raise requests.HTTPError(f'{self.status_code} for {self.url}')
 
 
 @pytest.fixture
 def recorded_web(monkeypatch):
     """Replay recorded pages; `overrides` maps a URL to replacement bytes."""
-    overrides = {}
-
-    def fake_get(url, *args, params=None, **kwargs):
-        key = _key(url, params)
-        entry = INDEX['pages'].get(key)
-        if entry is None:
-            raise AssertionError(f'no recorded page for {key}')
-        return RecordedResponse(entry, overrides.get(url))
-
-    monkeypatch.setattr(pricing.requests, 'get', fake_get)
-    monkeypatch.setattr(award_import.requests, 'get', fake_get)
-    return overrides
+    return replay_recorded_pages(monkeypatch)
 
 
 # ---------------------------------------------------------------------------
