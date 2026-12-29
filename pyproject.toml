@@ -86,7 +86,6 @@ select = ["E", "W", "F", "B", "C4"]
 [tool.ruff.lint.per-file-ignores]
 # One-off scripts and inline HTML fixtures
 "scripts/*" = ["E501"]
-"run_migration.py" = ["E501"]
 "tests/api/test_award_import_wikipedia.py" = ["E501"]
 
 [tool.pdm.scripts]
